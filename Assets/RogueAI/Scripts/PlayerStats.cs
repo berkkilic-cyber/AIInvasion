@@ -24,7 +24,7 @@ namespace RogueAI
         /// <summary>Highest stat level allowed in each form.</summary>
         static readonly int[] FormLevelCap = { 5, 10, 15 };
         /// <summary>Scrap price of evolving out of each form (one fewer entry than forms).</summary>
-        static readonly int[] EvolveCosts = { 200, 4000 };
+        static readonly int[] EvolveCosts = { 200, 2000 };
         /// <summary>Health multiplier per form.</summary>
         static readonly float[] FormHealth = { 1f, 2f, 4f };
 
@@ -34,7 +34,7 @@ namespace RogueAI
         /// <summary>Levels are priced in blocks of this size ...</summary>
         const int CostBlock = 5;
         /// <summary>... and each block is multiplied by this, to keep pace with richer scrap ranks.</summary>
-        static readonly float[] CostBlockMultiplier = { 1f, 2f, 20f };
+        static readonly float[] CostBlockMultiplier = { 1f, 1.4f, 20f };
 
         /// <summary>Capacity and Damage double every this many levels (the "leap").</summary>
         const int LeapEvery = 10;

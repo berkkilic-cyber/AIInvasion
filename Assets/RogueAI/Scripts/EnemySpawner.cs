@@ -12,7 +12,7 @@ namespace RogueAI
     {
         public float halfSize = 36f;
         public float minHomeSpacing = 8f;    // between two hostile machines
-        public float objectSpacing = 2.4f;   // when either one is a passive object
+        public float objectSpacing = 4.5f;   // when either one is a passive object
         public float noRespawnNearPlayer = 9f;
 
         class Slot

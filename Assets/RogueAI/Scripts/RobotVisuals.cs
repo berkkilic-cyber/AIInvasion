@@ -31,6 +31,8 @@ namespace RogueAI
         };
 
         const int RingSegments = 48;
+        const string VacuumModelPath = "Robots/Vacuum_T1";
+        static GameObject vacuumPrefab;
 
         Transform visual;
         LineRenderer ring;
@@ -65,12 +67,15 @@ namespace RogueAI
             }
 
             int form = stats.Form;
-            float top; // height at which stat parts are mounted
-            if (form == 0) top = BuildVacuum(false);
-            else if (form == 1) top = BuildVacuum(true);
-            else top = BuildQuadruped(stats.Level(StatType.Speed));
+            if (form != 0 || !BuildVacuumModel(stats))
+            {
+                float top; // height at which stat parts are mounted
+                if (form == 0) top = BuildVacuum(false);
+                else if (form == 1) top = BuildVacuum(true);
+                else top = BuildQuadruped(stats.Level(StatType.Speed));
 
-            BuildStatParts(stats, top, form);
+                BuildStatParts(stats, top, form);
+            }
             UpdateRing(stats.Range);
 
             float scale = FormScale[Mathf.Min(form, FormScale.Length - 1)];
@@ -88,6 +93,69 @@ namespace RogueAI
                 pop = StartCoroutine(Pop(scale, formChanged));
                 if (formChanged && form > 0 && form < FormLogs.Length) Hud.Log(FormLogs[form]);
             }
+        }
+
+        // ---------- Tier 1 model ----------
+
+        /// <summary>
+        /// Tier 1 uses the Blender model (Resources/Robots/Vacuum_T1, a variant of
+        /// Models/Vacuum_T1.fbx). Each part's pivot is its mount point, so parts grow
+        /// by scaling in place. Returns false if the model is missing.
+        /// </summary>
+        bool BuildVacuumModel(PlayerStats stats)
+        {
+            if (vacuumPrefab == null) vacuumPrefab = Resources.Load<GameObject>(VacuumModelPath);
+            if (vacuumPrefab == null) return false;
+
+            Transform model = Instantiate(vacuumPrefab, visual, false).transform;
+            model.localPosition = Vector3.zero;
+            model.localRotation = Quaternion.identity;
+
+            Transform tank = FindPart(model, "_Tank");
+            Transform antenna = FindPart(model, "_Antenna");
+            Transform wheels = FindPart(model, "_Wheels");
+            Transform tool = FindPart(model, "_Tool");
+
+            int cap = stats.Level(StatType.Capacity);
+            if (tank != null)
+            {
+                tank.gameObject.SetActive(cap > 0);
+                float wide = 1f + 0.06f * (cap - 1);
+                tank.localScale = new Vector3(wide, 1f + 0.2f * (cap - 1), wide);
+            }
+
+            int range = stats.Level(StatType.Range);
+            if (antenna != null)
+            {
+                antenna.gameObject.SetActive(range > 0);
+                antenna.localScale = Vector3.one * (1f + 0.12f * (range - 1));
+            }
+
+            // A vacuum always has wheels; speed makes them bigger.
+            int speed = stats.Level(StatType.Speed);
+            if (wheels != null)
+            {
+                float s = 1f + 0.05f * speed;
+                Vector3 axle = wheels.localPosition;
+                wheels.localPosition = new Vector3(axle.x, axle.y * s, axle.z); // keep them on the floor
+                wheels.localScale = Vector3.one * s;
+            }
+
+            int damage = stats.Level(StatType.Damage);
+            if (tool != null)
+            {
+                tool.gameObject.SetActive(damage > 0);
+                float thick = 1f + 0.08f * (damage - 1);
+                tool.localScale = new Vector3(thick, thick, 1f + 0.12f * (damage - 1));
+            }
+            return true;
+        }
+
+        static Transform FindPart(Transform model, string suffix)
+        {
+            foreach (Transform child in model)
+                if (child.name.EndsWith(suffix)) return child;
+            return null;
         }
 
         // ---------- Bodies ----------

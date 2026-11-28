@@ -105,28 +105,28 @@ namespace RogueAI
             {
                 name = "Workstation", passive = true, rank = 1, size = 1f,
                 maxHealth = 12f, dropBatteries = 0, dropPieces = 4,
-                count = 22, minDockDistance = 5f, maxDockDistance = 15f, respawnDelay = 12f,
+                count = 12, minDockDistance = 5f, maxDockDistance = 15f, respawnDelay = 8f,
                 color = Rank1Object
             },
             new EnemyDef
             {
                 name = "Vending Machine", passive = true, rank = 1, size = 1.25f,
                 maxHealth = 50f, dropBatteries = 2, dropPieces = 3,
-                count = 5, minDockDistance = 8f, maxDockDistance = 15f, respawnDelay = 20f,
+                count = 3, minDockDistance = 8f, maxDockDistance = 15f, respawnDelay = 15f,
                 color = Rank1Object
             },
             new EnemyDef
             {
                 name = "Server Rack", passive = true, rank = 2, size = 1.35f,
                 maxHealth = 70f, dropBatteries = 0, dropPieces = 5,
-                count = 26, minDockDistance = 16f, maxDockDistance = 27f, respawnDelay = 12f,
+                count = 18, minDockDistance = 16f, maxDockDistance = 27f, respawnDelay = 9f,
                 color = Rank2Object
             },
             new EnemyDef
             {
                 name = "Prototype Rig", passive = true, rank = 3, size = 1.7f,
                 maxHealth = 420f, dropBatteries = 0, dropPieces = 5,
-                count = 28, minDockDistance = 28f, maxDockDistance = 48f, respawnDelay = 12f,
+                count = 20, minDockDistance = 28f, maxDockDistance = 48f, respawnDelay = 9f,
                 color = Rank3Object
             }
         };

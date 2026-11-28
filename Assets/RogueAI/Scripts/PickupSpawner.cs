@@ -23,7 +23,7 @@ namespace RogueAI
         // ---- Balance: where each rank spawns and how much of it ----
         public Band[] bands =
         {
-            new Band { rank = 1, minDockDistance = 4f, maxDockDistance = 15f, targetCount = 25 }
+            new Band { rank = 1, minDockDistance = 4f, maxDockDistance = 15f, targetCount = 12 }
         };
 
         public float halfSize = 37f;
