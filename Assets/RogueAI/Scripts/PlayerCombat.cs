@@ -2,7 +2,10 @@ using UnityEngine;
 
 namespace RogueAI
 {
-    /// <summary>Auto-attack: zaps the nearest enemy inside the collect ring. No button needed.</summary>
+    /// <summary>
+    /// Auto-attack: zaps the nearest target inside the collect ring. No button needed.
+    /// Hostile machines are dealt with before passive objects.
+    /// </summary>
     public class PlayerCombat : MonoBehaviour
     {
         public float attackInterval = 0.5f;
@@ -51,7 +54,9 @@ namespace RogueAI
         Enemy Nearest(float range)
         {
             Enemy best = null;
+            bool bestHostile = false;
             float bestSqr = range * range;
+            float rangeSqr = bestSqr;
             Vector3 pos = transform.position;
 
             for (int i = 0; i < Enemy.Active.Count; i++)
@@ -59,8 +64,15 @@ namespace RogueAI
                 Enemy e = Enemy.Active[i];
                 Vector3 d = e.transform.position - pos;
                 d.y = 0f;
-                if (d.sqrMagnitude > bestSqr) continue;
-                bestSqr = d.sqrMagnitude;
+                float sqr = d.sqrMagnitude;
+                if (sqr > rangeSqr) continue;
+
+                bool hostile = !e.Def.passive;
+                if (bestHostile && !hostile) continue;
+                if (hostile == bestHostile && sqr > bestSqr) continue;
+
+                bestSqr = sqr;
+                bestHostile = hostile;
                 best = e;
             }
             return best;

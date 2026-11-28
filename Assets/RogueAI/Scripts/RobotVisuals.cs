@@ -9,7 +9,7 @@ namespace RogueAI
     ///   Range    -> antenna gets taller (and the ground ring widens)
     ///   Speed    -> boosters get longer
     ///   Damage   -> front-mounted tool grows into a cannon
-    /// Crossing a form threshold swaps the whole body.
+    /// Evolving swaps the whole body.
     /// Replace the Build* methods with real models later; the rest can stay.
     /// </summary>
     public class RobotVisuals : MonoBehaviour
@@ -130,15 +130,15 @@ namespace RogueAI
             int cap = stats.Level(StatType.Capacity);
             if (cap > 0)
             {
-                float w = 0.3f + 0.03f * cap;
-                float h = 0.12f + 0.045f * cap;
+                float w = 0.3f + 0.02f * cap;
+                float h = 0.12f + 0.03f * cap;
                 Part(PrimitiveType.Cube, new Vector3(0f, top + h * 0.5f, -0.22f), new Vector3(w, h, w), TankColor);
             }
 
             int range = stats.Level(StatType.Range);
             if (range > 0)
             {
-                float len = 0.25f + 0.09f * range;
+                float len = 0.25f + 0.06f * range;
                 Part(PrimitiveType.Cylinder, new Vector3(-0.3f, top + len * 0.5f, 0.2f), new Vector3(0.035f, len * 0.5f, 0.035f), MetalColor);
                 Part(PrimitiveType.Sphere, new Vector3(-0.3f, top + len, 0.2f), Vector3.one * 0.1f, AntennaColor);
             }
@@ -146,7 +146,7 @@ namespace RogueAI
             int speed = stats.Level(StatType.Speed);
             if (speed > 0)
             {
-                float len = 0.2f + 0.05f * speed;
+                float len = 0.2f + 0.03f * speed;
                 float y = form >= 2 ? 0.75f : 0.16f;
                 float side = form >= 2 ? 0.45f : 0.52f;
                 for (int x = -1; x <= 1; x += 2)
@@ -160,8 +160,8 @@ namespace RogueAI
             if (damage > 0)
             {
                 // Forward-pointing tool that grows into a cannon.
-                float len = 0.25f + 0.05f * damage;
-                float thick = 0.07f + 0.008f * damage;
+                float len = 0.25f + 0.035f * damage;
+                float thick = 0.07f + 0.006f * damage;
                 float y = top + 0.06f + thick * 0.5f;
                 Part(PrimitiveType.Cube, new Vector3(0.15f, y, 0.12f + len * 0.5f), new Vector3(thick, thick, len), WeaponColor);
                 Part(PrimitiveType.Sphere, new Vector3(0.15f, y, 0.12f + len), Vector3.one * (thick + 0.04f), EyeColor);

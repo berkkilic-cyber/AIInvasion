@@ -3,23 +3,47 @@ using UnityEngine;
 
 namespace RogueAI
 {
-    /// <summary>A piece of scrap on the floor. Flies to the robot once claimed.</summary>
+    /// <summary>
+    /// A piece of scrap on the floor. Flies to the robot once claimed.
+    /// Every piece takes one slot in the tank; its rank decides what it is worth and
+    /// whether the robot is evolved enough to collect it.
+    /// </summary>
     public class Pickup : MonoBehaviour
     {
         public static readonly List<Pickup> Active = new List<Pickup>();
 
-        public static readonly Color ScrapColor = new Color(0.62f, 0.64f, 0.68f);
-        public static readonly Color BatteryColor = new Color(1f, 0.82f, 0.15f);
+        public const int MaxRank = 3;
 
-        /// <summary>Pieces worth this much or more use the battery shape.</summary>
-        public const int BigValue = 5;
+        // ---- Balance: what one piece is worth per rank ----
+        static readonly int[] RankValue = { 1, 8, 120 };
+        /// <summary>A battery is worth this many ordinary pieces of its rank.</summary>
+        public const int BatteryMultiplier = 5;
+
+        static readonly Color[] ScrapColors =
+        {
+            new Color(0.62f, 0.64f, 0.68f),   // rank 1: grey
+            new Color(0.3f, 0.55f, 1f),       // rank 2: blue
+            new Color(1f, 0.35f, 0.75f)       // rank 3: pink
+        };
+        static readonly Color[] BatteryColors =
+        {
+            new Color(1f, 0.82f, 0.15f),
+            new Color(0.55f, 0.85f, 1f),
+            new Color(1f, 0.7f, 0.92f)
+        };
+        static readonly float[] RankSize = { 1f, 1.45f, 2f };
 
         public int Value = 1;
-        /// <summary>Set on a load dropped at death: it can be picked up even with a full tank.</summary>
+        /// <summary>1..MaxRank. 0 means no rank requirement.</summary>
+        public int Rank = 1;
+        /// <summary>Set on a load dropped at death: collectable with a full tank and at any rank.</summary>
         public bool IgnoreCapacity;
+        /// <summary>Seconds before an unclaimed piece disappears. 0 = stays forever.</summary>
+        public float Lifetime;
 
         Collector target;
         float pullTime;
+        float age;
         Vector3 baseScale;
 
         public bool Claimed => target != null;
@@ -28,39 +52,56 @@ namespace RogueAI
         void OnEnable() { Active.Add(this); }
         void OnDisable() { Active.Remove(this); }
 
-        /// <summary>Creates one pickup. <paramref name="ground"/> is in the parent's local space.</summary>
-        public static Pickup Create(Transform parent, Vector3 ground, int value, Color color)
+        public static int ValueOf(int rank, bool battery)
         {
-            bool big = value >= BigValue;
-            GameObject go = big
-                ? MaterialFactory.Prim(PrimitiveType.Cylinder, parent, ground + Vector3.up * 0.2f,
-                    new Vector3(0.26f, 0.2f, 0.26f), color)
-                : MaterialFactory.Prim(PrimitiveType.Cube, parent, ground + Vector3.up * 0.14f,
-                    Vector3.one * 0.28f, color);
+            int v = RankValue[Mathf.Clamp(rank, 1, MaxRank) - 1];
+            return battery ? v * BatteryMultiplier : v;
+        }
 
-            go.name = big ? "Battery" : "Scrap";
-            go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-
-            Pickup p = go.AddComponent<Pickup>();
-            p.Value = value;
+        /// <summary>Creates one ranked piece. <paramref name="ground"/> is in the parent's local space.</summary>
+        public static Pickup Create(Transform parent, Vector3 ground, int rank, bool battery)
+        {
+            rank = Mathf.Clamp(rank, 1, MaxRank);
+            Color color = battery ? BatteryColors[rank - 1] : ScrapColors[rank - 1];
+            Pickup p = Build(parent, ground, battery, RankSize[rank - 1], color);
+            p.Rank = rank;
+            p.Value = ValueOf(rank, battery);
+            p.name = (battery ? "Battery" : "Scrap") + " R" + rank;
             return p;
         }
 
-        /// <summary>Drops <paramref name="total"/> scrap as big and small pieces around a point.</summary>
-        public static List<Pickup> Scatter(Transform parent, Vector3 center, int total, float radius,
-            Color smallColor, Color bigColor)
+        /// <summary>Creates a piece of a dropped load: fixed value, no rank requirement.</summary>
+        public static Pickup CreateLoadPiece(Transform parent, Vector3 ground, int value, Color color)
         {
-            var made = new List<Pickup>();
-            while (total > 0)
-            {
-                int value = total >= BigValue ? BigValue : 1;
-                total -= value;
+            Pickup p = Build(parent, ground, value > RankValue[0], 1.1f, color);
+            p.Rank = 0;
+            p.Value = value;
+            p.IgnoreCapacity = true;
+            p.name = "Dropped scrap";
+            return p;
+        }
 
+        /// <summary>Loot from a destroyed enemy: ranked pieces around a point that fade after a while.</summary>
+        public static void Drop(Vector3 center, int rank, int batteries, int pieces, float radius, float lifetime)
+        {
+            for (int i = 0; i < batteries + pieces; i++)
+            {
                 Vector2 r = Random.insideUnitCircle * radius;
-                Vector3 ground = new Vector3(center.x + r.x, 0f, center.z + r.y);
-                made.Add(Create(parent, ground, value, value >= BigValue ? bigColor : smallColor));
+                Pickup p = Create(null, new Vector3(center.x + r.x, 0f, center.z + r.y), rank, i < batteries);
+                p.Lifetime = lifetime;
             }
-            return made;
+        }
+
+        static Pickup Build(Transform parent, Vector3 ground, bool cylinder, float size, Color color)
+        {
+            GameObject go = cylinder
+                ? MaterialFactory.Prim(PrimitiveType.Cylinder, parent, ground + Vector3.up * 0.2f * size,
+                    new Vector3(0.26f, 0.2f, 0.26f) * size, color)
+                : MaterialFactory.Prim(PrimitiveType.Cube, parent, ground + Vector3.up * 0.14f * size,
+                    Vector3.one * 0.28f * size, color);
+
+            go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            return go.AddComponent<Pickup>();
         }
 
         public void Claim(Collector collector)
@@ -83,6 +124,11 @@ namespace RogueAI
             if (target == null)
             {
                 transform.Rotate(0f, 40f * Time.deltaTime, 0f, Space.World);
+                if (Lifetime > 0f)
+                {
+                    age += Time.deltaTime;
+                    if (age >= Lifetime) Destroy(gameObject);
+                }
                 return;
             }
 

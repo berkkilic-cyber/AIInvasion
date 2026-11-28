@@ -56,20 +56,67 @@ gore, defeated enemies ragdoll or pop into loot. Fleeing civilians are scenery o
 pickups; real fights are with armed attackers. This keeps store ratings and ad networks
 friendly.
 
-## Entity ranks (planned, not built)
+## Entity ranks
 
 Every harvestable thing (floor scrap, machines, later humans) comes in visible ranks.
 A higher rank is harder to acquire and pays out far more, so the player feels each
-upgrade in what they can now farm. Yields climb steeply, roughly:
+evolution in what they can now farm. One piece is worth:
 
 - Rank 1: 1 scrap
 - Rank 2: 8 scrap
 - Rank 3: 120 scrap
 
-Rank must be readable at a glance (size, colour, silhouette). Acquiring a higher rank
-needs its own upgrade track on top of the current four stats; which stat that is
-(a harvest/power tier, or simply Damage plus health) is still to be decided.
-`EnemyDef` in `Enemy.cs` already carries a `rank` field for this.
+Rules:
+- Scrap is hard-gated: a piece above the robot's rank cannot be collected. It stays
+  visible so the player wants it. The robot's rank is its form (form 1 = rank 1).
+- Enemies are soft-gated: any rank can be attacked, higher ranks are simply too strong
+  early. Their loot is ranked scrap, so it obeys the same gate.
+- Ranks are placed by distance: rank 1 around the dock, rank 2 in the middle ring,
+  rank 3 at the edges, each guarded by enemies of the same rank.
+- Rank must be readable at a glance (size, colour, stripes on enemies).
+
+## Evolve
+
+Forms no longer come from a total-upgrade count. Each form has a level cap for the four
+stats. When every stat is at the cap ("complete these upgrades first"), the dock offers
+one big Evolve purchase that changes the form, unlocks the next rank and raises the cap.
+
+Pacing target: first evolution at 4-5 minutes (the hook), second at 15-20 minutes, each
+later one longer again. The deeper the player is, the longer the next goal takes, which
+is where boosts, ads and purchases become attractive.
+
+## Capacity and leaps
+
+The tank counts pieces, not scrap value, so a trip takes about as long at any rank
+while what it brings home jumps with each rank.
+
+Upgrades are small and easy to read at first, then leap: Capacity and Damage double at
+every 10th level. The dock panel shows the next value before buying, so a leap is
+visible in advance.
+
+## Harvesting
+
+Most scrap comes from destroying things, not from the floor (as in the reference game,
+where the alien eats people). Two kinds of target:
+
+- Passive lab objects (workstations, vending machines, server racks, prototype rigs):
+  never fight back, the bulk of the income. Coloured like the scrap they drop.
+- Hostile machines: fight back, pay more.
+
+How fast a target is consumed must be visible: its health bar drains and the object
+shrinks. With enough Damage a target goes in one hit, which is the feeling of power.
+A thin layer of loose rank 1 scrap stays near the dock, since the first form is a vacuum.
+
+The tank needs no "full" message. When full it quietly swaps its cheapest piece for a
+better one in range. Everything is automatic: the game is played with one thumb.
+
+## Kiting
+
+Enemies hit hard. A machine hits whenever the robot is inside its reach and keeps
+moving while it does; there is no pause to exploit. Ranged machines are slow. So only
+a robot whose Range beats an enemy's reach, and which keeps backing away at the enemy's
+pace, can hit it without being hit. Enemies repair themselves after several seconds out
+of combat.
 
 ## Resources
 
@@ -131,14 +178,15 @@ roughly half from ads and half from IAP.
 
 Done (grey-box, runs in the editor): joystick movement, auto-collect with capacity, dock
 banking, four stat upgrades with visible parts (Capacity, Range, Speed, Damage), forms
-1-3, HUD, saving, machine enemies (melee Sweeper, ranged Sentry), auto-attack, health
-that recharges on the dock, death with the load dropped at the crash site.
+1-3 reached by Evolve, destroyable lab objects and machines in three ranks placed by
+distance, piece-based capacity with leaps, enemies that can only be kited by out-ranging
+them, HUD, saving, auto-attack,
+health that recharges on the dock, death with the load dropped at the crash site.
 See README.md for setup.
 
 Next, in order:
-1. Tune numbers (PlayerStats.cs, Enemy.cs); more upgrade levels and forms.
-2. Entity ranks with steep yields, and the upgrade that unlocks each rank.
-3. Zone boss with jackpot and zone unlock.
-4. Data currency, human enemies, Data terminal with fog and ping.
-5. Rewarded-ad booster (stub the ad call first), then Cores and skins.
-6. Real art, sound, haptics; proper UI replacing the IMGUI HUD.
+1. More forms and level caps beyond form 3; keep tuning (PlayerStats.cs, Enemy.cs).
+2. Zone boss with jackpot and zone unlock.
+3. Data currency, human enemies, Data terminal with fog and ping.
+4. Rewarded-ad booster (stub the ad call first), then Cores and skins.
+5. Real art, sound, haptics; proper UI replacing the IMGUI HUD.

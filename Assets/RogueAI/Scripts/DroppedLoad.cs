@@ -8,9 +8,10 @@ namespace RogueAI
     {
         static readonly Color LoadColor = new Color(1f, 0.5f, 0.1f);
 
-        List<Pickup> pieces;
+        readonly List<Pickup> pieces = new List<Pickup>();
 
-        public static DroppedLoad Create(Vector3 where, int amount)
+        /// <param name="values">What each piece that was on board is worth.</param>
+        public static DroppedLoad Create(Vector3 where, List<int> values)
         {
             var go = new GameObject("DroppedLoad");
             go.transform.position = new Vector3(where.x, 0f, where.z);
@@ -20,14 +21,17 @@ namespace RogueAI
                 new Vector3(0.1f, 1.5f, 0.1f), LoadColor);
 
             DroppedLoad load = go.AddComponent<DroppedLoad>();
-            load.pieces = Pickup.Scatter(go.transform, Vector3.zero, amount, 1.1f, LoadColor, LoadColor);
-            foreach (Pickup piece in load.pieces) piece.IgnoreCapacity = true;
+            float radius = 0.8f + 0.15f * Mathf.Sqrt(values.Count);
+            for (int i = 0; i < values.Count; i++)
+            {
+                Vector2 r = Random.insideUnitCircle * radius;
+                load.pieces.Add(Pickup.CreateLoadPiece(go.transform, new Vector3(r.x, 0f, r.y), values[i], LoadColor));
+            }
             return load;
         }
 
         void Update()
         {
-            if (pieces == null) return;
             for (int i = 0; i < pieces.Count; i++)
                 if (pieces[i] != null) return;
 

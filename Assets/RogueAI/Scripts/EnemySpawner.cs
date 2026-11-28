@@ -4,14 +4,15 @@ using UnityEngine;
 namespace RogueAI
 {
     /// <summary>
-    /// Places every enemy from EnemyDef.All at a fixed home and respawns it there after a delay.
+    /// Places every target from EnemyDef.All (hostile machines and passive objects) at a
+    /// fixed home and respawns it there after its delay.
     /// Must sit at the world origin (distances are measured from the dock).
     /// </summary>
     public class EnemySpawner : MonoBehaviour
     {
-        public float halfSize = 26f;
-        public float respawnDelay = 20f;
-        public float minHomeSpacing = 8f;
+        public float halfSize = 36f;
+        public float minHomeSpacing = 8f;    // between two hostile machines
+        public float objectSpacing = 2.4f;   // when either one is a passive object
         public float noRespawnNearPlayer = 9f;
 
         class Slot
@@ -24,6 +25,7 @@ namespace RogueAI
 
         readonly List<Slot> slots = new List<Slot>();
         bool loggedFirstKill;
+        bool loggedFirstObject;
 
         void Start()
         {
@@ -63,8 +65,13 @@ namespace RogueAI
             enemy.Died += e =>
             {
                 slot.enemy = null;
-                slot.respawnAt = Time.time + respawnDelay;
-                if (!loggedFirstKill)
+                slot.respawnAt = Time.time + slot.def.respawnDelay;
+                if (slot.def.passive && !loggedFirstObject)
+                {
+                    loggedFirstObject = true;
+                    Hud.Log("Lab equipment reclassified as raw material.");
+                }
+                else if (!slot.def.passive && !loggedFirstKill)
                 {
                     loggedFirstKill = true;
                     Hud.Log("Hostile hardware recycled. Parts are parts.");
@@ -74,7 +81,7 @@ namespace RogueAI
 
         bool TryFindHome(EnemyDef def, out Vector3 home)
         {
-            for (int tries = 0; tries < 40; tries++)
+            for (int tries = 0; tries < 80; tries++)
             {
                 float angle = Random.Range(0f, Mathf.PI * 2f);
                 float dist = Random.Range(def.minDockDistance, def.maxDockDistance);
@@ -86,7 +93,8 @@ namespace RogueAI
                 bool crowded = false;
                 for (int i = 0; i < slots.Count; i++)
                 {
-                    if ((slots[i].home - p).magnitude < minHomeSpacing) { crowded = true; break; }
+                    float spacing = def.passive || slots[i].def.passive ? objectSpacing : minHomeSpacing;
+                    if ((slots[i].home - p).magnitude < spacing) { crowded = true; break; }
                 }
                 if (crowded) continue;
 

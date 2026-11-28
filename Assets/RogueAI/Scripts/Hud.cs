@@ -11,11 +11,12 @@ namespace RogueAI
         public static Hud Instance { get; private set; }
 
         const float RefHeight = 720f;
-        const float PanelHeight = 310f;
+        const float PanelHeight = 372f;
+        const float RowHeight = 58f;
 
         static readonly string[] StatLabels = { "Capacity", "Range", "Speed", "Damage" };
 
-        GUIStyle label, big, centered, button, box;
+        GUIStyle label, small, big, centered, button, box;
         Rect panelRect;
         Rect resetRect;
         string logLine;
@@ -61,13 +62,17 @@ namespace RogueAI
 
             bool full = collector.Carried >= stats.Capacity;
             GUI.color = full ? new Color(1f, 0.45f, 0.35f) : Color.white;
-            GUI.Label(new Rect(20f, 54f, 600f, 30f),
-                "Load " + collector.Carried + " / " + stats.Capacity + (full ? "   FULL - return to dock" : ""), label);
+            GUI.Label(new Rect(20f, 54f, 700f, 30f),
+                "Load " + collector.Carried + " / " + stats.Capacity
+                + (collector.Carried > 0 ? "   worth " + collector.CarriedValue : "")
+                + (full ? "   FULL - return to dock" : ""), label);
             GUI.color = Color.white;
 
-            int toNext = stats.UpgradesToNextForm;
-            GUI.Label(new Rect(20f, 84f, 600f, 30f),
-                stats.FormName + (toNext > 0 ? "   (next form in " + toNext + " upgrades)" : "   (final prototype form)"), label);
+            string progress = stats.IsFinalForm ? "final prototype form"
+                : stats.CanEvolve ? "ready to evolve at the dock"
+                : "evolve: " + stats.TotalLevel + " / " + stats.UpgradesNeededToEvolve + " upgrades";
+            GUI.Label(new Rect(20f, 84f, 700f, 30f),
+                stats.FormName + "   Rank " + stats.Rank + "   (" + progress + ")", label);
 
             PlayerHealth health = PlayerHealth.Instance;
             if (health != null)
@@ -98,12 +103,11 @@ namespace RogueAI
 
         void DrawUpgradePanel(PlayerStats stats, Wallet wallet, float w)
         {
-            float pw = Mathf.Min(w - 40f, 640f);
+            float pw = Mathf.Min(w - 40f, 680f);
             panelRect = new Rect((w - pw) * 0.5f, RefHeight - PanelHeight - 20f, pw, PanelHeight);
 
             GUI.Box(panelRect, "UPGRADE DOCK", box);
 
-            float rowH = 58f;
             float y = panelRect.y + 48f;
             for (int i = 0; i < PlayerStats.StatCount; i++)
             {
@@ -111,27 +115,70 @@ namespace RogueAI
                 bool maxed = stats.IsMaxed(type);
                 int cost = stats.Cost(type);
 
-                GUI.Label(new Rect(panelRect.x + 20f, y + 12f, pw * 0.55f, 34f),
-                    StatLabels[i] + "   Lv " + stats.Level(type) + "   " + ValueText(stats, type), label);
+                GUI.Label(new Rect(panelRect.x + 20f, y + 12f, pw - 230f, 34f),
+                    StatLabels[i] + "  Lv " + stats.Level(type) + "/" + stats.LevelCap + "   " + ValueText(stats, type, maxed), label);
 
                 GUI.enabled = !maxed && wallet.Scrap >= cost;
-                Rect buttonRect = new Rect(panelRect.xMax - 200f, y + 4f, 180f, rowH - 10f);
+                Rect buttonRect = new Rect(panelRect.xMax - 200f, y + 4f, 180f, RowHeight - 10f);
                 if (GUI.Button(buttonRect, maxed ? "MAX" : cost + " scrap", button))
                     stats.TryUpgrade(type);
                 GUI.enabled = true;
 
-                y += rowH;
+                y += RowHeight;
             }
+
+            DrawEvolveRow(stats, wallet, y, pw);
         }
 
-        static string ValueText(PlayerStats stats, StatType type)
+        void DrawEvolveRow(PlayerStats stats, Wallet wallet, float y, float pw)
         {
+            string text;
+            string buttonText;
+            bool enabled = false;
+
+            if (stats.IsFinalForm)
+            {
+                text = "Final form in this prototype.";
+                buttonText = "MAX";
+            }
+            else if (!stats.AllUpgradesComplete)
+            {
+                text = "EVOLVE: complete all upgrades first ("
+                    + stats.TotalLevel + " / " + stats.UpgradesNeededToEvolve + ")";
+                buttonText = "LOCKED";
+            }
+            else
+            {
+                text = "EVOLVE into " + stats.NextFormName + ": unlocks rank " + (stats.Rank + 1) + " scrap";
+                buttonText = stats.EvolveCost + " scrap";
+                enabled = wallet.Scrap >= stats.EvolveCost;
+            }
+
+            GUI.color = new Color(1f, 0.85f, 0.3f);
+            GUI.Label(new Rect(panelRect.x + 20f, y + 14f, pw - 230f, 34f), text, small);
+            GUI.color = Color.white;
+
+            GUI.enabled = enabled;
+            Rect buttonRect = new Rect(panelRect.xMax - 200f, y + 4f, 180f, RowHeight - 10f);
+            if (GUI.Button(buttonRect, buttonText, button))
+                stats.TryEvolve();
+            GUI.enabled = true;
+        }
+
+        /// <summary>Current value and what the next level gives, so a leap is visible before buying.</summary>
+        static string ValueText(PlayerStats stats, StatType type, bool maxed)
+        {
+            int level = stats.Level(type);
             switch (type)
             {
-                case StatType.Capacity: return "(" + stats.Capacity + ")";
-                case StatType.Range: return "(" + stats.Range.ToString("0.0") + " m)";
-                case StatType.Damage: return "(" + stats.Damage + " per hit)";
-                default: return "(" + stats.Speed.ToString("0.0") + " m/s)";
+                case StatType.Capacity:
+                    return PlayerStats.CapacityAt(level) + (maxed ? "" : " > " + PlayerStats.CapacityAt(level + 1));
+                case StatType.Range:
+                    return PlayerStats.RangeAt(level).ToString("0.0") + (maxed ? " m" : " > " + PlayerStats.RangeAt(level + 1).ToString("0.0") + " m");
+                case StatType.Damage:
+                    return PlayerStats.DamageAt(level) + (maxed ? "" : " > " + PlayerStats.DamageAt(level + 1));
+                default:
+                    return PlayerStats.SpeedAt(level).ToString("0.0") + (maxed ? " m/s" : " > " + PlayerStats.SpeedAt(level + 1).ToString("0.0") + " m/s");
             }
         }
 
@@ -141,6 +188,8 @@ namespace RogueAI
 
             label = new GUIStyle(GUI.skin.label) { fontSize = 22 };
             label.normal.textColor = Color.white;
+
+            small = new GUIStyle(label) { fontSize = 18 };
 
             big = new GUIStyle(label) { fontSize = 30, fontStyle = FontStyle.Bold };
 

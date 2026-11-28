@@ -8,7 +8,7 @@ namespace RogueAI
     /// </summary>
     public class PrototypeBootstrap : MonoBehaviour
     {
-        const float ArenaHalf = 30f;
+        const float ArenaHalf = 40f;
 
         static readonly Color FloorColor = new Color(0.16f, 0.18f, 0.22f);
         static readonly Color WallColor = new Color(0.3f, 0.33f, 0.38f);
@@ -58,7 +58,7 @@ namespace RogueAI
 
             // Fixed seed so the lab layout is the same every run.
             var rng = new System.Random(7);
-            for (int i = 0; i < 16; i++)
+            for (int i = 0; i < 30; i++)
             {
                 float x = (float)(rng.NextDouble() * 2.0 - 1.0) * (ArenaHalf - 4f);
                 float z = (float)(rng.NextDouble() * 2.0 - 1.0) * (ArenaHalf - 4f);
