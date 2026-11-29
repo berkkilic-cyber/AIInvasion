@@ -57,6 +57,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: RAI_TintGlow
+    second: {fileID: 2100000, guid: 25d7eff22f3554f65add64a1b91d474d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: RAI_Yellow
     second: {fileID: 2100000, guid: 0a6bdb0de118749eb8f619618c4eba05, type: 2}
   materials:
