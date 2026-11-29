@@ -94,6 +94,16 @@ namespace RogueAI
 
         static Pickup Build(Transform parent, Vector3 ground, bool cylinder, float size, Color color)
         {
+            // Blender model first: a battery or a gear, pivot at its centre. Primitives are the fallback.
+            GameObject model = ModelLibrary.Spawn(cylinder ? "Models/Battery" : "Models/Scrap", parent, color);
+            if (model != null)
+            {
+                model.transform.localPosition = ground + Vector3.up * (cylinder ? 0.22f : 0.14f) * size;
+                model.transform.localScale = Vector3.one * size;
+                model.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                return model.AddComponent<Pickup>();
+            }
+
             GameObject go = cylinder
                 ? MaterialFactory.Prim(PrimitiveType.Cylinder, parent, ground + Vector3.up * 0.2f * size,
                     new Vector3(0.26f, 0.2f, 0.26f) * size, color)

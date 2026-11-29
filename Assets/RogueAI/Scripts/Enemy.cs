@@ -6,8 +6,9 @@ namespace RogueAI
     /// <summary>
     /// Stats for one kind of target. All target balance lives in <see cref="All"/>.
     ///
-    /// Two kinds: passive lab objects, which never fight back and are the main source of
-    /// scrap, and hostile machines, which pay more. Rank decides where a target lives
+    /// Three kinds: passive lab objects, which stand still and are the main source of
+    /// scrap; neutral runners, which go about their own business and run from the robot;
+    /// and hostile machines, which come for it and pay more. Rank decides where a target lives
     /// (further from the dock), how big it looks and what rank of scrap it drops. Nothing
     /// is locked: a low-rank robot may attack anything, it is just slow or deadly.
     ///
@@ -18,7 +19,8 @@ namespace RogueAI
     public class EnemyDef
     {
         public string name;
-        public bool passive;           // true: a lab object. Never moves or attacks.
+        public bool passive;           // true: never attacks. A lab object, or a runner if it also flees.
+        public bool flees;             // passive only: wanders by itself and runs away from the robot
         public int rank = 1;
         public float size = 1f;
         public float maxHealth;
@@ -105,7 +107,14 @@ namespace RogueAI
             {
                 name = "Workstation", passive = true, rank = 1, size = 1f,
                 maxHealth = 12f, dropBatteries = 0, dropPieces = 4,
-                count = 12, minDockDistance = 5f, maxDockDistance = 15f, respawnDelay = 8f,
+                count = 9, minDockDistance = 5f, maxDockDistance = 15f, respawnDelay = 8f,
+                color = Rank1Object
+            },
+            new EnemyDef
+            {
+                name = "Courier Bot", passive = true, flees = true, rank = 1, size = 0.8f,
+                maxHealth = 10f, speed = 2.6f, dropBatteries = 0, dropPieces = 3,
+                count = 5, minDockDistance = 6f, maxDockDistance = 15f, respawnDelay = 10f,
                 color = Rank1Object
             },
             new EnemyDef
@@ -119,14 +128,28 @@ namespace RogueAI
             {
                 name = "Server Rack", passive = true, rank = 2, size = 1.35f,
                 maxHealth = 70f, dropBatteries = 0, dropPieces = 5,
-                count = 18, minDockDistance = 16f, maxDockDistance = 27f, respawnDelay = 9f,
+                count = 14, minDockDistance = 16f, maxDockDistance = 27f, respawnDelay = 9f,
                 color = Rank2Object
+            },
+            new EnemyDef
+            {
+                name = "Lab Drone", passive = true, flees = true, rank = 2, size = 1.1f,
+                maxHealth = 60f, speed = 3f, dropBatteries = 0, dropPieces = 4,
+                count = 5, minDockDistance = 16f, maxDockDistance = 27f, respawnDelay = 10f,
+                color = Rank2Object
+            },
+            new EnemyDef
+            {
+                name = "Test Walker", passive = true, flees = true, rank = 3, size = 1.4f,
+                maxHealth = 350f, speed = 3.4f, dropBatteries = 0, dropPieces = 4,
+                count = 5, minDockDistance = 28f, maxDockDistance = 48f, respawnDelay = 10f,
+                color = Rank3Object
             },
             new EnemyDef
             {
                 name = "Prototype Rig", passive = true, rank = 3, size = 1.7f,
                 maxHealth = 420f, dropBatteries = 0, dropPieces = 5,
-                count = 20, minDockDistance = 28f, maxDockDistance = 48f, respawnDelay = 9f,
+                count = 16, minDockDistance = 28f, maxDockDistance = 48f, respawnDelay = 9f,
                 color = Rank3Object
             }
         };
@@ -141,6 +164,8 @@ namespace RogueAI
         public static readonly List<Enemy> Active = new List<Enemy>();
 
         const float LeashRadius = 14f;
+        const float RunnerLeash = 7f;        // a runner stays this close to its home, so it can be cornered
+        const float RunnerAlarmMargin = 2f;  // it bolts when the robot's ring is this close
         const float GiveUpTime = 3f;
         const float RegenDelay = 5f;         // seconds out of combat before it repairs itself
         const float RegenPerSecond = 0.1f;   // fraction of max health
@@ -150,9 +175,20 @@ namespace RogueAI
         static readonly Color BarBackColor = new Color(0.08f, 0.08f, 0.08f);
         static readonly Color BarFillColor = new Color(0.9f, 0.2f, 0.15f);
         static readonly Color FlashColor = Color.white;
+        static readonly Color AlarmColor = new Color(1f, 0.8f, 0.1f);
 
         public EnemyDef Def { get; private set; }
         public float Health { get; private set; }
+
+        /// <summary>When the robot last hit this target; the HUD shows progress on fresh hits.</summary>
+        public float LastHitTime { get; private set; } = -100f;
+        /// <summary>How much of it has been consumed, 0 to 1.</summary>
+        public float Consumed => Def == null ? 0f : 1f - Mathf.Clamp01(Health / Def.maxHealth);
+        /// <summary>Scrap value of everything it drops.</summary>
+        public int Payout => Def == null ? 0
+            : Def.dropPieces * Pickup.ValueOf(Def.rank, false) + Def.dropBatteries * Pickup.ValueOf(Def.rank, true);
+        /// <summary>World height of the body, for placing labels above it.</summary>
+        public float Height => height;
 
         public event System.Action<Enemy> Died;
 
@@ -172,9 +208,11 @@ namespace RogueAI
 
         Transform body;
         Renderer[] bodyRenderers;
-        Material[] bodyMaterials;
+        Material[][] bodyMaterials;
+        Material[][] flashMaterials;
         Transform bar;
         Transform barFill;
+        Transform alarm;
         LineRenderer beam;
 
         void OnEnable() { Active.Add(this); }
@@ -198,6 +236,7 @@ namespace RogueAI
 
             BuildBody();
             BuildBar();
+            if (def.passive) BuildAlarm();
             if (def.ranged) BuildBeam();
 
             float radius = 0.42f * def.size;
@@ -213,7 +252,12 @@ namespace RogueAI
             if (dead || Def == null) return;
 
             SetFlash(Time.time < flashUntil);
-            if (Def.passive) return;
+            if (Def.passive)
+            {
+                if (Def.flees) Roam();
+                else React();
+                return;
+            }
             if (beam != null && beam.enabled && Time.time >= beamUntil) beam.enabled = false;
 
             PlayerHealth player = PlayerHealth.Instance;
@@ -282,6 +326,111 @@ namespace RogueAI
             }
         }
 
+        /// <summary>
+        /// A passive object cannot run, but it notices: once the robot's ring reaches it,
+        /// it rattles on the spot under a warning mark.
+        /// </summary>
+        void React()
+        {
+            PlayerStats stats = PlayerStats.Instance;
+            PlayerHealth player = PlayerHealth.Instance;
+            bool alarmed = false;
+            if (stats != null && player != null)
+            {
+                Vector3 d = player.transform.position - transform.position;
+                d.y = 0f;
+                alarmed = d.sqrMagnitude <= stats.Range * stats.Range;
+            }
+
+            // Once it is being consumed, the HUD's progress label takes the mark's place.
+            bool showMark = alarmed && Time.time - LastHitTime > 0.7f;
+            if (alarm != null && alarm.gameObject.activeSelf != showMark) alarm.gameObject.SetActive(showMark);
+            if (body == null) return;
+
+            if (alarmed)
+            {
+                float t = Time.time * 38f + home.x * 7f; // offset so neighbours do not rattle in step
+                body.localRotation = Quaternion.Euler(Mathf.Sin(t) * 3f, 0f, Mathf.Cos(t * 1.3f) * 4f);
+                if (alarm != null) alarm.localPosition = new Vector3(0f, height + 0.75f + Mathf.Abs(Mathf.Sin(Time.time * 9f)) * 0.15f, 0f);
+            }
+            else
+            {
+                body.localRotation = Quaternion.identity;
+            }
+        }
+
+        /// <summary>
+        /// A runner minds its own business near its home and bolts when the robot gets
+        /// close. It is slower than the robot and will not leave its patch, so it can
+        /// always be caught.
+        /// </summary>
+        void Roam()
+        {
+            PlayerStats stats = PlayerStats.Instance;
+            PlayerHealth player = PlayerHealth.Instance;
+            Vector3 pos = transform.position;
+            Vector3 move = Vector3.zero;
+            bool scared = false;
+
+            if (stats != null && player != null)
+            {
+                Vector3 away = pos - player.transform.position;
+                away.y = 0f;
+                float dist = away.magnitude;
+                if (dist < stats.Range + RunnerAlarmMargin && dist > 0.01f)
+                {
+                    scared = true;
+                    move = away / dist;
+                }
+            }
+
+            if (!scared)
+            {
+                if (Time.time >= nextWander)
+                {
+                    Vector2 r = Random.insideUnitCircle * (RunnerLeash * 0.7f);
+                    wanderTarget = home + new Vector3(r.x, 0f, r.y);
+                    nextWander = Time.time + Random.Range(2f, 5f);
+                }
+                Vector3 toWander = wanderTarget - pos;
+                toWander.y = 0f;
+                if (toWander.magnitude > 0.3f) move = toWander.normalized * 0.5f;
+            }
+
+            // At the edge of its patch it can only slide along the edge, never further out.
+            Vector3 fromHome = pos - home;
+            fromHome.y = 0f;
+            if (fromHome.magnitude >= RunnerLeash)
+            {
+                Vector3 outward = fromHome.normalized;
+                float push = Vector3.Dot(move, outward);
+                if (push > 0f) move -= outward * push;
+            }
+
+            cc.Move((move * Def.speed + Vector3.down * 9f) * Time.deltaTime);
+            if (move.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(move), 10f * Time.deltaTime);
+
+            bool showMark = scared && Time.time - LastHitTime > 0.7f;
+            if (alarm != null)
+            {
+                if (alarm.gameObject.activeSelf != showMark) alarm.gameObject.SetActive(showMark);
+                alarm.rotation = Quaternion.identity;
+                alarm.localPosition = new Vector3(0f, height + 0.75f + Mathf.Abs(Mathf.Sin(Time.time * 9f)) * 0.15f, 0f);
+            }
+        }
+
+        void BuildAlarm()
+        {
+            alarm = new GameObject("Alarm").transform;
+            alarm.SetParent(transform, false);
+            alarm.localScale = Vector3.one * Mathf.Max(1f, Def.size * 0.8f);
+            // An exclamation mark: a bar over a dot.
+            MaterialFactory.Prim(PrimitiveType.Cube, alarm, new Vector3(0f, 0.3f, 0f), new Vector3(0.12f, 0.38f, 0.12f), AlarmColor);
+            MaterialFactory.Prim(PrimitiveType.Sphere, alarm, Vector3.zero, Vector3.one * 0.14f, AlarmColor);
+            alarm.gameObject.SetActive(false);
+        }
+
         void LateUpdate()
         {
             // Keep the health bar level instead of turning with the body.
@@ -316,6 +465,7 @@ namespace RogueAI
             if (dead) return;
 
             Health -= amount;
+            LastHitTime = Time.time;
             flashUntil = Time.time + 0.08f;
             lastCombatTime = Time.time;
             UpdateBar();
@@ -348,7 +498,21 @@ namespace RogueAI
             body.SetParent(transform, false);
             body.localScale = Vector3.one * Def.size;
 
-            if (Def.passive)
+            bool modelled = BuildModel();
+            if (modelled)
+            {
+                // Built from a Blender model; the primitives below are the fallback.
+            }
+            else if (Def.flees)
+            {
+                // Small wheeled helper: round body, head with two eyes. Looks alive, unlike the boxes.
+                height = 0.9f * Def.size;
+                MaterialFactory.Prim(PrimitiveType.Cylinder, body, new Vector3(0f, 0.3f, 0f), new Vector3(0.6f, 0.3f, 0.6f), Def.color);
+                MaterialFactory.Prim(PrimitiveType.Sphere, body, new Vector3(0f, 0.72f, 0f), Vector3.one * 0.45f, Def.color);
+                MaterialFactory.Prim(PrimitiveType.Sphere, body, new Vector3(0.1f, 0.76f, 0.19f), Vector3.one * 0.1f, BarBackColor);
+                MaterialFactory.Prim(PrimitiveType.Sphere, body, new Vector3(-0.1f, 0.76f, 0.19f), Vector3.one * 0.1f, BarBackColor);
+            }
+            else if (Def.passive)
             {
                 // Boxy piece of lab equipment with a dark screen. No eye: it is not alive.
                 height = 1f * Def.size;
@@ -379,12 +543,47 @@ namespace RogueAI
             {
                 float y = Def.ranged ? 0.45f + 0.22f * i : 0.56f + 0.06f * i;
                 float w = Def.ranged ? 0.5f : 0.42f - 0.08f * i;
-                MaterialFactory.Prim(PrimitiveType.Cube, body, new Vector3(0f, y, 0f), new Vector3(w, 0.05f, w), EyeColor);
+                if (modelled && Def.ranged) { y = 0.66f + 0.07f * i; w = 0.3f; }   // collars on the column
+                else if (modelled) { y = 0.5f + 0.05f * i; w = 0.36f - 0.07f * i; } // plates on the head
+                MaterialFactory.Prim(PrimitiveType.Cube, body, new Vector3(0f, y, modelled && !Def.ranged ? 0.13f : 0f),
+                    new Vector3(w, 0.05f, w), EyeColor);
             }
 
+            // A model's renderer carries several materials, so remember and flash all of them.
             bodyRenderers = body.GetComponentsInChildren<Renderer>();
-            bodyMaterials = new Material[bodyRenderers.Length];
-            for (int i = 0; i < bodyRenderers.Length; i++) bodyMaterials[i] = bodyRenderers[i].sharedMaterial;
+            bodyMaterials = new Material[bodyRenderers.Length][];
+            flashMaterials = new Material[bodyRenderers.Length][];
+            Material flash = MaterialFactory.Get(FlashColor);
+            for (int i = 0; i < bodyRenderers.Length; i++)
+            {
+                bodyMaterials[i] = bodyRenderers[i].sharedMaterials;
+                flashMaterials[i] = new Material[bodyMaterials[i].Length];
+                for (int m = 0; m < flashMaterials[i].Length; m++) flashMaterials[i][m] = flash;
+            }
+        }
+
+        /// <summary>Puts the Blender model for this kind of target under the body. False if it is missing.</summary>
+        bool BuildModel()
+        {
+            string model;
+            float modelHeight;
+            if (Def.flees) { model = "CourierBot"; modelHeight = 1.07f; }
+            else if (Def.passive)
+            {
+                switch (Def.name)
+                {
+                    case "Vending Machine": model = "VendingMachine"; modelHeight = 1.34f; break;
+                    case "Server Rack": model = "ServerRack"; modelHeight = 1.48f; break;
+                    case "Prototype Rig": model = "PrototypeRig"; modelHeight = 1.39f; break;
+                    default: model = "Workstation"; modelHeight = 1.31f; break;
+                }
+            }
+            else if (Def.ranged) { model = "Sentry"; modelHeight = 1.4f; }
+            else { model = "Sweeper"; modelHeight = 0.52f; }
+
+            if (ModelLibrary.Spawn("Models/" + model, body, Def.color) == null) return false;
+            height = modelHeight * Def.size;
+            return true;
         }
 
         void BuildBar()
@@ -429,11 +628,10 @@ namespace RogueAI
             if (wanted == flashing || bodyRenderers == null) return;
             flashing = wanted;
 
-            Material over = wanted ? MaterialFactory.Get(FlashColor) : null;
             for (int i = 0; i < bodyRenderers.Length; i++)
             {
                 if (bodyRenderers[i] == null) continue;
-                bodyRenderers[i].sharedMaterial = over != null ? over : bodyMaterials[i];
+                bodyRenderers[i].sharedMaterials = wanted ? flashMaterials[i] : bodyMaterials[i];
             }
         }
     }

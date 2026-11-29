@@ -22,27 +22,42 @@ namespace RogueAI
 
         // ---- Balance: forms ----
         /// <summary>Highest stat level allowed in each form.</summary>
-        static readonly int[] FormLevelCap = { 5, 10, 15 };
+        static readonly int[] FormLevelCap = { 10, 25, 45 };
         /// <summary>Scrap price of evolving out of each form (one fewer entry than forms).</summary>
         static readonly int[] EvolveCosts = { 200, 2000 };
         /// <summary>Health multiplier per form.</summary>
         static readonly float[] FormHealth = { 1f, 2f, 4f };
 
         // ---- Balance: upgrade costs ----
-        const float BaseCost = 10f;
-        const float CostGrowth = 1.5f;
-        /// <summary>Levels are priced in blocks of this size ...</summary>
-        const int CostBlock = 5;
-        /// <summary>... and each block is multiplied by this, to keep pace with richer scrap ranks.</summary>
-        static readonly float[] CostBlockMultiplier = { 1f, 1.4f, 20f };
+        // Many small, cheap levels. Each stat has its own price so there is nearly always
+        // something affordable: Speed is the cheap one, Range the dear one.
+        /// <summary>Price of the first level of each stat, in StatType order.</summary>
+        static readonly float[] BaseCost = { 7f, 9f, 4f, 6f };
+        /// <summary>
+        /// How much more each level costs than the one before, per stat. Speed and Damage
+        /// are drip stats that stay cheap; Capacity and Range pull away and become the
+        /// things to save for.
+        /// </summary>
+        static readonly float[] CostGrowth = { 1.18f, 1.18f, 1.08f, 1.08f };
+        /// <summary>Extra multiplier on the levels bought in each form, to keep pace with richer scrap ranks.</summary>
+        static readonly float[] FormCostMultiplier = { 1f, 1.6f, 4f };
 
-        /// <summary>Capacity and Damage double every this many levels (the "leap").</summary>
+        // ---- Balance: arms ----
+        /// <summary>
+        /// Price of each extra arm. Every arm works on its own target, so this is the big
+        /// saving goal. It is a choice: arms are not needed to evolve.
+        /// </summary>
+        static readonly int[] ArmCosts = { 120, 1200, 15000 };
+
+        /// <summary>Capacity and Damage jump by half their base value every this many levels (the "leap").</summary>
         const int LeapEvery = 10;
 
         const string FormKey = "rogueai.form";
+        const string ArmsKey = "rogueai.arms";
 
         readonly int[] levels = new int[StatCount];
         int form;
+        int extraArms;
 
         /// <summary>Raised after any upgrade, evolution or reset.</summary>
         public event System.Action Changed;
@@ -52,7 +67,8 @@ namespace RogueAI
             Instance = this;
             form = Mathf.Clamp(PlayerPrefs.GetInt(FormKey, 0), 0, FormNames.Length - 1);
             for (int i = 0; i < StatCount; i++)
-                levels[i] = Mathf.Clamp(PlayerPrefs.GetInt(Key(i), 0), 0, LevelCap);
+                levels[i] = Mathf.Clamp(PlayerPrefs.GetInt(Key(i), 0), LevelFloor, LevelCap);
+            extraArms = Mathf.Clamp(PlayerPrefs.GetInt(ArmsKey, 0), 0, ArmCosts.Length);
         }
 
         static string Key(int i) => "rogueai.level." + i;
@@ -81,10 +97,17 @@ namespace RogueAI
         /// <summary>Highest level any stat can reach in the current form.</summary>
         public int LevelCap => FormLevelCap[form];
 
+        /// <summary>Lowest level a stat can have in the current form: the cap it evolved from.</summary>
+        public int LevelFloor => form > 0 ? FormLevelCap[form - 1] : 0;
+
         public bool IsMaxed(StatType t) => Level(t) >= LevelCap;
 
         /// <summary>Upgrades that must all be bought before evolving.</summary>
         public int UpgradesNeededToEvolve => LevelCap * StatCount;
+
+        /// <summary>Upgrades bought since the last evolution, and how many this form needs.</summary>
+        public int UpgradesDoneInForm => TotalLevel - LevelFloor * StatCount;
+        public int UpgradesNeededInForm => (LevelCap - LevelFloor) * StatCount;
 
         public bool AllUpgradesComplete => TotalLevel >= UpgradesNeededToEvolve;
 
@@ -93,12 +116,14 @@ namespace RogueAI
         public int EvolveCost => IsFinalForm ? 0 : EvolveCosts[form];
 
         // ---- Balance: stat values ----
-        public static int CapacityAt(int level) => (10 + 2 * level) * Leap(level);
-        public static float RangeAt(int level) => 2f + 0.3f * level;
-        public static float SpeedAt(int level) => 4f + 0.25f * level;
-        public static int DamageAt(int level) => (6 + 2 * level) * Leap(level);
+        // One small, readable step per level; Capacity and Damage also leap every 10th level.
+        public static int CapacityAt(int level) => Mathf.RoundToInt((8 + level) * Leap(level));
+        /// <summary>Grows quickly at first, then slowly, so the ring never outgrows the screen.</summary>
+        public static float RangeAt(int level) => 2f + 0.15f * Mathf.Min(level, 20) + 0.06f * Mathf.Max(0, level - 20);
+        public static float SpeedAt(int level) => 4f + 0.1f * level;
+        public static int DamageAt(int level) => Mathf.RoundToInt((6 + level) * Leap(level));
 
-        static int Leap(int level) => 1 << (level / LeapEvery);
+        static float Leap(int level) => 1f + 0.5f * (level / LeapEvery);
 
         /// <summary>How many pieces of scrap fit on board, whatever they are worth.</summary>
         public int Capacity => CapacityAt(Level(StatType.Capacity));
@@ -107,13 +132,32 @@ namespace RogueAI
         /// <summary>Damage per auto-attack hit (PlayerCombat fires twice a second).</summary>
         public int Damage => DamageAt(Level(StatType.Damage));
         /// <summary>Every upgrade adds a little health; every form multiplies it.</summary>
-        public int MaxHealth => Mathf.RoundToInt((60 + 6 * TotalLevel) * FormHealth[form]);
+        public int MaxHealth => Mathf.RoundToInt((60 + 3 * TotalLevel) * FormHealth[form]);
+
+        // ---- Arms ----
+        /// <summary>How many targets the robot works on at once.</summary>
+        public int Arms => 1 + extraArms;
+        public int MaxArms => 1 + ArmCosts.Length;
+        public bool ArmsMaxed => extraArms >= ArmCosts.Length;
+        public int ArmCost => ArmsMaxed ? 0 : ArmCosts[extraArms];
+
+        public bool TryBuyArm()
+        {
+            if (ArmsMaxed) return false;
+            if (Wallet.Instance == null || !Wallet.Instance.TrySpend(ArmCost)) return false;
+
+            extraArms++;
+            Save();
+            Changed?.Invoke();
+            return true;
+        }
 
         public int Cost(StatType t)
         {
             int level = Level(t);
-            int block = Mathf.Min(level / CostBlock, CostBlockMultiplier.Length - 1);
-            return Mathf.RoundToInt(BaseCost * Mathf.Pow(CostGrowth, level) * CostBlockMultiplier[block]);
+            int band = 0; // the form in which this level is bought
+            while (band < FormLevelCap.Length - 1 && level >= FormLevelCap[band]) band++;
+            return Mathf.RoundToInt(BaseCost[(int)t] * Mathf.Pow(CostGrowth[(int)t], level) * FormCostMultiplier[band]);
         }
 
         public bool TryUpgrade(StatType t)
@@ -141,6 +185,7 @@ namespace RogueAI
         public void ResetAll()
         {
             form = 0;
+            extraArms = 0;
             for (int i = 0; i < StatCount; i++) levels[i] = 0;
             Save();
             Changed?.Invoke();
@@ -149,6 +194,7 @@ namespace RogueAI
         void Save()
         {
             PlayerPrefs.SetInt(FormKey, form);
+            PlayerPrefs.SetInt(ArmsKey, extraArms);
             for (int i = 0; i < StatCount; i++) PlayerPrefs.SetInt(Key(i), levels[i]);
             PlayerPrefs.Save();
         }

@@ -85,23 +85,70 @@ Pacing target: first evolution at 4-5 minutes (the hook), second at 15-20 minute
 later one longer again. The deeper the player is, the longer the next goal takes, which
 is where boosts, ads and purchases become attractive.
 
-## Capacity and leaps
+## Upgrades: many small steps
 
-The tank counts pieces, not scrap value, so a trip takes about as long at any rank
-while what it brings home jumps with each rank.
+The feeling of constant increase is the key. So there are many cheap levels, each a
+small, readable step (+1 piece, +1 damage, +0.1 m/s), and the player can afford
+something on nearly every trip to the dock. Level caps per form: 10, 25, 45 (180
+upgrades in total across the three prototype forms; more forms add more).
 
-Upgrades are small and easy to read at first, then leap: Capacity and Damage double at
-every 10th level. The dock panel shows the next value before buying, so a leap is
-visible in advance.
+Each stat has its own price and its own price growth, so the prices spread apart as the
+game goes on. Speed and Damage are drip stats (8% more per level): there is always one
+to buy. Capacity and Range pull away (18% per level) and become things to save for.
+
+Arms is the dearest upgrade (120, 1,200, 15,000 scrap for arms 2 to 4). Every arm works
+on its own target, so each one multiplies how fast the robot harvests. Arms are a
+choice, not a requirement for Evolve, and each one is visible on the body. This is the
+first step towards parts and builds.
+
+The tank counts pieces, not scrap value, so what a trip brings home jumps with each rank.
+Capacity and Damage also leap at every 10th level (+50% of their base value). The dock
+panel shows the next value before buying, so a leap is visible in advance.
+
+## Parts and builds (direction, not built yet)
+
+The robot is technology, so it can be extended without limit: arms, legs, wheels,
+weapons, lasers, drones. Instead of one fixed set of stats, later upgrades are parts
+that bolt onto slots, each visible on the body. Different part choices give different
+builds (a fast collector, a long-range sniper, a multi-arm harvester that works several
+targets at once), so two players' robots look and play differently. This replaces the
+reference game's "more tentacles" upgrade and is our main point of difference.
+
+## Scope rule
+
+Fewer features is better for the MVP, above all fewer features that exist only to
+monetise. No missions, shop, VIP, idle generators or extra currencies until the core
+loop is proven. We take inspiration from the reference game; we do not copy it.
+
+## Screen
+
+Portrait, one thumb. Status sits at the top inside the safe area, the load bar low down
+near the thumb, the upgrade panel along the bottom while on the dock. A target being
+consumed shows its progress and what it will pay ("40%  +13").
+
+The floor is light so the dark robot and the coloured targets stand out. The camera
+sits close while the collect ring is small and pulls back as Range grows, so the ring
+always just fits the screen.
+
+Feedback: a lab object inside the ring rattles under a warning mark until the robot
+starts on it. Banking pours the load into the dock piece by piece while the scrap
+counter counts up.
+
+Ideas noted from the reference game, not built: a pick-one-of-three reward at each
+10th-level leap or Evolve (three parts to choose from, each worth several trips), and
+a zone goal collected from targets (their key cards).
 
 ## Harvesting
 
 Most scrap comes from destroying things, not from the floor (as in the reference game,
-where the alien eats people). Two kinds of target:
+where the alien eats people). Three kinds of target, each behaving as makes sense for it:
 
 - Passive lab objects (workstations, vending machines, server racks, prototype rigs):
-  never fight back, the bulk of the income. Coloured like the scrap they drop.
-- Hostile machines: fight back, pay more.
+  stand still, the bulk of the income. Coloured like the scrap they drop.
+- Neutral runners (courier bots, lab drones, test walkers): go about their own business
+  near their home and run away when the robot comes close. Slower than the robot and
+  tied to their patch, so they can always be caught with one thumb.
+- Hostile machines: come for the robot, fight back, pay more.
 
 How fast a target is consumed must be visible: its health bar drains and the object
 shrinks. With enough Damage a target goes in one hit, which is the feeling of power.
@@ -180,7 +227,7 @@ Done (grey-box, runs in the editor): joystick movement, auto-collect with capaci
 banking, four stat upgrades with visible parts (Capacity, Range, Speed, Damage), forms
 1-3 reached by Evolve, destroyable lab objects and machines in three ranks placed by
 distance, piece-based capacity with leaps, enemies that can only be kited by out-ranging
-them, HUD, saving, auto-attack,
+them, extra arms that each work their own target, HUD, saving, auto-attack,
 health that recharges on the dock, death with the load dropped at the crash site.
 See README.md for setup.
 

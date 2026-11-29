@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace RogueAI
@@ -12,6 +13,9 @@ namespace RogueAI
         public float radius = 2.2f;
         /// <summary>Enemies give up the chase once the robot is this close to the dock.</summary>
         public float safeRadius = 5f;
+
+        const int MaxPourPieces = 24;
+        static readonly Color PourColor = new Color(1f, 0.82f, 0.15f);
 
         void Awake()
         {
@@ -41,10 +45,45 @@ namespace RogueAI
 
             if (PlayerInRange && collector.Carried > 0 && Wallet.Instance != null)
             {
+                int pieces = collector.Carried;
                 int amount = collector.Unload();
                 Wallet.Instance.Add(amount);
+                StartCoroutine(Pour(collector.transform, pieces));
                 Hud.Log("Banked " + amount + " scrap.");
             }
+        }
+
+        /// <summary>Shows the load leaving the robot: pieces arc out one after another and drop into the dock.</summary>
+        IEnumerator Pour(Transform from, int pieces)
+        {
+            int count = Mathf.Min(pieces, MaxPourPieces);
+            for (int i = 0; i < count; i++)
+            {
+                if (from == null) yield break;
+                StartCoroutine(PourPiece(from.position + Vector3.up * 0.5f));
+                yield return new WaitForSeconds(0.04f);
+            }
+        }
+
+        IEnumerator PourPiece(Vector3 start)
+        {
+            Vector2 spread = Random.insideUnitCircle * radius * 0.5f;
+            Vector3 end = transform.position + new Vector3(spread.x, 0.1f, spread.y);
+            Transform piece = MaterialFactory.Prim(PrimitiveType.Cube, transform, Vector3.zero, Vector3.one * 0.16f, PourColor).transform;
+            piece.position = start;
+            piece.rotation = Random.rotation;
+
+            const float duration = 0.45f;
+            for (float t = 0f; t < duration; t += Time.deltaTime)
+            {
+                float k = t / duration;
+                Vector3 p = Vector3.Lerp(start, end, k);
+                p.y += Mathf.Sin(k * Mathf.PI) * 1.4f;
+                piece.position = p;
+                piece.Rotate(0f, 500f * Time.deltaTime, 0f);
+                yield return null;
+            }
+            Destroy(piece.gameObject);
         }
 
         void OnDisable()

@@ -10,11 +10,12 @@ namespace RogueAI
     {
         const float ArenaHalf = 40f;
 
-        static readonly Color FloorColor = new Color(0.16f, 0.18f, 0.22f);
-        static readonly Color WallColor = new Color(0.3f, 0.33f, 0.38f);
-        static readonly Color DeskColor = new Color(0.42f, 0.36f, 0.3f);
+        // A light floor, so the dark robot and the coloured targets stand out on a phone.
+        static readonly Color FloorColor = new Color(0.78f, 0.75f, 0.7f);
+        static readonly Color WallColor = new Color(0.36f, 0.38f, 0.44f);
+        static readonly Color DeskColor = new Color(0.5f, 0.4f, 0.3f);
         static readonly Color DockColor = new Color(0.1f, 0.85f, 0.9f);
-        static readonly Color SafeZoneColor = new Color(0.14f, 0.26f, 0.3f);
+        static readonly Color SafeZoneColor = new Color(0.62f, 0.8f, 0.82f);
 
         void Awake()
         {
@@ -105,6 +106,14 @@ namespace RogueAI
             float safe = home.safeRadius * 2f;
             MaterialFactory.Prim(PrimitiveType.Cylinder, dock.transform, new Vector3(0f, 0.01f, 0f),
                 new Vector3(safe, 0.01f, safe), SafeZoneColor);
+
+            // Blender model: a pad 2.2 in radius with its beacon post on the far edge.
+            GameObject model = ModelLibrary.Spawn("Models/ChargingDock", dock.transform);
+            if (model != null)
+            {
+                model.transform.localScale = Vector3.one * (home.radius / 2.2f);
+                return;
+            }
 
             float d = home.radius * 2f;
             MaterialFactory.Prim(PrimitiveType.Cylinder, dock.transform, new Vector3(0f, 0.02f, 0f),

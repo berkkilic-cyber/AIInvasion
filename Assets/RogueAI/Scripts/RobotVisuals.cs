@@ -31,8 +31,8 @@ namespace RogueAI
         };
 
         const int RingSegments = 48;
-        const string VacuumModelPath = "Robots/Vacuum_T1";
-        static GameObject vacuumPrefab;
+        const float VacuumModelTop = 0.27f;
+        const float QuadrupedModelTop = 0.93f;
 
         Transform visual;
         LineRenderer ring;
@@ -67,14 +67,16 @@ namespace RogueAI
             }
 
             int form = stats.Form;
-            if (form != 0 || !BuildVacuumModel(stats))
+            if (!BuildModel(stats, form))
             {
+                // Fallback: the primitive robot, used when a model is missing.
                 float top; // height at which stat parts are mounted
                 if (form == 0) top = BuildVacuum(false);
                 else if (form == 1) top = BuildVacuum(true);
                 else top = BuildQuadruped(stats.Level(StatType.Speed));
 
                 BuildStatParts(stats, top, form);
+                BuildArms(stats.Arms, top);
             }
             UpdateRing(stats.Range);
 
@@ -95,67 +97,133 @@ namespace RogueAI
             }
         }
 
-        // ---------- Tier 1 model ----------
+        // ---------- Blender models ----------
 
         /// <summary>
-        /// Tier 1 uses the Blender model (Resources/Robots/Vacuum_T1, a variant of
-        /// Models/Vacuum_T1.fbx). Each part's pivot is its mount point, so parts grow
-        /// by scaling in place. Returns false if the model is missing.
+        /// Builds the robot from the Blender models under Resources/Robots. Every part's
+        /// pivot is its mount point, so parts grow by scaling in place.
+        /// Returns false if the model for this form is missing.
         /// </summary>
-        bool BuildVacuumModel(PlayerStats stats)
+        bool BuildModel(PlayerStats stats, int form)
         {
-            if (vacuumPrefab == null) vacuumPrefab = Resources.Load<GameObject>(VacuumModelPath);
-            if (vacuumPrefab == null) return false;
+            Transform tank, antenna, tool, wheels = null;
+            float top, armX;
 
-            Transform model = Instantiate(vacuumPrefab, visual, false).transform;
-            model.localPosition = Vector3.zero;
-            model.localRotation = Quaternion.identity;
-
-            Transform tank = FindPart(model, "_Tank");
-            Transform antenna = FindPart(model, "_Antenna");
-            Transform wheels = FindPart(model, "_Wheels");
-            Transform tool = FindPart(model, "_Tool");
-
-            int cap = stats.Level(StatType.Capacity);
-            if (tank != null)
+            if (form <= 1)
             {
-                tank.gameObject.SetActive(cap > 0);
-                float wide = 1f + 0.06f * (cap - 1);
-                tank.localScale = new Vector3(wide, 1f + 0.2f * (cap - 1), wide);
+                GameObject go = ModelLibrary.Spawn(form == 0 ? "Robots/Vacuum_T1" : "Robots/Vacuum_T2", visual);
+                if (go == null) return false;
+
+                Transform model = go.transform;
+                tank = ModelLibrary.FindPart(model, "_Tank");
+                antenna = ModelLibrary.FindPart(model, "_Antenna");
+                wheels = ModelLibrary.FindPart(model, "_Wheels");
+                tool = ModelLibrary.FindPart(model, "_Tool");
+                top = VacuumModelTop;
+                armX = 0.36f;
+            }
+            else
+            {
+                GameObject dog = ModelLibrary.Spawn("Robots/Quadruped", visual);
+                if (dog == null) return false;
+
+                // The quadruped carries the hacked vacuum's tank, antenna and tool on its back.
+                Transform donor = null;
+                GameObject donorGo = ModelLibrary.Spawn("Robots/Vacuum_T2", visual);
+                if (donorGo != null) donor = donorGo.transform;
+                tank = Remount(donor, "_Tank", dog.transform, new Vector3(0f, QuadrupedModelTop, -0.26f));
+                antenna = Remount(donor, "_Antenna", dog.transform, new Vector3(-0.14f, QuadrupedModelTop, 0.02f));
+                tool = Remount(donor, "_Tool", dog.transform, new Vector3(0.13f, QuadrupedModelTop, 0.14f));
+                if (donorGo != null)
+                {
+                    donorGo.SetActive(false);
+                    Destroy(donorGo);
+                }
+
+                // Speed thickens the legs.
+                float thick = 1f + 0.04f * Growth(stats, StatType.Speed, form);
+                foreach (Transform child in dog.transform)
+                    if (child.name.Contains("_Leg_")) child.localScale = new Vector3(thick, 1f, thick);
+
+                top = QuadrupedModelTop;
+                armX = 0.26f;
             }
 
-            int range = stats.Level(StatType.Range);
+            float cap = Growth(stats, StatType.Capacity, form);
+            if (tank != null)
+            {
+                tank.gameObject.SetActive(cap >= 0f);
+                float wide = 1f + 0.06f * cap;
+                tank.localScale = new Vector3(wide, 1f + 0.2f * cap, wide);
+            }
+
+            float range = Growth(stats, StatType.Range, form);
             if (antenna != null)
             {
-                antenna.gameObject.SetActive(range > 0);
-                antenna.localScale = Vector3.one * (1f + 0.12f * (range - 1));
+                antenna.gameObject.SetActive(range >= 0f);
+                antenna.localScale = Vector3.one * (1f + 0.12f * range);
             }
 
             // A vacuum always has wheels; speed makes them bigger.
-            int speed = stats.Level(StatType.Speed);
             if (wheels != null)
             {
-                float s = 1f + 0.05f * speed;
+                float s = 1f + 0.05f * (Mathf.Max(0f, Growth(stats, StatType.Speed, form)) + (stats.Level(StatType.Speed) > 0 ? 1f : 0f));
                 Vector3 axle = wheels.localPosition;
                 wheels.localPosition = new Vector3(axle.x, axle.y * s, axle.z); // keep them on the floor
                 wheels.localScale = Vector3.one * s;
             }
 
-            int damage = stats.Level(StatType.Damage);
+            float damage = Growth(stats, StatType.Damage, form);
             if (tool != null)
             {
-                tool.gameObject.SetActive(damage > 0);
-                float thick = 1f + 0.08f * (damage - 1);
-                tool.localScale = new Vector3(thick, thick, 1f + 0.12f * (damage - 1));
+                tool.gameObject.SetActive(damage >= 0f);
+                float thick = 1f + 0.08f * damage;
+                tool.localScale = new Vector3(thick, thick, 1f + 0.12f * damage);
             }
+
+            BuildArmModels(stats.Arms, top, armX);
             return true;
         }
 
-        static Transform FindPart(Transform model, string suffix)
+        /// <summary>
+        /// How far a part has grown within the current form: 0 at the level the form starts
+        /// with, 4 at its cap. -1 means the first form has not bought it yet.
+        /// </summary>
+        static float Growth(PlayerStats stats, StatType stat, int form)
         {
-            foreach (Transform child in model)
-                if (child.name.EndsWith(suffix)) return child;
-            return null;
+            int level = stats.Level(stat);
+            int floor = form == 0 ? 1 : stats.LevelFloor;
+            if (level < floor) return -1f;
+            return 4f * (level - floor) / Mathf.Max(1, stats.LevelCap - floor);
+        }
+
+        static Transform Remount(Transform donor, string suffix, Transform onto, Vector3 localPos)
+        {
+            if (donor == null) return null;
+            Transform part = ModelLibrary.FindPart(donor, suffix);
+            if (part == null) return null;
+            part.SetParent(onto, false);
+            part.localPosition = localPos;
+            return part;
+        }
+
+        /// <summary>One lab arm per extra arm bought, alternating sides. The first arm is built in.</summary>
+        void BuildArmModels(int arms, float top, float armX)
+        {
+            for (int i = 1; i < arms; i++)
+            {
+                float side = i % 2 == 1 ? 1f : -1f;
+                float z = 0.05f - 0.3f * ((i - 1) / 2);
+                GameObject arm = ModelLibrary.Spawn("Robots/RobotArm", visual);
+                if (arm == null)
+                {
+                    BuildArms(arms, top);
+                    return;
+                }
+                arm.transform.localPosition = new Vector3(armX * side, top, z);
+                arm.transform.localRotation = Quaternion.Euler(0f, 30f * side, 0f);
+                arm.transform.localScale = Vector3.one * 0.85f;
+            }
         }
 
         // ---------- Bodies ----------
@@ -233,6 +301,25 @@ namespace RogueAI
                 float y = top + 0.06f + thick * 0.5f;
                 Part(PrimitiveType.Cube, new Vector3(0.15f, y, 0.12f + len * 0.5f), new Vector3(thick, thick, len), WeaponColor);
                 Part(PrimitiveType.Sphere, new Vector3(0.15f, y, 0.12f + len), Vector3.one * (thick + 0.04f), EyeColor);
+            }
+        }
+
+        /// <summary>One jointed arm per arm bought, fanned out around the body. The first arm is built in.</summary>
+        void BuildArms(int arms, float top)
+        {
+            for (int i = 1; i < arms; i++)
+            {
+                // Alternate right and left, each pair a little further back.
+                float side = i % 2 == 1 ? 1f : -1f;
+                float z = 0.05f - 0.3f * ((i - 1) / 2);
+                float x = 0.5f * side;
+                float y = top + 0.5f;
+
+                Part(PrimitiveType.Cylinder, new Vector3(x, top + 0.25f, z), new Vector3(0.09f, 0.25f, 0.09f), MetalColor);
+                Part(PrimitiveType.Sphere, new Vector3(x, y, z), Vector3.one * 0.17f, BodyColor);
+                Part(PrimitiveType.Cube, new Vector3(x + 0.16f * side, y, z + 0.28f), new Vector3(0.09f, 0.09f, 0.62f), MetalColor)
+                    .transform.localRotation = Quaternion.Euler(0f, 30f * side, 0f);
+                Part(PrimitiveType.Sphere, new Vector3(x + 0.31f * side, y, z + 0.55f), Vector3.one * 0.17f, WeaponColor);
             }
         }
 

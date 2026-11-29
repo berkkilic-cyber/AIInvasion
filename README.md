@@ -19,9 +19,13 @@ primitives, so there is nothing to wire up.
 - Editor: WASD / arrow keys, or click-drag anywhere for the floating joystick.
 - Phone: touch and drag.
 
+The HUD is laid out for a phone held upright. In the editor, pick the "iPhone portrait"
+size (1179 x 2556) in the Game view's resolution menu to see it as intended.
+
 ## The loop
 
-1. Drive up to lab equipment (the boxes with a dark screen). The robot zaps anything
+1. Drive up to lab equipment (the boxes with a dark screen). Small round helper bots
+   wander about and run away when you come close; chase them down. The robot zaps anything
    inside the cyan ring by itself; the object shrinks as its health bar drains and then
    bursts into scrap, which flies in. A little loose scrap also lies near the dock.
    Scrap comes in ranks: grey rank 1 near the dock (1 each), blue rank 2 further out
@@ -30,9 +34,11 @@ primitives, so there is nothing to wire up.
 2. The tank holds a number of pieces, whatever they are worth. A full tank still swaps
    its cheapest piece for a more valuable one in range. When it is full, return to the
    cyan dock. Scrap is banked automatically.
-3. While on the dock, the upgrade panel opens: Capacity, Range, Speed, Damage. Each
-   upgrade adds or grows a visible part. Capacity and Damage double at every 10th level.
-4. Each form has a level cap (5, 10, 15). When all four stats are at the cap, the panel
+3. While on the dock, the upgrade panel opens: Capacity, Range, Speed, Damage. Levels
+   are small, and each upgrade adds or grows a visible part. Speed and Damage stay
+   cheap; Capacity and Range get dear. Capacity and Damage leap at every 10th level.
+   Arms is the big purchase: each extra arm works on one more target at the same time.
+4. Each form has a level cap (10, 25, 45). When all four stats are at the cap, the panel
    offers Evolve: the vacuum becomes the Hacked Vacuum (rank 2), then the Quadruped
    (rank 3).
 
@@ -59,12 +65,14 @@ primitives, so there is nothing to wire up.
 | Spacing between objects and between enemies | `EnemySpawner.cs` |
 | Scrap value per rank | `RankValue` in `Pickup.cs` |
 | Loose floor scrap: where and how much | `bands` in `PickupSpawner.cs` |
-| Level cap per form, Evolve prices, leap interval | top of `PlayerStats.cs` |
+| Level cap per form, Evolve prices, leap interval, arm prices, price growth per stat | top of `PlayerStats.cs` |
 | Attack rate | `PlayerCombat.cs` |
 | Scrap density, battery chance, respawn rate | `PickupSpawner.cs` |
 | Robot shapes per form, visible stat parts | `RobotVisuals.cs` |
 | Arena size and obstacles | `PrototypeBootstrap.cs` |
-| Camera angle and zoom | `CameraFollow.cs` |
+| Camera angle, and zoom per metre of Range | `CameraFollow.cs` |
+| Warning mark and rattle on lab objects | `React` in `Enemy.cs` |
+| Scrap pouring into the dock | `Pour` in `HomeDock.cs` |
 
 Progress is saved in PlayerPrefs. The **Reset** button (top right) wipes it.
 
