@@ -3,7 +3,27 @@ guid: 59a451a25b8494f2da721eb84941f4aa
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RAI_Body
+    second: {fileID: 2100000, guid: c148009591fd545c0b539dbf124f8ec7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RAI_Metal
+    second: {fileID: 2100000, guid: f64cf5ebc22e04c0abff6f9847a8a294, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RAI_Rubber
+    second: {fileID: 2100000, guid: 6bc806b6599204227924e394e878f889, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RAI_Signal
+    second: {fileID: 2100000, guid: b55a7136e1b694bcca5b0ed69f6e031d, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

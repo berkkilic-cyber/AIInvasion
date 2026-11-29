@@ -3,7 +3,22 @@ guid: d47e27d4c491f44d280ec851810a4dc5
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RAI_Body
+    second: {fileID: 2100000, guid: c148009591fd545c0b539dbf124f8ec7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RAI_Red
+    second: {fileID: 2100000, guid: e7a93fa59cafb4c88a662daef749e85d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RAI_Yellow
+    second: {fileID: 2100000, guid: 0a6bdb0de118749eb8f619618c4eba05, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
