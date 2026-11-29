@@ -6,7 +6,7 @@ namespace RogueAI
     /// <summary>
     /// Keeps a thin layer of loose scrap on the floor. Most scrap now comes from destroying
     /// objects and machines (see EnemyDef), so this is only the rank 1 litter near the dock
-    /// that a vacuum would pick up. Must sit at the world origin.
+    /// that a vacuum would pick up, spread over the rank 1 rooms.
     /// </summary>
     public class PickupSpawner : MonoBehaviour
     {
@@ -15,7 +15,6 @@ namespace RogueAI
         {
             public int rank;
             public float minDockDistance;
-            public float maxDockDistance;
             public int targetCount;
             [System.NonSerialized] public readonly List<Pickup> alive = new List<Pickup>();
         }
@@ -23,10 +22,9 @@ namespace RogueAI
         // ---- Balance: where each rank spawns and how much of it ----
         public Band[] bands =
         {
-            new Band { rank = 1, minDockDistance = 4f, maxDockDistance = 15f, targetCount = 12 }
+            new Band { rank = 1, minDockDistance = 4f, targetCount = 12 }
         };
 
-        public float halfSize = 37f;
         public float respawnInterval = 1.5f;
         [Range(0f, 1f)] public float batteryChance = 0.15f;
 
@@ -56,9 +54,8 @@ namespace RogueAI
         {
             for (int tries = 0; tries < 30; tries++)
             {
-                Vector3 p = new Vector3(Random.Range(-halfSize, halfSize), 0f, Random.Range(-halfSize, halfSize));
-                float dist = p.magnitude;
-                if (dist < band.minDockDistance || dist > band.maxDockDistance) continue;
+                Vector3 p = Territory.RandomPoint(band.rank, 1f);
+                if (p.magnitude < band.minDockDistance) continue;
                 if (Physics.CheckSphere(p + Vector3.up * 0.6f, 0.45f)) continue; // inside an obstacle
 
                 bool battery = Random.value < batteryChance;

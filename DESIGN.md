@@ -77,9 +77,11 @@ Rules:
 
 ## Evolve
 
-Forms no longer come from a total-upgrade count. Each form has a level cap for the four
-stats. When every stat is at the cap ("complete these upgrades first"), the dock offers
-one big Evolve purchase that changes the form, unlocks the next rank and raises the cap.
+Each form has a level cap for the four stats. The dock offers Evolve once 80% of the
+form's upgrades are bought, in any mix (32 of 40 in the first form). Maxing all four was
+tried and dropped: it made every robot identical and the last levels a chore. Evolve is
+one big purchase that changes the form, unlocks the next rank, raises the cap and lifts
+any stat left behind to the old cap, so the new body starts fully fitted.
 
 Pacing target: first evolution at 4-5 minutes (the hook), second at 15-20 minutes, each
 later one longer again. The deeper the player is, the longer the next goal takes, which
@@ -122,9 +124,15 @@ loop is proven. We take inspiration from the reference game; we do not copy it.
 
 ## Screen
 
+The HUD is drawn as rounded panels: a scrap counter pill, health and goal bars, and on
+the dock an upgrade panel of cards. Each card has a chip in the colour of that stat's
+part on the robot, showing its level, and a price button that is green only when the
+player can afford it.
+
 Portrait, one thumb. Status sits at the top inside the safe area, the load bar low down
 near the thumb, the upgrade panel along the bottom while on the dock. A target being
-consumed shows its progress and what it will pay ("40%  +13").
+consumed shows how much of it is left, counting down from 100% in step with its health
+bar, and what it will pay ("40%  +13").
 
 The floor is light so the dark robot and the coloured targets stand out. The camera
 sits close while the collect ring is small and pulls back as Range grows, so the ring
@@ -134,9 +142,96 @@ Feedback: a lab object inside the ring rattles under a warning mark until the ro
 starts on it. Banking pours the load into the dock piece by piece while the scrap
 counter counts up.
 
+Every purchase has to show. The part that was bought swells to well over its size,
+throws sparks in its stat's colour and settles at its new, larger size; the rest of the
+body barely moves, so the eye goes to the part. Parts also start each form small (about
+half size) and reach full size at the cap, so the difference from one level to the next
+is large enough to see.
+
+A new body starts bare. Evolve keeps the stat levels, but the tank, antenna, thrusters,
+tool and extra weapons are not fitted until that stat is bought once in the new form, so
+the first purchases after Evolve each add a whole part.
+
+Walkers move with their whole body, not just their legs: the stepping foot lifts, the
+body drops on each footfall, shifts and rolls over the planted foot and twists against
+the stride, a biped's arms swing wide, and each footfall kicks up a little dust.
+
+Parts grow gradually. In the first form a part is bought from nothing, so it starts as a
+small stub and reaches full size at the level cap; the robot fills out step by step and
+never changes all at once on one purchase. An extra arm is a gun pod set into the side
+of the hull (right, left, then a second row further back), not a crane standing on top:
+a part must look like it does its job. The Quadruped has no head: it is a hauling
+machine, not a pet.
+
+Motion is done in code, not with skeletons, because the robot is built from parts that
+swap and grow: wheels spin, legs swing from the hip in diagonal pairs, the body bobs and
+leans. It needs each leg or wheel set to be its own object with its pivot at the joint.
+
+Firing: each arm's beam runs from its own tip (the tool's muzzle point for the first, a
+pod's barrel for the others) to its own target. The tool and arms turn to face what they work on. The beam
+stays on while the target is in range, swells on every hit and throws sparks; a target
+bursts when it breaks. Nothing attacks through a wall, in either direction: the robot
+has to go round through a doorway, and so does whatever is chasing it.
+
+Enemies move the same way the robot does: a Sweeper's blades spin (faster when it
+chases) and a Courier Bot's wheels roll with the ground it covers.
+
+Text is set in one rounded display face (Lilita One, open licence), in capitals for
+labels, with a dark outline where it sits over the floor. The currency is scrap, so its
+icon is a brass hex nut, never a coin, and every price carries it.
+
+The workshop: parking on the dock swoops the camera in low and close, with the robot
+turning slowly in the upper part of the screen above the upgrade panel, so every
+purchase is watched as it bolts on. Dragging is not used to spin it, because a drag is
+how the robot moves. A separate build screen with part slots comes when there are part
+choices to make; it grows out of this view.
+
 Ideas noted from the reference game, not built: a pick-one-of-three reward at each
 10th-level leap or Evolve (three parts to choose from, each worth several trips), and
 a zone goal collected from targets (their key cards).
+
+## Humanoid (first version built)
+
+The fourth form. There is no fourth rank of scrap or zone yet, so evolving into it gives
+a new body, more health and a higher level cap (60), not new scrap; its prices are
+guesses. Its limbs move in code like the Quadruped's: legs swing from the hip, a free arm
+swings against them, an arm holding a part stays level and aims. The Arms upgrade fills
+its hands: arm 2 is a laser in the right hand, arm 3 a cutter in the left, arm 4 a
+shoulder pod. These are fixed for now; choosing what goes in each hand (the slot system)
+is the next step, with the magnet, shield and drone bay parts already modelled.
+
+## Music
+
+Three tracks in one key and instrument set, so they cross-fade without a jolt: the field
+track while exploring rank 1 rooms, the danger track in rank 2 and 3 rooms, the workshop
+track on the dock. A track that fades out is paused and resumes where it stopped.
+Files are in `Resources/Audio`; volume and fade time are on `MusicPlayer`. No sound
+effects yet.
+
+## Territory
+
+The level is one lab building, not an arena: rooms joined by doorways, the dock in the
+middle of the Assembly Lab. Rank 1 is the Robotics Lab (Assembly Lab, Workshop, Storage,
+Main Corridor), rank 2 the Server Wing (Server Hall, Cooling Plant), rank 3 the
+Prototype Hangar. The corridor is the hub: the Server Hall and the Hangar both open off
+it, and the Cooling Plant gives a second way into the Hangar.
+
+Every room looks like what it is. Floors are tiled, each room in its own colour and tile
+size. Walls have a pale top so they read from above. A doorway has two tall posts and a
+threshold in the rank colour of the zone it leads into, so a blue door means rank 2
+hardware beyond. Equipment stands where it would in a real lab, never at random:
+terminals along a wall, bench rows facing each other in the Workshop, crate blocks in
+Storage, rack rows with cable runs and vents in the Server Hall, a marked bay for every
+test rig down both walls of the Hangar with a roadway between. Paint on the floor (bay
+outlines, guide lines, hazard frames) does much of the work. Only things that move get a
+random home, inside a room of their own rank. The HUD names the room the robot is in.
+
+The plan lives in `Territory.cs` as three small tables (rooms, doors, placements). Walls
+are worked out from them, so adding a room or a door is one line.
+
+Doorways are open: nothing is locked. A weak robot may walk into the Server Wing; it
+just cannot collect the scrap and will not last long. Locks, zone goals and bosses come
+later.
 
 ## Harvesting
 
@@ -199,7 +294,19 @@ One per zone, as a soft gate:
 - Losing costs nothing; farm, upgrade, retry.
 - Beaten bosses can be re-fought on a timer for a smaller payout.
 
-## Rewarded-ad booster
+## Rewarded ads (placeholder built)
+
+Rewarded only, always the player's choice, never an interruption. Three offers, each at
+a moment the player already wants something. There is no ad network yet: "watching" is
+a 1.5 second placeholder screen (`Ads.cs`), so the offers can be judged in play first.
+
+- Boost: a line above the upgrade panel at the dock. Rules below.
+- Double the haul: the same line, for 8 seconds after banking a load at least 70% full.
+- Revive: on destruction, a choice between getting up on the spot with the load (ad) and
+  going back to the dock. Once per outing.
+
+### Boost
+
 
 Fixed 5-minute resource boost with a climbing multiplier:
 2x -> 2.5x -> 3x -> 4x -> 5x (cap).
@@ -209,7 +316,8 @@ Fixed 5-minute resource boost with a climbing multiplier:
   Durations do not stack.
 - Ladder resets daily.
 - Button always shows the next step ("Watch: upgrade to 3x").
-- Applies to scrap pickups and enemy drops only, not boss jackpots or Data.
+- Applies to scrap pickups and enemy drops only, not boss jackpots or Data. In the
+  prototype it is paid out when a load is banked, and the ladder lasts for the session.
 - Balance costs around 1x play. If 5x burns content too fast, drop the cap to 4x first.
 - Show the boost on the robot (glowing eyes / overclock aura that intensifies per step).
 

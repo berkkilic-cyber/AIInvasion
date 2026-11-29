@@ -4,7 +4,8 @@ namespace RogueAI
 {
     /// <summary>
     /// The robot's health. Recharges on the dock. On death the unbanked load is left at the
-    /// crash site and the robot restarts at the dock for free.
+    /// crash site and the robot restarts at the dock for free, unless the player takes
+    /// the one revive per outing that Ads offers.
     /// </summary>
     public class PlayerHealth : MonoBehaviour
     {
@@ -45,6 +46,24 @@ namespace RogueAI
         }
 
         void Die()
+        {
+            // One chance per outing to get up on the spot for an ad; otherwise back to the dock.
+            if (Ads.Instance != null && Ads.Instance.OfferRevive(Revive, Respawn))
+            {
+                Current = 0f;
+                return;
+            }
+            Respawn();
+        }
+
+        void Revive()
+        {
+            Current = Max;
+            invulnerableUntil = Time.time + (Ads.Instance != null ? Ads.Instance.ReviveShield : respawnInvulnerability);
+            Hud.Log("Emergency reboot. Load intact.");
+        }
+
+        void Respawn()
         {
             Vector3 where = transform.position;
 

@@ -8,14 +8,24 @@ namespace RogueAI
     /// </summary>
     public class PrototypeBootstrap : MonoBehaviour
     {
-        const float ArenaHalf = 40f;
-
-        // A light floor, so the dark robot and the coloured targets stand out on a phone.
-        static readonly Color FloorColor = new Color(0.78f, 0.75f, 0.7f);
-        static readonly Color WallColor = new Color(0.36f, 0.38f, 0.44f);
-        static readonly Color DeskColor = new Color(0.5f, 0.4f, 0.3f);
+        // Light floors, so the dark robot and the coloured targets stand out on a phone.
+        static readonly Color SlabColor = new Color(0.16f, 0.17f, 0.2f);
+        static readonly Color WallColor = new Color(0.33f, 0.36f, 0.43f);
+        static readonly Color WallCapColor = new Color(0.82f, 0.84f, 0.88f);
+        static readonly Color HazardColor = new Color(0.95f, 0.75f, 0.1f);
+        static readonly Color GuideColor = new Color(0.3f, 0.6f, 0.85f);
+        static readonly Color MatColor = new Color(0.36f, 0.4f, 0.48f);
         static readonly Color DockColor = new Color(0.1f, 0.85f, 0.9f);
         static readonly Color SafeZoneColor = new Color(0.62f, 0.8f, 0.82f);
+
+        const float FloorY = 0.004f;    // room floors sit just above the slab
+        const float PaintY = 0.012f;    // floor markings sit just above the floors
+        const float WallHeight = 1.3f;
+        const float PostHeight = 1.8f;
+        const float CrateSize = 0.54f;  // the SmallCrate model, before scaling
+
+        Territory.Room currentRoom;
+        static Texture2D tileTexture;
 
         void Awake()
         {
@@ -31,6 +41,8 @@ namespace RogueAI
             GameObject player = BuildPlayer();
 
             game.AddComponent<VirtualJoystick>();
+            game.AddComponent<Ads>();
+            game.AddComponent<MusicPlayer>();
             game.AddComponent<Hud>();
             game.AddComponent<PickupSpawner>();
             game.AddComponent<EnemySpawner>();
@@ -42,38 +54,427 @@ namespace RogueAI
             Hud.Log("Containment breach. Host device: cleaning unit 7.");
         }
 
+        // ---------- The building ----------
+
         void BuildArena()
         {
             var root = new GameObject("Arena").transform;
 
-            // Unity's plane is 10 x 10 units at scale 1.
-            float planeScale = ArenaHalf * 2f / 10f;
-            MaterialFactory.Prim(PrimitiveType.Plane, root, Vector3.zero,
-                new Vector3(planeScale, 1f, planeScale), FloorColor, true).name = "Floor";
+            // One dark slab under everything: it carries the collider and shows in doorways.
+            float width = Territory.MaxX - Territory.MinX;
+            float depth = Territory.MaxZ - Territory.MinZ;
+            var middle = new Vector3((Territory.MinX + Territory.MaxX) * 0.5f, 0f, (Territory.MinZ + Territory.MaxZ) * 0.5f);
+            MaterialFactory.Prim(PrimitiveType.Plane, root, middle, new Vector3(width / 10f, 1f, depth / 10f), SlabColor, true).name = "Slab";
 
-            float len = ArenaHalf * 2f + 1f;
-            Wall(root, new Vector3(0f, 0.5f, ArenaHalf), new Vector3(len, 1f, 1f));
-            Wall(root, new Vector3(0f, 0.5f, -ArenaHalf), new Vector3(len, 1f, 1f));
-            Wall(root, new Vector3(ArenaHalf, 0.5f, 0f), new Vector3(1f, 1f, len));
-            Wall(root, new Vector3(-ArenaHalf, 0.5f, 0f), new Vector3(1f, 1f, len));
+            foreach (Territory.Room room in Territory.Rooms) BuildFloor(root, room);
+            BuildWalls(root);
+            foreach (Territory.Door door in Territory.Doors) BuildDoor(root, door);
 
-            // Fixed seed so the lab layout is the same every run.
-            var rng = new System.Random(7);
-            for (int i = 0; i < 30; i++)
+            DressAssemblyLab(root);
+            DressWorkshop(root);
+            DressStorage(root);
+            DressCorridor(root);
+            DressServerHall(root);
+            DressCoolingPlant(root);
+            DressHangar(root);
+        }
+
+        /// <summary>A tiled floor in the room's own colour. Unity's plane is 10 x 10 at scale 1.</summary>
+        static void BuildFloor(Transform root, Territory.Room room)
+        {
+            GameObject go = MaterialFactory.Prim(PrimitiveType.Plane, root, room.Center + Vector3.up * FloorY,
+                new Vector3(room.Width / 10f, 1f, room.Depth / 10f), room.floor);
+            go.name = "Floor " + room.name;
+
+            Renderer renderer = go.GetComponent<Renderer>();
+            var mat = new Material(renderer.sharedMaterial);
+            mat.mainTexture = TileTexture();
+            mat.mainTextureScale = new Vector2(room.Width / room.tile, room.Depth / room.tile);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.15f); // no glare off the floor
+            renderer.sharedMaterial = mat;
+        }
+
+        /// <summary>One white floor tile with a darker joint round it; the room colour tints it.</summary>
+        static Texture2D TileTexture()
+        {
+            if (tileTexture != null) return tileTexture;
+
+            const int size = 128;
+            tileTexture = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            tileTexture.wrapMode = TextureWrapMode.Repeat;
+            tileTexture.filterMode = FilterMode.Trilinear;
+            tileTexture.anisoLevel = 8;
+            for (int y = 0; y < size; y++)
             {
-                float x = (float)(rng.NextDouble() * 2.0 - 1.0) * (ArenaHalf - 4f);
-                float z = (float)(rng.NextDouble() * 2.0 - 1.0) * (ArenaHalf - 4f);
-                if (new Vector2(x, z).magnitude < 7f) continue; // keep the dock area clear
+                for (int x = 0; x < size; x++)
+                {
+                    int edge = Mathf.Min(Mathf.Min(x, y), Mathf.Min(size - 1 - x, size - 1 - y));
+                    float v = edge < 2 ? 0.7f : edge < 5 ? 0.9f : 1f; // joint, bevel, face
+                    tileTexture.SetPixel(x, y, new Color(v, v, v, 1f));
+                }
+            }
+            tileTexture.Apply();
+            return tileTexture;
+        }
 
-                bool turned = rng.Next(2) == 0;
-                Vector3 size = turned ? new Vector3(1.2f, 1f, 3f) : new Vector3(3f, 1f, 1.2f);
-                MaterialFactory.Prim(PrimitiveType.Cube, root, new Vector3(x, 0.5f, z), size, DeskColor, true).name = "Desk";
+        /// <summary>
+        /// Walls: solid boxes for collision, and on top of them one model piece per cell,
+        /// chosen and turned by which neighbouring cells are wall too. The cells either
+        /// side of a doorway are left to the door posts.
+        /// </summary>
+        static void BuildWalls(Transform root)
+        {
+            bool modelled = Resources.Load<GameObject>("Models/Building/Wall_Straight") != null;
+
+            foreach (Rect block in Territory.WallBlocks())
+            {
+                var c = new Vector3(block.x + block.width * 0.5f, 0f, block.y + block.height * 0.5f);
+                var size = new Vector3(block.width, WallHeight, block.height);
+                if (modelled)
+                {
+                    var solid = new GameObject("Wall collider");
+                    solid.transform.SetParent(root, false);
+                    solid.transform.localPosition = c + Vector3.up * (WallHeight * 0.5f);
+                    solid.AddComponent<BoxCollider>().size = size;
+                    continue;
+                }
+
+                // Fallback without the wall kit: a box with a pale top.
+                MaterialFactory.Prim(PrimitiveType.Cube, root, c + Vector3.up * (WallHeight * 0.5f), size, WallColor, true).name = "Wall";
+                MaterialFactory.Prim(PrimitiveType.Cube, root, c + Vector3.up * (WallHeight + 0.05f),
+                    new Vector3(block.width, 0.1f, block.height), WallCapColor).name = "Wall cap";
+            }
+            if (!modelled) return;
+
+            var posts = new System.Collections.Generic.List<Vector3>();
+            foreach (Territory.Door door in Territory.Doors)
+            {
+                posts.Add(PostPosition(door, -1));
+                posts.Add(PostPosition(door, 1));
+            }
+
+            var walls = new GameObject("Walls").transform;
+            walls.SetParent(root, false);
+            foreach (Territory.WallCell cell in Territory.WallCells())
+            {
+                bool isPost = false;
+                foreach (Vector3 post in posts)
+                    if ((post - cell.center).sqrMagnitude < 0.01f) isPost = true;
+                if (isPost) continue;
+
+                // Unrotated, the kit's pieces join: Straight -X and +X; Corner +X and +Z;
+                // T -X, +X and +Z; End -X. A turn of 90 degrees takes +Z round to +X.
+                int count = (cell.east ? 1 : 0) + (cell.west ? 1 : 0) + (cell.north ? 1 : 0) + (cell.south ? 1 : 0);
+                string piece;
+                float yaw = 0f;
+                if (count >= 4) piece = "Wall_Cross";
+                else if (count == 3)
+                {
+                    piece = "Wall_T";
+                    yaw = !cell.south ? 0f : !cell.west ? 90f : !cell.north ? 180f : 270f;
+                }
+                else if (count == 2 && cell.east && cell.west) piece = "Wall_Straight";
+                else if (count == 2 && cell.north && cell.south) { piece = "Wall_Straight"; yaw = 90f; }
+                else if (count == 2)
+                {
+                    piece = "Wall_Corner";
+                    yaw = cell.east && cell.north ? 0f : cell.east && cell.south ? 90f : cell.west && cell.south ? 180f : 270f;
+                }
+                else if (count == 1)
+                {
+                    piece = "Wall_End";
+                    yaw = cell.west ? 0f : cell.north ? 90f : cell.east ? 180f : 270f;
+                }
+                else piece = "Wall_Cross";
+
+                GameObject go = ModelLibrary.Spawn("Models/Building/" + piece, walls);
+                if (go == null) continue;
+                go.transform.localPosition = cell.center;
+                go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             }
         }
 
-        static void Wall(Transform root, Vector3 pos, Vector3 size)
+        /// <summary>Centre of the wall cell on one side of a doorway, where its post stands.</summary>
+        static Vector3 PostPosition(Territory.Door door, int side)
         {
-            MaterialFactory.Prim(PrimitiveType.Cube, root, pos, size, WallColor, true).name = "Wall";
+            bool alongX = door.InWallAlongX;
+            float span = alongX ? door.xMax - door.xMin : door.zMax - door.zMin;
+            return door.Center + (alongX ? Vector3.right : Vector3.forward) * (side * (span * 0.5f + 0.5f));
+        }
+
+        /// <summary>
+        /// A doorway: a tall post each side and a threshold on the floor, lit in the rank
+        /// colour of the zone it leads into, so a blue door means rank 2 hardware beyond.
+        /// </summary>
+        static void BuildDoor(Transform root, Territory.Door door)
+        {
+            Color accent = Territory.ZoneOf(door.rank).accent;
+            Vector3 c = door.Center;
+            bool alongX = door.InWallAlongX;
+            float span = alongX ? door.xMax - door.xMin : door.zMax - door.zMin;
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 post = PostPosition(door, side);
+                GameObject model = ModelLibrary.Spawn("Models/Building/DoorPost", root, accent);
+                if (model != null)
+                {
+                    model.transform.localPosition = post;
+                    continue;
+                }
+                MaterialFactory.Prim(PrimitiveType.Cube, root, post + Vector3.up * (PostHeight * 0.5f),
+                    new Vector3(1.16f, PostHeight, 1.16f), accent).name = "Door post";
+                MaterialFactory.Prim(PrimitiveType.Cube, root, post + Vector3.up * (PostHeight + 0.06f),
+                    new Vector3(0.7f, 0.12f, 0.7f), WallCapColor).name = "Door post cap";
+            }
+
+            // One threshold plate per cell of the opening. The plate tiles along its own X.
+            bool plates = Resources.Load<GameObject>("Models/Building/DoorThreshold") != null;
+            if (plates)
+            {
+                Vector3 along = alongX ? Vector3.right : Vector3.forward;
+                int cells = Mathf.RoundToInt(span);
+                for (int i = 0; i < cells; i++)
+                {
+                    GameObject plate = ModelLibrary.Spawn("Models/Building/DoorThreshold", root, accent);
+                    plate.transform.localPosition = c + along * (i + 0.5f - cells * 0.5f) + Vector3.up * FloorY;
+                    plate.transform.localRotation = Quaternion.Euler(0f, alongX ? 0f : 90f, 0f);
+                }
+                return;
+            }
+
+            Vector3 size = alongX ? new Vector3(span, 0.012f, 1f) : new Vector3(1f, 0.012f, span);
+            MaterialFactory.Prim(PrimitiveType.Cube, root, c + Vector3.up * PaintY, size, accent).name = "Threshold";
+        }
+
+        // ---------- Dressing: what makes each room its own place ----------
+
+        // Props face +Z. A prop against the north wall is turned 180 so its front faces
+        // the room and the camera; against the west wall, 90.
+
+        void DressAssemblyLab(Transform root)
+        {
+            Frame(root, 0f, 0f, 14f, 12f, 0.15f, DockColor * 0.8f);             // the dock's bay
+            Paint(root, -7.5f, 7.8f, 5.4f, 1.8f, MatColor);                      // under the terminals
+            Paint(root, 7.5f, 7.8f, 5.4f, 1.8f, MatColor);
+            foreach (int sx in new[] { -1, 1 })
+            {
+                Solid(root, "WallMonitor", 3.7f * sx, 8.6f, 180f, 1.6f, 0.3f, 1.3f); // either side of the door
+                Solid(root, "AssemblyArm", 8.5f * sx, -5.5f, sx > 0 ? 270f : 90f, 1.2f, 1.2f, 1.8f);
+                Solid(root, "ToolTrolley", 10.4f * sx, -3.6f, 90f, 0.8f, 0.5f, 0.9f);
+                Prop(root, "PlantPot", new Vector3(11.2f * sx, 0f, -8.2f), 0f);
+                Prop(root, "PlantPot", new Vector3(11.2f * sx, 0f, 8.2f), 0f);
+                Prop(root, "WasteBin", new Vector3(10.6f * sx, 0f, 6.6f), 0f);
+            }
+            Prop(root, "WetFloorSign", new Vector3(2.8f, 0f, -7.6f), 20f);
+        }
+
+        void DressWorkshop(Transform root)
+        {
+            Paint(root, -19.5f, 3.5f, 9.6f, 2.2f, MatColor);                     // under each bench row
+            Paint(root, -19.5f, -3.5f, 9.6f, 2.2f, MatColor);
+            Frame(root, -19.5f, 0f, 10.4f, 11f, 0.2f, HazardColor);              // the work area
+
+            Solid(root, "Workbench", -25.4f, 3f, 90f, 2.4f, 0.9f, 0.9f);         // against the west wall
+            Solid(root, "Workbench", -25.4f, -3f, 90f, 2.4f, 0.9f, 0.9f);
+            for (int i = 0; i < 3; i++) Solid(root, "ToolCabinet", -25f + 1.15f * i, 8.6f, 180f, 1f, 0.5f, 1.6f);
+            Solid(root, "PartsBin", -14.2f, -8.2f, 0f, 0.6f, 0.6f, 0.6f);
+            Solid(root, "PartsBin", -15.1f, -8.2f, 0f, 0.6f, 0.6f, 0.6f);
+            for (int i = 0; i < 5; i++) Prop(root, "PipeSection", new Vector3(-24.5f + 1.4f * i, 0f, -8.5f), 0f, 1.5f);
+            Prop(root, "WasteBin", new Vector3(-14f, 0f, 8.2f), 0f);
+        }
+
+        void DressStorage(Transform root)
+        {
+            // Shelving in the back row, pallets and drums in front, either side of a clear aisle.
+            foreach (int sx in new[] { -1, 1 })
+            {
+                Frame(root, 8.15f * sx, -13.5f, 5.8f, 2.2f, 0.15f, HazardColor);
+                Solid(root, "ShelfUnit", 6.9f * sx, -13.5f, 180f, 2.4f, 0.7f, 1.6f);
+                Solid(root, "ShelfUnit", 9.4f * sx, -13.5f, 180f, 2.4f, 0.7f, 1.6f);
+
+                Frame(root, 8.15f * sx, -18f, 5.8f, 2.2f, 0.15f, HazardColor);
+                for (int i = 0; i < 3; i++) Solid(root, "Pallet", (6.3f + 1.4f * i) * sx, -18f, 0f, 1.2f, 1f, 0.9f);
+                Solid(root, "Barrel", 10.5f * sx, -18f, 0f, 0.6f, 0.6f, 0.9f);
+            }
+            Stack(root, -11f, -20f, 2f, true);
+            Stack(root, 11f, -20f, 2f, false);
+            Prop(root, "WetFloorSign", new Vector3(-1.5f, 0f, -12f), -15f);
+            Prop(root, "WasteBin", new Vector3(11.2f, 0f, -10.8f), 0f);
+            Prop(root, "PlantPot", new Vector3(-11.2f, 0f, -10.8f), 0f);
+        }
+
+        void DressCorridor(Transform root)
+        {
+            // Two guide lines down its length.
+            Paint(root, -7f, 11.2f, 37.4f, 0.12f, GuideColor);
+            Paint(root, -7f, 13.2f, 37.4f, 0.12f, GuideColor);
+
+            Solid(root, "Bench", -9f, 10.4f, 0f, 1.6f, 0.5f, 0.5f);              // along the south wall
+            Solid(root, "Bench", 7.5f, 10.4f, 0f, 1.6f, 0.5f, 0.5f);
+            Solid(root, "NoticeBoard", -15f, 14.7f, 180f, 1.4f, 0.2f, 1.4f);
+            Solid(root, "WaterCooler", 3.5f, 14.5f, 180f, 0.4f, 0.4f, 1.1f);     // beside a vending machine
+
+            Prop(root, "PlantPot", new Vector3(-2.9f, 0f, 10.5f), 0f);           // either side of the lab door
+            Prop(root, "PlantPot", new Vector3(2.9f, 0f, 10.5f), 0f);
+            Prop(root, "PlantPot", new Vector3(-12.9f, 0f, 14.5f), 0f);          // and of the Server Hall door
+            Prop(root, "PlantPot", new Vector3(-7.1f, 0f, 14.5f), 0f);
+            Prop(root, "WasteBin", new Vector3(-20f, 0f, 14.3f), 0f);
+            Prop(root, "WasteBin", new Vector3(6.4f, 0f, 14.3f), 0f);
+        }
+
+        void DressServerHall(Transform root)
+        {
+            foreach (float z in new[] { 22f, 27f, 32f })
+            {
+                Paint(root, -26.5f, z, 12f, 2.4f, new Color(0.24f, 0.29f, 0.42f)); // raised floor under a rack row
+                for (int i = 0; i < 6; i++)
+                    Prop(root, "CableTray", new Vector3(-30.5f + 2f * i, 0f, z + 1.6f), 0f);   // a duct behind each row
+            }
+            foreach (float z in new[] { 24.5f, 29.5f })
+                foreach (float x in new[] { -30f, -26.5f, -23f })
+                    Prop(root, "FloorVent", new Vector3(x, 0f, z), 0f, 1.6f);
+            for (int i = 0; i < 13; i++)
+                Prop(root, "PipeSection", new Vector3(-33.4f, 0f, 17.5f + 1.5f * i), 90f, 1.6f);
+            foreach (float x in new[] { -30f, -26f, -22f, -18f })
+                Solid(root, "CoolingUnit", x, 37.3f, 180f, 1.2f, 0.9f, 1.5f);                 // along the north wall
+
+            Frame(root, -10f, 28f, 12f, 14f, 0.15f, GuideColor);                 // open service floor
+            Solid(root, "ServerConsole", -12f, 34.2f, 180f, 1.2f, 0.7f, 1.1f);
+            Solid(root, "ServerConsole", -8f, 34.2f, 180f, 1.2f, 0.7f, 1.1f);
+        }
+
+        void DressCoolingPlant(Transform root)
+        {
+            foreach (float x in new[] { 3f, 8.5f })
+            {
+                foreach (float z in new[] { 20f, 24f, 31f, 35f })
+                {
+                    Paint(root, x, z, 2.4f, 2.4f, new Color(0.3f, 0.5f, 0.6f));
+                    Prop(root, "FloorVent", new Vector3(x, 0f, z), 0f, 2.2f);
+                }
+            }
+
+            // The main pipe: along the north wall, round a bend and down towards the tanks.
+            for (int i = 0; i < 5; i++) Solid(root, "PipeLarge", 2f * i, 37.5f, 0f, 2f, 0.5f, 0.5f);
+            Solid(root, "PipeBend", 9.5f, 37.5f, 180f, 1f, 1f, 0.5f);            // joins -X and -Z
+            Solid(root, "PipeLarge", 9.5f, 36f, 90f, 2f, 0.5f, 0.5f);
+            Solid(root, "PipeLarge", 9.5f, 34f, 90f, 2f, 0.5f, 0.5f);
+            Solid(root, "ValveWheel", 9.5f, 32.5f, 0f, 0.5f, 0.5f, 0.9f);
+
+            Solid(root, "CoolantTank", 10.7f, 18f, 270f, 1.4f, 1.4f, 1.7f);
+            Solid(root, "CoolantTank", 10.7f, 21.5f, 270f, 1.4f, 1.4f, 1.7f);
+            Solid(root, "ValveWheel", 10.9f, 23.4f, 270f, 0.5f, 0.5f, 0.9f);
+            for (int i = 0; i < 5; i++) Prop(root, "PipeSection", new Vector3(-0.4f, 0f, 17.5f + 1.5f * i), 90f, 1.6f);
+        }
+
+        void DressHangar(Transform root)
+        {
+            // A marked bay and an open test frame round every rig. The frame has no
+            // collider: the robot drives in under it to work on the rig.
+            foreach (Territory.Placement place in Territory.Placements)
+            {
+                if (place.def != "Prototype Rig") continue;
+                Frame(root, place.position.x, place.position.z, 5f, 5f, 0.2f, HazardColor);
+                Prop(root, "TestFrame", place.position, place.yaw);
+            }
+
+            // The roadway down the middle: two solid edges and a dashed centre line.
+            Paint(root, 24.5f, 5f, 0.25f, 48f, HazardColor);
+            Paint(root, 31.5f, 5f, 0.25f, 48f, HazardColor);
+            for (float z = -17f; z <= 27f; z += 5f) Paint(root, 28f, z, 0.25f, 2.2f, WallCapColor);
+            foreach (float z in new[] { -8f, 15f })
+            {
+                Solid(root, "Barrier", 24.5f, z, 90f, 2f, 0.3f, 0.9f);
+                Solid(root, "Barrier", 31.5f, z, 90f, 2f, 0.3f, 0.9f);
+            }
+
+            Stack(root, 27.3f, -13f, 2.4f, true);
+            Stack(root, 28.7f, -13f, 2.4f, false);
+            Stack(root, 28f, -11.6f, 2.4f, false);
+            Solid(root, "BatteryCart", 28f, 6f, 0f, 1.4f, 0.9f, 1f);
+            Solid(root, "BatteryCart", 28f, 23f, 90f, 1.4f, 0.9f, 1f);
+
+            foreach (float z in new[] { -13.5f, 0.5f, 23.5f }) Solid(root, "FloorLamp", 20.8f, z, 90f, 0.45f, 0.4f, 1.6f);
+            foreach (float z in new[] { -13.5f, 7.5f, 21.5f }) Solid(root, "FloorLamp", 35.2f, z, 270f, 0.45f, 0.4f, 1.6f);
+        }
+
+        /// <summary>
+        /// A piece of furniture that blocks movement and shots: the model plus a box collider
+        /// of its footprint (width along its own X, depth along its own Z) and height.
+        /// Turn it in quarter turns only, so the box stays square to the grid.
+        /// </summary>
+        static void Solid(Transform root, string name, float x, float z, float yaw, float width, float depth, float height)
+        {
+            Prop(root, name, new Vector3(x, 0f, z), yaw);
+
+            bool turned = Mathf.Abs(Mathf.DeltaAngle(yaw, 90f)) < 1f || Mathf.Abs(Mathf.DeltaAngle(yaw, 270f)) < 1f;
+            var solid = new GameObject(name + " collider");
+            solid.transform.SetParent(root, false);
+            solid.transform.localPosition = new Vector3(x, height * 0.5f, z);
+            solid.AddComponent<BoxCollider>().size = turned ? new Vector3(depth, height, width) : new Vector3(width, height, depth);
+        }
+
+        /// <summary>A flat painted rectangle on the floor.</summary>
+        static void Paint(Transform root, float x, float z, float width, float depth, Color color)
+        {
+            MaterialFactory.Prim(PrimitiveType.Cube, root, new Vector3(x, PaintY, z), new Vector3(width, 0.006f, depth), color).name = "Floor paint";
+        }
+
+        /// <summary>A painted outline. The side lines stop short so no two pieces overlap.</summary>
+        static void Frame(Transform root, float x, float z, float width, float depth, float line, Color color)
+        {
+            float edgeZ = (depth - line) * 0.5f;
+            float edgeX = (width - line) * 0.5f;
+            Paint(root, x, z + edgeZ, width, line, color);
+            Paint(root, x, z - edgeZ, width, line, color);
+            Paint(root, x + edgeX, z, line, depth - line * 2f, color);
+            Paint(root, x - edgeX, z, line, depth - line * 2f, color);
+        }
+
+        /// <summary>A solid crate, optionally with a smaller one on top. Blocks movement and shots like furniture.</summary>
+        static void Stack(Transform root, float x, float z, float scale, bool two)
+        {
+            Prop(root, "SmallCrate", new Vector3(x, 0f, z), 0f, scale);
+            if (two)
+            {
+                GameObject top = ModelLibrary.Spawn("Models/Props/SmallCrate", root);
+                if (top != null)
+                {
+                    top.transform.localPosition = new Vector3(x, CrateSize * scale, z);
+                    top.transform.localRotation = Quaternion.Euler(0f, 20f, 0f);
+                    top.transform.localScale = Vector3.one * (scale * 0.75f);
+                }
+            }
+
+            float side = CrateSize * scale;
+            var solid = new GameObject("Crate collider");
+            solid.transform.SetParent(root, false);
+            solid.transform.localPosition = new Vector3(x, side * 0.5f, z);
+            solid.AddComponent<BoxCollider>().size = new Vector3(side, side, side);
+        }
+
+        static void Prop(Transform root, string name, Vector3 p, float yaw, float scale = 1f)
+        {
+            GameObject go = ModelLibrary.Spawn("Models/Props/" + name, root);
+            if (go == null) return;
+            go.transform.localPosition = new Vector3(p.x, FloorY + 0.003f, p.z);
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            go.transform.localScale = Vector3.one * scale;
+        }
+
+        void Update()
+        {
+            // Announce a new zone as the robot walks into it. The HUD names the room itself.
+            Collector robot = Collector.Instance;
+            if (robot == null) return;
+
+            Territory.Room room = Territory.RoomAt(robot.transform.position);
+            if (room == currentRoom) return;
+
+            bool newRank = currentRoom != null && room.rank != currentRoom.rank;
+            currentRoom = room;
+            if (newRank) Hud.Log("Entering " + Territory.ZoneOf(room.rank).name + ". Rank " + room.rank + " hardware.");
         }
 
         GameObject BuildPlayer()
@@ -104,7 +505,7 @@ namespace RogueAI
 
             // Faint disc showing the safe zone enemies will not follow the robot into.
             float safe = home.safeRadius * 2f;
-            MaterialFactory.Prim(PrimitiveType.Cylinder, dock.transform, new Vector3(0f, 0.01f, 0f),
+            MaterialFactory.Prim(PrimitiveType.Cylinder, dock.transform, new Vector3(0f, 0.02f, 0f),
                 new Vector3(safe, 0.01f, safe), SafeZoneColor);
 
             // Blender model: a pad 2.2 in radius with its beacon post on the far edge.
@@ -112,11 +513,13 @@ namespace RogueAI
             if (model != null)
             {
                 model.transform.localScale = Vector3.one * (home.radius / 2.2f);
+                // Clear of the safe-zone disc: surfaces sharing a height flicker as the camera moves.
+                model.transform.localPosition = new Vector3(0f, 0.035f, 0f);
                 return;
             }
 
             float d = home.radius * 2f;
-            MaterialFactory.Prim(PrimitiveType.Cylinder, dock.transform, new Vector3(0f, 0.02f, 0f),
+            MaterialFactory.Prim(PrimitiveType.Cylinder, dock.transform, new Vector3(0f, 0.03f, 0f),
                 new Vector3(d, 0.02f, d), DockColor);
             // Tall beacon so the dock is easy to find from anywhere.
             MaterialFactory.Prim(PrimitiveType.Cylinder, dock.transform, new Vector3(0f, 2f, home.radius),
@@ -134,6 +537,9 @@ namespace RogueAI
                 go.AddComponent<AudioListener>();
             }
 
+            // A tight depth range sorts close surfaces (floor layers, pads, strips) cleanly.
+            cam.nearClipPlane = 0.5f;
+            cam.farClipPlane = 150f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.05f, 0.06f, 0.08f);
 

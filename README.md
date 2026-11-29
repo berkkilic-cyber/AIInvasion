@@ -69,7 +69,14 @@ size (1179 x 2556) in the Game view's resolution menu to see it as intended.
 | Attack rate | `PlayerCombat.cs` |
 | Scrap density, battery chance, respawn rate | `PickupSpawner.cs` |
 | Robot shapes per form, visible stat parts | `RobotVisuals.cs` |
-| Arena size and obstacles | `PrototypeBootstrap.cs` |
+| Floor plan: rooms, doors, where equipment stands, zone colours | `Territory.cs` |
+| Floors, walls, doorways and room dressing | `BuildArena` and the `Dress...` methods in `PrototypeBootstrap.cs` |
+| Share of upgrades needed to evolve | `EvolveShare` in `PlayerStats.cs` |
+| HUD colours and layout | top of `Hud.cs` |
+| Beam look, sparks per hit | `PlayerCombat.cs`, `Fx.cs` |
+| Wheel, leg, bob and aim animation; turntable speed | `Update` and `AimParts` in `RobotVisuals.cs` |
+| Close-up camera on the dock | `workshop*` fields in `CameraFollow.cs` |
+| Floor props: which and how many | `BuildProps` in `PrototypeBootstrap.cs` |
 | Camera angle, and zoom per metre of Range | `CameraFollow.cs` |
 | Warning mark and rattle on lab objects | `React` in `Enemy.cs` |
 | Scrap pouring into the dock | `Pour` in `HomeDock.cs` |

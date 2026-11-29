@@ -38,10 +38,12 @@ namespace RogueAI
             return go;
         }
 
-        /// <summary>Swaps every tint material on the model for a shared material of this colour.</summary>
+        /// <summary>
+        /// Repaints every tint material on the model in a colour. The paint is a copy of the
+        /// model's own material, so the baked shading and finish from Blender survive.
+        /// </summary>
         public static void Tint(GameObject model, Color color)
         {
-            Material paint = MaterialFactory.Get(color);
             foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
             {
                 Material[] mats = r.sharedMaterials;
@@ -49,11 +51,29 @@ namespace RogueAI
                 for (int i = 0; i < mats.Length; i++)
                 {
                     if (mats[i] == null || !mats[i].name.StartsWith(TintMaterial)) continue;
-                    mats[i] = paint;
+                    mats[i] = Painted(mats[i], color);
                     changed = true;
                 }
                 if (changed) r.sharedMaterials = mats;
             }
+        }
+
+        static readonly Dictionary<Material, Dictionary<Color, Material>> Paints = new Dictionary<Material, Dictionary<Color, Material>>();
+
+        /// <summary>One shared copy of a material per colour, so tinting does not break batching.</summary>
+        static Material Painted(Material source, Color color)
+        {
+            if (!Paints.TryGetValue(source, out Dictionary<Color, Material> byColor))
+            {
+                byColor = new Dictionary<Color, Material>();
+                Paints[source] = byColor;
+            }
+            if (!byColor.TryGetValue(color, out Material paint) || paint == null)
+            {
+                paint = new Material(source) { color = color };
+                byColor[color] = paint;
+            }
+            return paint;
         }
 
         /// <summary>Direct child whose name ends with a suffix, e.g. "_Tank".</summary>

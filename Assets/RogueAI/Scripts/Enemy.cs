@@ -9,7 +9,7 @@ namespace RogueAI
     /// Three kinds: passive lab objects, which stand still and are the main source of
     /// scrap; neutral runners, which go about their own business and run from the robot;
     /// and hostile machines, which come for it and pay more. Rank decides where a target lives
-    /// (further from the dock), how big it looks and what rank of scrap it drops. Nothing
+    /// (which rooms), how big it looks and what rank of scrap it drops. Nothing
     /// is locked: a low-rank robot may attack anything, it is just slow or deadly.
     ///
     /// Kiting: a hostile machine hits whenever the robot is inside its attackRange, and it
@@ -32,9 +32,8 @@ namespace RogueAI
         public float aggroRadius;
         public int dropBatteries;      // loot, as pieces of this enemy's rank
         public int dropPieces;
-        public int count;              // how many the spawner keeps alive
-        public float minDockDistance;
-        public float maxDockDistance;
+        public int count;              // how many the spawner keeps alive (ignored for kinds with fixed places in Territory)
+        public float minDockDistance;  // a roaming kind's home is at least this far from the dock
         public float respawnDelay = 20f;
         public Color color;
 
@@ -42,6 +41,13 @@ namespace RogueAI
         static readonly Color Rank1Object = new Color(0.62f, 0.64f, 0.68f);
         static readonly Color Rank2Object = new Color(0.25f, 0.5f, 0.95f);
         static readonly Color Rank3Object = new Color(0.95f, 0.35f, 0.7f);
+
+        public static EnemyDef Find(string name)
+        {
+            foreach (EnemyDef def in All)
+                if (def.name == name) return def;
+            return null;
+        }
 
         public static readonly EnemyDef[] All =
         {
@@ -54,7 +60,7 @@ namespace RogueAI
                 name = "Sweeper", rank = 1, size = 1f,
                 maxHealth = 24f, damage = 6f, attackInterval = 0.9f, attackRange = 1.3f, ranged = false,
                 speed = 3.2f, aggroRadius = 6f, dropBatteries = 1, dropPieces = 2,
-                count = 6, minDockDistance = 8f, maxDockDistance = 14f,
+                count = 6, minDockDistance = 8f,
                 color = new Color(0.55f, 0.16f, 0.14f)
             },
             new EnemyDef
@@ -62,7 +68,7 @@ namespace RogueAI
                 name = "Sentry", rank = 1, size = 1f,
                 maxHealth = 90f, damage = 10f, attackInterval = 1.2f, attackRange = 3.3f, ranged = true,
                 speed = 2.2f, aggroRadius = 6.5f, dropBatteries = 3, dropPieces = 5,
-                count = 2, minDockDistance = 11f, maxDockDistance = 15f,
+                count = 2, minDockDistance = 11f,
                 color = new Color(0.4f, 0.12f, 0.45f)
             },
 
@@ -72,7 +78,7 @@ namespace RogueAI
                 name = "Enforcer", rank = 2, size = 1.35f,
                 maxHealth = 220f, damage = 22f, attackInterval = 0.9f, attackRange = 1.6f, ranged = false,
                 speed = 3.6f, aggroRadius = 7f, dropBatteries = 1, dropPieces = 3,
-                count = 6, minDockDistance = 17f, maxDockDistance = 26f,
+                count = 6, minDockDistance = 0f,
                 color = new Color(0.8f, 0.35f, 0.1f)
             },
             new EnemyDef
@@ -80,7 +86,7 @@ namespace RogueAI
                 name = "Turret Mk2", rank = 2, size = 1.35f,
                 maxHealth = 600f, damage = 34f, attackInterval = 1.2f, attackRange = 4.8f, ranged = true,
                 speed = 2.4f, aggroRadius = 7.5f, dropBatteries = 3, dropPieces = 5,
-                count = 3, minDockDistance = 19f, maxDockDistance = 27f,
+                count = 3, minDockDistance = 0f,
                 color = new Color(0.2f, 0.2f, 0.6f)
             },
 
@@ -90,7 +96,7 @@ namespace RogueAI
                 name = "Crusher", rank = 3, size = 1.8f,
                 maxHealth = 1400f, damage = 70f, attackInterval = 0.9f, attackRange = 2f, ranged = false,
                 speed = 4f, aggroRadius = 8f, dropBatteries = 1, dropPieces = 3,
-                count = 6, minDockDistance = 29f, maxDockDistance = 48f,
+                count = 6, minDockDistance = 0f,
                 color = new Color(0.35f, 0.05f, 0.1f)
             },
             new EnemyDef
@@ -98,7 +104,7 @@ namespace RogueAI
                 name = "Siege Unit", rank = 3, size = 1.8f,
                 maxHealth = 3600f, damage = 110f, attackInterval = 1.2f, attackRange = 6f, ranged = true,
                 speed = 2.6f, aggroRadius = 8.5f, dropBatteries = 3, dropPieces = 5,
-                count = 3, minDockDistance = 30f, maxDockDistance = 48f,
+                count = 3, minDockDistance = 0f,
                 color = new Color(0.1f, 0.3f, 0.25f)
             },
 
@@ -107,49 +113,49 @@ namespace RogueAI
             {
                 name = "Workstation", passive = true, rank = 1, size = 1f,
                 maxHealth = 12f, dropBatteries = 0, dropPieces = 4,
-                count = 9, minDockDistance = 5f, maxDockDistance = 15f, respawnDelay = 8f,
+                count = 9, minDockDistance = 5f, respawnDelay = 8f,
                 color = Rank1Object
             },
             new EnemyDef
             {
                 name = "Courier Bot", passive = true, flees = true, rank = 1, size = 0.8f,
                 maxHealth = 10f, speed = 2.6f, dropBatteries = 0, dropPieces = 3,
-                count = 5, minDockDistance = 6f, maxDockDistance = 15f, respawnDelay = 10f,
+                count = 5, minDockDistance = 6f, respawnDelay = 10f,
                 color = Rank1Object
             },
             new EnemyDef
             {
                 name = "Vending Machine", passive = true, rank = 1, size = 1.25f,
                 maxHealth = 50f, dropBatteries = 2, dropPieces = 3,
-                count = 3, minDockDistance = 8f, maxDockDistance = 15f, respawnDelay = 15f,
+                count = 3, minDockDistance = 8f, respawnDelay = 15f,
                 color = Rank1Object
             },
             new EnemyDef
             {
                 name = "Server Rack", passive = true, rank = 2, size = 1.35f,
                 maxHealth = 70f, dropBatteries = 0, dropPieces = 5,
-                count = 14, minDockDistance = 16f, maxDockDistance = 27f, respawnDelay = 9f,
+                count = 14, minDockDistance = 0f, respawnDelay = 9f,
                 color = Rank2Object
             },
             new EnemyDef
             {
                 name = "Lab Drone", passive = true, flees = true, rank = 2, size = 1.1f,
                 maxHealth = 60f, speed = 3f, dropBatteries = 0, dropPieces = 4,
-                count = 5, minDockDistance = 16f, maxDockDistance = 27f, respawnDelay = 10f,
+                count = 5, minDockDistance = 0f, respawnDelay = 10f,
                 color = Rank2Object
             },
             new EnemyDef
             {
                 name = "Test Walker", passive = true, flees = true, rank = 3, size = 1.4f,
                 maxHealth = 350f, speed = 3.4f, dropBatteries = 0, dropPieces = 4,
-                count = 5, minDockDistance = 28f, maxDockDistance = 48f, respawnDelay = 10f,
+                count = 5, minDockDistance = 0f, respawnDelay = 10f,
                 color = Rank3Object
             },
             new EnemyDef
             {
                 name = "Prototype Rig", passive = true, rank = 3, size = 1.7f,
                 maxHealth = 420f, dropBatteries = 0, dropPieces = 5,
-                count = 16, minDockDistance = 28f, maxDockDistance = 48f, respawnDelay = 9f,
+                count = 16, minDockDistance = 0f, respawnDelay = 9f,
                 color = Rank3Object
             }
         };
@@ -167,6 +173,11 @@ namespace RogueAI
         const float RunnerLeash = 7f;        // a runner stays this close to its home, so it can be cornered
         const float RunnerAlarmMargin = 2f;  // it bolts when the robot's ring is this close
         const float GiveUpTime = 3f;
+        const float BladeSpinIdle = 360f;     // degrees per second
+        const float BladeSpinChasing = 1100f;
+        const float LegSwing = 28f;           // degrees either way
+        const float LegStride = 4.5f;         // how fast the legs cycle per metre covered
+        const float WheelRadius = 0.125f;     // of the Courier Bot model, before scaling
         const float RegenDelay = 5f;         // seconds out of combat before it repairs itself
         const float RegenPerSecond = 0.1f;   // fraction of max health
         const float LootLifetime = 90f;
@@ -189,6 +200,7 @@ namespace RogueAI
             : Def.dropPieces * Pickup.ValueOf(Def.rank, false) + Def.dropBatteries * Pickup.ValueOf(Def.rank, true);
         /// <summary>World height of the body, for placing labels above it.</summary>
         public float Height => height;
+        public bool IsDead => dead;
 
         public event System.Action<Enemy> Died;
 
@@ -207,6 +219,13 @@ namespace RogueAI
         bool flashing;
 
         Transform body;
+        // Moving parts of the model: saw blades spin on their own, wheels roll with the ground covered.
+        readonly List<Transform> spinParts = new List<Transform>();
+        readonly List<Transform> legParts = new List<Transform>();
+        Transform wheelsPart, muzzlePart;
+        bool spinAroundX;
+        float walkPhase;
+        Vector3 lastPos;
         Renderer[] bodyRenderers;
         Material[][] bodyMaterials;
         Material[][] flashMaterials;
@@ -218,10 +237,11 @@ namespace RogueAI
         void OnEnable() { Active.Add(this); }
         void OnDisable() { Active.Remove(this); }
 
-        public static Enemy Spawn(EnemyDef def, Vector3 home)
+        public static Enemy Spawn(EnemyDef def, Vector3 home, float yaw = 0f)
         {
             var go = new GameObject(def.name);
             go.transform.position = new Vector3(home.x, 0.05f, home.z);
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             Enemy e = go.AddComponent<Enemy>();
             e.Init(def, go.transform.position);
             return e;
@@ -295,7 +315,8 @@ namespace RogueAI
 
                 // Keeps closing in while it attacks; there is no pause to exploit.
                 if (dist > Def.attackRange * 0.85f && dist > 0.01f) move = toPlayer / dist;
-                if (dist <= Def.attackRange && Time.time >= nextAttack) Attack(player);
+                // A wall protects both ways: it cannot hit through one either.
+                if (dist <= Def.attackRange && Time.time >= nextAttack && !Territory.WallBetween(pos, player.transform.position)) Attack(player);
             }
             else
             {
@@ -411,6 +432,13 @@ namespace RogueAI
             if (move.sqrMagnitude > 0.01f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(move), 10f * Time.deltaTime);
 
+            // Waddles as it rolls, faster when it is running for it.
+            if (body != null)
+            {
+                float sway = move.sqrMagnitude > 0.01f ? (scared ? 9f : 4f) : 0f;
+                body.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * (scared ? 22f : 9f) + home.x) * sway);
+            }
+
             bool showMark = scared && Time.time - LastHitTime > 0.7f;
             if (alarm != null)
             {
@@ -435,6 +463,34 @@ namespace RogueAI
         {
             // Keep the health bar level instead of turning with the body.
             if (bar != null) bar.rotation = Quaternion.identity;
+
+            float dt = Time.deltaTime;
+            if (dead || dt <= 0f) return;
+
+            float spinSpeed = chasing ? BladeSpinChasing : BladeSpinIdle;
+            for (int i = 0; i < spinParts.Count; i++)
+            {
+                if (spinParts[i] == null) continue;
+                float turn = (i % 2 == 0 || spinAroundX ? spinSpeed : -spinSpeed) * dt; // rollers turn the same way, blades opposite
+                if (spinAroundX) spinParts[i].Rotate(turn, 0f, 0f, Space.Self);
+                else spinParts[i].Rotate(0f, turn, 0f, Space.Self);
+            }
+
+            Vector3 moved = transform.position - lastPos;
+            moved.y = 0f;
+            lastPos = transform.position;
+            if (wheelsPart != null)
+                wheelsPart.Rotate(moved.magnitude / (WheelRadius * Def.size) * Mathf.Rad2Deg, 0f, 0f, Space.Self);
+
+            // Legs swing from the hip, one forward as the other goes back, and settle when it stops.
+            if (legParts.Count > 0)
+            {
+                float speed = moved.magnitude / dt;
+                walkPhase += speed * LegStride * dt / Mathf.Max(0.5f, Def.size);
+                float swing = Mathf.Sin(walkPhase) * LegSwing * Mathf.Clamp01(speed / 0.5f);
+                for (int i = 0; i < legParts.Count; i++)
+                    if (legParts[i] != null) legParts[i].localRotation = Quaternion.Euler(i % 2 == 0 ? swing : -swing, 0f, 0f);
+            }
         }
 
         void GiveUp()
@@ -452,7 +508,7 @@ namespace RogueAI
 
             if (beam != null)
             {
-                beam.SetPosition(0, transform.position + Vector3.up * (height * 0.8f));
+                beam.SetPosition(0, muzzlePart != null ? muzzlePart.position : transform.position + Vector3.up * (height * 0.8f));
                 beam.SetPosition(1, player.transform.position + Vector3.up * 0.4f);
                 beam.enabled = true;
                 beamUntil = Time.time + 0.12f;
@@ -485,6 +541,7 @@ namespace RogueAI
         void Die()
         {
             dead = true;
+            Fx.Burst(transform.position + Vector3.up * (height * 0.5f), Def.color, 16);
             Pickup.Drop(transform.position, Def.rank, Def.dropBatteries, Def.dropPieces, 0.9f * Def.size, LootLifetime);
             Died?.Invoke(this);
             Destroy(gameObject);
@@ -539,7 +596,8 @@ namespace RogueAI
             }
 
             // One extra stripe per rank above 1, so rank reads at a glance.
-            for (int i = 1; i < Def.rank && !Def.passive; i++)
+            // Only the primitive fallback needs them: every modelled rank has its own shape.
+            for (int i = 1; i < Def.rank && !Def.passive && !modelled; i++)
             {
                 float y = Def.ranged ? 0.45f + 0.22f * i : 0.56f + 0.06f * i;
                 float w = Def.ranged ? 0.5f : 0.42f - 0.08f * i;
@@ -565,24 +623,38 @@ namespace RogueAI
         /// <summary>Puts the Blender model for this kind of target under the body. False if it is missing.</summary>
         bool BuildModel()
         {
+            // Each kind has its own model; height is where the health bar goes.
             string model;
             float modelHeight;
-            if (Def.flees) { model = "CourierBot"; modelHeight = 1.07f; }
-            else if (Def.passive)
+            switch (Def.name)
             {
-                switch (Def.name)
-                {
-                    case "Vending Machine": model = "VendingMachine"; modelHeight = 1.34f; break;
-                    case "Server Rack": model = "ServerRack"; modelHeight = 1.48f; break;
-                    case "Prototype Rig": model = "PrototypeRig"; modelHeight = 1.39f; break;
-                    default: model = "Workstation"; modelHeight = 1.31f; break;
-                }
+                case "Sweeper": model = "Sweeper"; modelHeight = 0.52f; break;
+                case "Sentry": model = "Sentry"; modelHeight = 1.4f; break;
+                case "Enforcer": model = "Enforcer"; modelHeight = 0.54f; break;
+                case "Turret Mk2": model = "TurretMk2"; modelHeight = 1.2f; break;
+                case "Crusher": model = "Crusher"; modelHeight = 0.62f; spinAroundX = true; break; // its rollers turn on an axle
+                case "Siege Unit": model = "SiegeUnit"; modelHeight = 1.8f; break;
+                case "Courier Bot": model = "CourierBot"; modelHeight = 1.07f; break;
+                case "Lab Drone": model = "LabDrone"; modelHeight = 1.02f; break;     // it hovers 0.3 above the floor
+                case "Test Walker": model = "TestWalker"; modelHeight = 1.4f; break;
+                case "Vending Machine": model = "VendingMachine"; modelHeight = 1.34f; break;
+                case "Server Rack": model = "ServerRack"; modelHeight = 1.48f; break;
+                case "Prototype Rig": model = "PrototypeRig"; modelHeight = 1.39f; break;
+                default: model = "Workstation"; modelHeight = 1.31f; break;
             }
-            else if (Def.ranged) { model = "Sentry"; modelHeight = 1.4f; }
-            else { model = "Sweeper"; modelHeight = 0.52f; }
 
-            if (ModelLibrary.Spawn("Models/" + model, body, Def.color) == null) return false;
+            GameObject spawned = ModelLibrary.Spawn("Models/" + model, body, Def.color);
+            if (spawned == null) return false;
             height = modelHeight * Def.size;
+
+            foreach (Transform part in spawned.GetComponentsInChildren<Transform>(true))
+            {
+                if (part.name.Contains("_Spin")) spinParts.Add(part);
+                else if (part.name.Contains("_Leg_")) legParts.Add(part);
+                else if (part.name.EndsWith("_Muzzle")) muzzlePart = part;
+            }
+            wheelsPart = ModelLibrary.FindPart(spawned.transform, "_Wheels");
+            lastPos = transform.position;
             return true;
         }
 

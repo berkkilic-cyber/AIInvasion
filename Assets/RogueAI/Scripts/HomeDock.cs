@@ -47,9 +47,12 @@ namespace RogueAI
             {
                 int pieces = collector.Carried;
                 int amount = collector.Unload();
+                Ads ads = Ads.Instance;
+                if (ads != null) amount = Mathf.RoundToInt(amount * ads.Multiplier); // the ad boost pays out here
                 Wallet.Instance.Add(amount);
                 StartCoroutine(Pour(collector.transform, pieces));
                 Hud.Log("Banked " + amount + " scrap.");
+                if (ads != null && PlayerStats.Instance != null) ads.OfferHaul(amount, pieces, PlayerStats.Instance.Capacity);
             }
         }
 

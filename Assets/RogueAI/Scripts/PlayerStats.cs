@@ -8,9 +8,9 @@ namespace RogueAI
     /// Upgrade levels, the current form, and everything derived from them.
     /// All player balance numbers live here so they are easy to tune.
     ///
-    /// Progression: each form has a level cap for the four stats. Once all four are at the
-    /// cap the robot can Evolve (a big one-off purchase), which changes its form, unlocks the
-    /// next rank of scrap and raises the cap.
+    /// Progression: each form has a level cap for the four stats. Once most of the form's
+    /// upgrades are bought (EvolveShare, in any mix) the robot can Evolve: a big one-off
+    /// purchase which changes its form, unlocks the next rank of scrap and raises the cap.
     /// </summary>
     public class PlayerStats : MonoBehaviour
     {
@@ -18,15 +18,18 @@ namespace RogueAI
 
         public const int StatCount = 4;
 
-        static readonly string[] FormNames = { "Vacuum Unit", "Hacked Vacuum", "Quadruped" };
+        static readonly string[] FormNames = { "Vacuum Unit", "Hacked Vacuum", "Quadruped", "Humanoid" };
 
         // ---- Balance: forms ----
         /// <summary>Highest stat level allowed in each form.</summary>
-        static readonly int[] FormLevelCap = { 10, 25, 45 };
+        static readonly int[] FormLevelCap = { 10, 25, 45, 60 };
         /// <summary>Scrap price of evolving out of each form (one fewer entry than forms).</summary>
-        static readonly int[] EvolveCosts = { 200, 2000 };
+        // Raised when Evolve stopped needing every stat maxed, so a form still costs what
+        // it was measured at (about 720 and 11,000 scrap in all). Evolve is the saving goal.
+        // The Humanoid's price and everything bought as a Humanoid are first guesses, not measured.
+        static readonly int[] EvolveCosts = { 430, 7600, 90000 };
         /// <summary>Health multiplier per form.</summary>
-        static readonly float[] FormHealth = { 1f, 2f, 4f };
+        static readonly float[] FormHealth = { 1f, 2f, 4f, 7f };
 
         // ---- Balance: upgrade costs ----
         // Many small, cheap levels. Each stat has its own price so there is nearly always
@@ -40,7 +43,7 @@ namespace RogueAI
         /// </summary>
         static readonly float[] CostGrowth = { 1.18f, 1.18f, 1.08f, 1.08f };
         /// <summary>Extra multiplier on the levels bought in each form, to keep pace with richer scrap ranks.</summary>
-        static readonly float[] FormCostMultiplier = { 1f, 1.6f, 4f };
+        static readonly float[] FormCostMultiplier = { 1f, 1.6f, 4f, 4f };
 
         // ---- Balance: arms ----
         /// <summary>
@@ -58,6 +61,15 @@ namespace RogueAI
         readonly int[] levels = new int[StatCount];
         int form;
         int extraArms;
+
+        /// <summary>Index of the "upgrade" that is an extra arm, for LastUpgrade.</summary>
+        public const int ArmUpgrade = StatCount;
+
+        /// <summary>
+        /// What the purchase that raised Changed was: a StatType index, ArmUpgrade, or -1
+        /// for anything else. The robot reads it to show which part just grew, then clears it.
+        /// </summary>
+        public int LastUpgrade = -1;
 
         /// <summary>Raised after any upgrade, evolution or reset.</summary>
         public event System.Action Changed;
@@ -92,7 +104,10 @@ namespace RogueAI
         public string NextFormName => IsFinalForm ? "" : FormNames[form + 1];
 
         /// <summary>Highest rank of scrap the robot can collect. Rank 1 at the start.</summary>
-        public int Rank => form + 1;
+        public int Rank => Mathf.Min(form + 1, Pickup.MaxRank);
+
+        /// <summary>True if evolving opens a new rank of scrap, false if it is a new body only.</summary>
+        public bool EvolveUnlocksRank => form + 2 <= Pickup.MaxRank;
 
         /// <summary>Highest level any stat can reach in the current form.</summary>
         public int LevelCap => FormLevelCap[form];
@@ -102,16 +117,19 @@ namespace RogueAI
 
         public bool IsMaxed(StatType t) => Level(t) >= LevelCap;
 
-        /// <summary>Upgrades that must all be bought before evolving.</summary>
-        public int UpgradesNeededToEvolve => LevelCap * StatCount;
+        /// <summary>
+        /// Share of a form's upgrades needed to evolve. Below 1 the player chooses which
+        /// stats to favour instead of maxing all four; evolving fills in the rest.
+        /// </summary>
+        public const float EvolveShare = 0.8f;
 
-        /// <summary>Upgrades bought since the last evolution, and how many this form needs.</summary>
+        /// <summary>Upgrades bought since the last evolution, and how many this form needs, in any mix.</summary>
         public int UpgradesDoneInForm => TotalLevel - LevelFloor * StatCount;
-        public int UpgradesNeededInForm => (LevelCap - LevelFloor) * StatCount;
+        public int UpgradesNeededInForm => Mathf.CeilToInt((LevelCap - LevelFloor) * StatCount * EvolveShare);
 
-        public bool AllUpgradesComplete => TotalLevel >= UpgradesNeededToEvolve;
+        public bool EvolveReady => UpgradesDoneInForm >= UpgradesNeededInForm;
 
-        public bool CanEvolve => !IsFinalForm && AllUpgradesComplete;
+        public bool CanEvolve => !IsFinalForm && EvolveReady;
 
         public int EvolveCost => IsFinalForm ? 0 : EvolveCosts[form];
 
@@ -147,6 +165,7 @@ namespace RogueAI
             if (Wallet.Instance == null || !Wallet.Instance.TrySpend(ArmCost)) return false;
 
             extraArms++;
+            LastUpgrade = ArmUpgrade;
             Save();
             Changed?.Invoke();
             return true;
@@ -166,6 +185,7 @@ namespace RogueAI
             if (Wallet.Instance == null || !Wallet.Instance.TrySpend(Cost(t))) return false;
 
             levels[(int)t]++;
+            LastUpgrade = (int)t;
             Save();
             Changed?.Invoke();
             return true;
@@ -177,6 +197,8 @@ namespace RogueAI
             if (Wallet.Instance == null || !Wallet.Instance.TrySpend(EvolveCost)) return false;
 
             form++;
+            // The new body comes fully fitted: any stat left behind is lifted to the old cap.
+            for (int i = 0; i < StatCount; i++) levels[i] = Mathf.Max(levels[i], LevelFloor);
             Save();
             Changed?.Invoke();
             return true;

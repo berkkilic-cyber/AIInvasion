@@ -1,0 +1,160 @@
+using UnityEngine;
+
+namespace RogueAI
+{
+    /// <summary>
+    /// The three rewarded-ad offers, all of them the player's own choice:
+    ///   - Boost: at the dock, multiplies every load banked for five minutes. Each ad
+    ///     climbs one step up the ladder and refills the timer.
+    ///   - Double the haul: for a few seconds after banking a big load.
+    ///   - Revive: on destruction, get up on the spot with the load, once per outing.
+    ///
+    /// There is no ad network yet. "Watching" is a short placeholder screen, so the offers
+    /// can be judged in play before any SDK goes in. Swap Show() for the real call later.
+    /// The ladder lasts for the session; the daily reset comes with saving it.
+    /// </summary>
+    public class Ads : MonoBehaviour
+    {
+        public static Ads Instance { get; private set; }
+
+        // ---- Balance ----
+        static readonly float[] BoostSteps = { 2f, 2.5f, 3f, 4f, 5f };
+        public const float BoostDuration = 300f;
+        const float HaulOfferSeconds = 8f;
+        const float HaulOfferMinFill = 0.7f;   // only a load at least this full is worth an ad
+        const float ReviveInvulnerability = 3f;
+        const float PlaceholderAdSeconds = 1.5f;
+
+        int boostsWatched;
+        int boostStep;
+        float boostUntil = -1f;
+
+        int haulOffer;
+        float haulOfferUntil;
+
+        bool reviveUsed;
+        System.Action onRevive, onDecline;
+
+        System.Action reward;
+        float adEnds;
+        float timeScaleBefore = 1f;
+
+        // ---- Boost ----
+        public bool BoostActive => Time.time < boostUntil;
+        public float Multiplier => BoostActive ? BoostSteps[boostStep] : 1f;
+        public float BoostSecondsLeft => Mathf.Max(0f, boostUntil - Time.time);
+        /// <summary>The multiplier the next ad gives.</summary>
+        public float NextMultiplier => BoostSteps[Mathf.Min(boostsWatched, BoostSteps.Length - 1)];
+        public bool BoostAtTop => BoostActive && boostStep >= BoostSteps.Length - 1;
+
+        // ---- Double the haul ----
+        /// <summary>Scrap on offer for doubling the last load banked, or 0.</summary>
+        public int HaulOffer => Time.time < haulOfferUntil && HomeDock.PlayerInRange ? haulOffer : 0;
+        public float HaulOfferFraction => Mathf.Clamp01((haulOfferUntil - Time.time) / HaulOfferSeconds);
+
+        // ---- Screens that take over ----
+        public bool DeathPrompt { get; private set; }
+        public bool Playing { get; private set; }
+        public float PlayingFraction => 1f - Mathf.Clamp01((adEnds - Time.unscaledTime) / PlaceholderAdSeconds);
+        /// <summary>True while a prompt or an ad covers the screen, so nothing else takes input.</summary>
+        public bool Modal => DeathPrompt || Playing;
+
+        void Awake()
+        {
+            Instance = this;
+        }
+
+        void Update()
+        {
+            if (HomeDock.PlayerInRange) reviveUsed = false; // a fresh outing
+
+            if (Playing && Time.unscaledTime >= adEnds)
+            {
+                Playing = false;
+                Time.timeScale = timeScaleBefore;
+                System.Action r = reward;
+                reward = null;
+                if (r != null) r();
+            }
+        }
+
+        public void WatchBoost()
+        {
+            Show(() =>
+            {
+                boostStep = Mathf.Min(boostsWatched, BoostSteps.Length - 1);
+                boostsWatched++;
+                boostUntil = Time.time + BoostDuration;
+                Hud.Log("Overclock engaged. Scrap value x" + Multiplier.ToString("0.#") + " for five minutes.");
+            });
+        }
+
+        /// <summary>Called by the dock after a load is banked.</summary>
+        public void OfferHaul(int amount, int pieces, int capacity)
+        {
+            if (amount <= 0 || pieces < capacity * HaulOfferMinFill) return;
+            haulOffer = amount;
+            haulOfferUntil = Time.time + HaulOfferSeconds;
+        }
+
+        public void WatchHaul()
+        {
+            int amount = HaulOffer;
+            if (amount <= 0) return;
+            haulOffer = 0;
+            Show(() =>
+            {
+                if (Wallet.Instance != null) Wallet.Instance.Add(amount);
+                Hud.Log("Haul duplicated. +" + amount + " scrap.");
+            });
+        }
+
+        /// <summary>
+        /// Called when the robot is destroyed. Returns false if no revive is on offer, and
+        /// the caller respawns as usual. Otherwise the game pauses on a choice and one of
+        /// the two callbacks runs.
+        /// </summary>
+        public bool OfferRevive(System.Action revive, System.Action decline)
+        {
+            if (reviveUsed || Modal) return false;
+            onRevive = revive;
+            onDecline = decline;
+            DeathPrompt = true;
+            timeScaleBefore = Time.timeScale;
+            Time.timeScale = 0f;
+            return true;
+        }
+
+        public void AcceptRevive()
+        {
+            if (!DeathPrompt) return;
+            DeathPrompt = false;
+            reviveUsed = true;
+            System.Action revive = onRevive;
+            Playing = true;                      // the pause carries straight on into the ad
+            adEnds = Time.unscaledTime + PlaceholderAdSeconds;
+            reward = revive;
+        }
+
+        public void DeclineRevive()
+        {
+            if (!DeathPrompt) return;
+            DeathPrompt = false;
+            Time.timeScale = timeScaleBefore;
+            if (onDecline != null) onDecline();
+        }
+
+        public float ReviveShield => ReviveInvulnerability;
+
+        /// <summary>Placeholder for a rewarded ad: pauses, waits, then pays out.</summary>
+        void Show(System.Action then)
+        {
+            if (Modal) return;
+            Playing = true;
+            adEnds = Time.unscaledTime + PlaceholderAdSeconds;
+            reward = then;
+            timeScaleBefore = Time.timeScale;
+            Time.timeScale = 0f;
+        }
+    }
+}

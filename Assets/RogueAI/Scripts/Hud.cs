@@ -7,7 +7,8 @@ namespace RogueAI
     /// Laid out for a phone held upright (and still usable in a wide editor window):
     /// status at the top inside the safe area, the load bar low down near the thumb,
     /// the upgrade panel along the bottom while on the dock.
-    /// Swap for a proper UI (uGUI / UI Toolkit) once the loop is fun.
+    /// All shapes are rounded rectangles tinted at draw time, so the look lives in the
+    /// colour table below. Swap for a proper UI (uGUI / UI Toolkit) once the loop is fun.
     /// </summary>
     public class Hud : MonoBehaviour
     {
@@ -15,15 +16,42 @@ namespace RogueAI
 
         const float PortraitRefWidth = 430f;   // virtual width when the screen is upright
         const float LandscapeRefHeight = 720f; // virtual height when it is wide
-        const float RowHeight = 54f;
+        const float RowHeight = 62f;
         const float HitLabelTime = 0.7f;       // how long a target's progress stays up after a hit
 
-        static readonly string[] StatLabels = { "Capacity", "Range", "Speed", "Damage" };
-        static readonly Color BarBack = new Color(0f, 0f, 0f, 0.55f);
-        static readonly Color LoadColor = new Color(0.3f, 0.85f, 0.45f);
-        static readonly Color GoalColor = new Color(1f, 0.85f, 0.3f);
+        static readonly string[] StatLabels = { "CAPACITY", "RANGE", "SPEED", "DAMAGE" };
+        // Each stat wears the colour of its part on the robot.
+        static readonly Color[] StatColors =
+        {
+            new Color(0.95f, 0.5f, 0.1f),
+            new Color(0.2f, 0.7f, 1f),
+            new Color(0.3f, 0.8f, 0.4f),
+            new Color(0.85f, 0.25f, 0.25f)
+        };
+        static readonly Color ArmsColor = new Color(0.6f, 0.62f, 0.7f);
 
-        GUIStyle label, small, big, centered, barText, logText, button, box;
+        // ---- Look ----
+        static readonly Color PanelColor = new Color(0.09f, 0.11f, 0.2f, 0.96f);
+        static readonly Color HeaderColor = new Color(0.4f, 0.42f, 0.9f);
+        static readonly Color CardColor = new Color(0.16f, 0.19f, 0.33f);
+        static readonly Color PillColor = new Color(0.07f, 0.08f, 0.14f, 0.82f);
+        static readonly Color BarBack = new Color(0.07f, 0.08f, 0.14f, 0.7f);
+        static readonly Color BuyColor = new Color(0.3f, 0.82f, 0.38f);
+        static readonly Color CannotBuyColor = new Color(0.3f, 0.42f, 0.38f);
+        static readonly Color LoadColor = new Color(0.3f, 0.85f, 0.45f);
+        static readonly Color GoalColor = new Color(1f, 0.8f, 0.25f);
+        static readonly Color ScrapColor = new Color(1f, 0.82f, 0.15f);
+        static readonly Color GainColor = new Color(0.55f, 1f, 0.65f);
+
+        static readonly Color TextColor = new Color(0.97f, 0.97f, 1f);
+        static readonly Color DimText = new Color(0.66f, 0.7f, 0.86f);
+        static readonly Color OutlineColor = new Color(0.05f, 0.06f, 0.13f, 0.9f);
+
+        GUIStyle label, small, title, big, centered, barText, logText, round, buy, chip, header, priceText, bannerText;
+        Texture2D roundTex;
+        Texture scrapIcon;
+        static readonly string[] IconNames = { "Icon_Capacity", "Icon_Range", "Icon_Speed", "Icon_Damage", "Icon_Arms" };
+        readonly Texture[] icons = new Texture[5];
         Rect panelRect;
         Rect resetRect;
         string logLine;
@@ -51,6 +79,7 @@ namespace RogueAI
         {
             if (Instance == null) return false;
             Vector2 p = new Vector2(screenPos.x / Scale, (Screen.height - screenPos.y) / Scale);
+            if (Ads.Instance != null && Ads.Instance.Modal) return true;
             if (Instance.resetRect.Contains(p)) return true;
             return HomeDock.PlayerInRange && Instance.panelRect.Contains(p);
         }
@@ -75,37 +104,52 @@ namespace RogueAI
             float bottom = (Screen.height - safe.yMin) / scale - 12f;
             float width = right - left;
 
+            Ads ads = Ads.Instance;
+            bool modal = ads != null && ads.Modal;
+
             DrawTargetProgress(scale);
-            DrawStatus(stats, wallet, left, right, top, width);
-            if (HomeDock.PlayerInRange) DrawUpgradePanel(stats, wallet, left, width, bottom);
+            DrawStatus(stats, wallet, collector, left, right, top, width);
+            if (ads != null && ads.BoostActive) DrawBoostPill(ads, left, top);
+
+            if (modal) DrawModal(ads, collector, Screen.width / scale, Screen.height / scale);
+            else if (HomeDock.PlayerInRange) DrawUpgradePanel(stats, wallet, left, width, bottom);
             else DrawLoad(stats, collector, left, width, top, bottom);
         }
 
         // ---------- Top: scrap, form, health, goal ----------
 
-        void DrawStatus(PlayerStats stats, Wallet wallet, float left, float right, float top, float width)
+        void DrawStatus(PlayerStats stats, Wallet wallet, Collector collector, float left, float right, float top, float width)
         {
             // Counts up to the banked total instead of jumping, so a big load feels big.
             if (shownScrap > wallet.Scrap) shownScrap = wallet.Scrap;
             else if (shownScrap < wallet.Scrap)
                 shownScrap = Mathf.Min(wallet.Scrap, shownScrap + Mathf.Max(1f, (wallet.Scrap - shownScrap) * 6f * Time.unscaledDeltaTime));
-            Shadowed(new Rect(left, top, width - 100f, 38f), "SCRAP  " + Mathf.FloorToInt(shownScrap), big);
 
-            resetRect = new Rect(right - 84f, top + 2f, 84f, 34f);
-            if (GUI.Button(resetRect, "Reset", button))
+            // Scrap: a dark pill with a piece of scrap (a hex nut), not a coin.
+            Rect pill = new Rect(left, top, 176f, 42f);
+            Fill(pill, PillColor);
+            GUI.DrawTexture(new Rect(pill.x + 8f, pill.y + 7f, 28f, 28f), scrapIcon, ScaleMode.ScaleToFit, true);
+            GUI.Label(new Rect(pill.x + 44f, pill.y, pill.width - 50f, pill.height), Mathf.FloorToInt(shownScrap).ToString("N0"), big);
+
+            resetRect = new Rect(right - 72f, top + 5f, 72f, 32f);
+            GUI.backgroundColor = Tint(PillColor);
+            if (GUI.Button(resetRect, "RESET", buy) && (Ads.Instance == null || !Ads.Instance.Modal))
             {
                 stats.ResetAll();
                 wallet.ResetAll();
             }
+            GUI.backgroundColor = Color.white;
 
-            Shadowed(new Rect(left, top + 38f, width, 26f), stats.FormName + "   Rank " + stats.Rank, small);
+            // Who and where: form, rank, zone.
+            Territory.Room room = Territory.RoomAt(collector.transform.position);
+            Shadowed(new Rect(left, top + 48f, width, 24f), (stats.FormName + "   RANK " + stats.Rank + "   |   " + room.name).ToUpper(), small);
 
             PlayerHealth health = PlayerHealth.Instance;
             if (health != null)
             {
                 float frac = Mathf.Clamp01(health.Current / health.Max);
-                Color fill = Color.Lerp(new Color(1f, 0.25f, 0.2f), new Color(0.3f, 0.9f, 0.4f), frac);
-                DrawBar(new Rect(left, top + 68f, Mathf.Min(width, 260f), 22f), frac, fill,
+                Color fill = Color.Lerp(new Color(1f, 0.25f, 0.2f), new Color(0.3f, 0.85f, 0.4f), frac);
+                DrawBar(new Rect(left, top + 76f, Mathf.Min(width, 230f), 22f), frac, fill,
                     "HP " + Mathf.CeilToInt(Mathf.Max(0f, health.Current)) + " / " + health.Max);
             }
 
@@ -115,31 +159,32 @@ namespace RogueAI
             if (stats.IsFinalForm)
             {
                 goalFrac = 1f;
-                goal = "Final form in this prototype";
+                goal = "FINAL FORM";
             }
             else if (stats.CanEvolve)
             {
                 goalFrac = 1f;
-                goal = "Ready to evolve: return to the dock";
+                goal = "READY TO EVOLVE: RETURN TO DOCK";
             }
             else
             {
                 int done = stats.UpgradesDoneInForm;
                 int needed = stats.UpgradesNeededInForm;
+                done = Mathf.Min(done, needed);
                 goalFrac = needed > 0 ? (float)done / needed : 1f;
-                goal = "Evolve into " + stats.NextFormName + ":  " + done + " / " + needed + " upgrades";
+                goal = "NEXT: " + stats.NextFormName.ToUpper() + "   " + done + " / " + needed;
             }
-            DrawBar(new Rect(left, top + 96f, width, 24f), goalFrac, GoalColor * 0.75f, goal);
+            DrawBar(new Rect(left, top + 104f, width, 26f), goalFrac, GoalColor * 0.8f, goal);
 
             if (Time.time < logUntil && !string.IsNullOrEmpty(logLine))
-                Shadowed(new Rect(left, top + 126f, width, 48f), "> " + logLine, logText);
+                Shadowed(new Rect(left, top + 136f, width, 48f), "> " + logLine, logText);
         }
 
         // ---------- Low on the screen, near the thumb: the load ----------
 
         void DrawLoad(PlayerStats stats, Collector collector, float left, float width, float top, float bottom)
         {
-            float barWidth = Mathf.Min(width, 300f);
+            float barWidth = Mathf.Min(width, 290f);
             float y = Portrait ? top + (bottom - top) * 0.68f : bottom - 62f;
             Rect bar = new Rect(left + (width - barWidth) * 0.5f, y, barWidth, 30f);
 
@@ -147,10 +192,14 @@ namespace RogueAI
             DrawBar(bar, frac, LoadColor, "LOAD  " + collector.Carried + " / " + stats.Capacity);
 
             if (collector.Carried > 0)
-                Shadowed(new Rect(bar.x, bar.yMax + 2f, bar.width, 24f), "worth " + collector.CarriedValue + " scrap", centered);
+            {
+                float boost = Ads.Instance != null ? Ads.Instance.Multiplier : 1f;
+                Shadowed(new Rect(bar.x, bar.yMax + 2f, bar.width, 24f),
+                    "WORTH " + Mathf.RoundToInt(collector.CarriedValue * boost).ToString("N0") + " SCRAP", centered);
+            }
         }
 
-        // ---------- On the target being consumed: progress and what it will pay ----------
+        // ---------- On the target being consumed: how much is left (it counts down with the bar) and what it will pay ----------
 
         void DrawTargetProgress(float scale)
         {
@@ -162,18 +211,12 @@ namespace RogueAI
                 Enemy e = Enemy.Active[i];
                 if (Time.time - e.LastHitTime > HitLabelTime) continue;
 
-                Vector3 sp = cam.WorldToScreenPoint(e.transform.position + Vector3.up * (e.Height + 0.9f));
+                Vector3 sp = cam.WorldToScreenPoint(e.transform.position + Vector3.up * (e.Height + 1.3f));
                 if (sp.z <= 0f) continue;
 
                 float x = sp.x / scale;
                 float y = (Screen.height - sp.y) / scale;
-                string text = Mathf.RoundToInt(e.Consumed * 100f) + "%   +" + e.Payout;
-                Rect r = new Rect(x - 80f, y - 14f, 160f, 28f);
-
-                GUI.color = new Color(0f, 0f, 0f, 0.8f);
-                GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), text, barText);
-                GUI.color = Color.white;
-                GUI.Label(r, text, barText);
+                Shadowed(new Rect(x - 80f, y - 14f, 160f, 28f), Mathf.CeilToInt((1f - e.Consumed) * 100f) + "%   +" + e.Payout, barText);
             }
         }
 
@@ -181,97 +224,220 @@ namespace RogueAI
 
         void DrawUpgradePanel(PlayerStats stats, Wallet wallet, float left, float width, float bottom)
         {
+            const float headerHeight = 40f;
+            const float bannerHeight = 46f;
+            const float bannerGap = 6f;
             float pw = Mathf.Min(width, 620f);
-            float ph = 44f + RowHeight * (PlayerStats.StatCount + 2) + 8f;
-            panelRect = new Rect(left + (width - pw) * 0.5f, bottom - ph, pw, ph);
+            float ph = headerHeight + 8f + RowHeight * (PlayerStats.StatCount + 2) + 4f;
+            Rect body = new Rect(left + (width - pw) * 0.5f, bottom - ph, pw, ph);
 
-            GUI.Box(panelRect, "UPGRADE DOCK", box);
+            // The ad offer sits on top of the panel; everything it covers blocks the joystick.
+            Ads ads = Ads.Instance;
+            float extra = ads != null ? bannerHeight + bannerGap : 0f;
+            panelRect = new Rect(body.x, body.y - extra, pw, ph + extra);
+            if (ads != null) DrawAdBanner(ads, new Rect(body.x, panelRect.y, pw, bannerHeight));
 
-            const float buttonWidth = 116f;
-            float textWidth = pw - buttonWidth - 36f;
-            float y = panelRect.y + 40f;
+            Fill(body, PanelColor);
+            Fill(new Rect(body.x, body.y, pw, headerHeight), HeaderColor);
+            GUI.Label(new Rect(body.x, body.y, pw, headerHeight), "UPGRADES", header);
 
+            float y = body.y + headerHeight + 8f;
             for (int i = 0; i < PlayerStats.StatCount; i++)
             {
                 StatType type = (StatType)i;
                 bool maxed = stats.IsMaxed(type);
                 int cost = stats.Cost(type);
 
-                GUI.Label(new Rect(panelRect.x + 14f, y + 2f, textWidth, 26f),
-                    StatLabels[i] + "   " + stats.Level(type) + " / " + stats.LevelCap, label);
-                GUI.color = new Color(0.6f, 1f, 0.7f);
-                GUI.Label(new Rect(panelRect.x + 14f, y + 26f, textWidth, 24f), ValueText(stats, type, maxed), small);
-                GUI.color = Color.white;
-
-                GUI.enabled = !maxed && wallet.Scrap >= cost;
-                Rect buttonRect = new Rect(panelRect.xMax - buttonWidth - 12f, y + 5f, buttonWidth, RowHeight - 10f);
-                if (GUI.Button(buttonRect, maxed ? "MAX" : cost.ToString(), button))
+                if (DrawRow(y, StatColors[i], icons[i], stats.Level(type).ToString(),
+                        StatLabels[i], stats.Level(type) + " / " + stats.LevelCap, ValueText(stats, type, maxed), GainColor,
+                        maxed ? "MAX" : cost.ToString("N0"), !maxed && wallet.Scrap >= cost))
                     stats.TryUpgrade(type);
-                GUI.enabled = true;
-
                 y += RowHeight;
             }
 
-            DrawArmsRow(stats, wallet, y, textWidth, buttonWidth);
-            DrawEvolveRow(stats, wallet, y + RowHeight, textWidth, buttonWidth);
-        }
-
-        /// <summary>The dear one: each arm works on its own target.</summary>
-        void DrawArmsRow(PlayerStats stats, Wallet wallet, float y, float textWidth, float buttonWidth)
-        {
-            bool maxed = stats.ArmsMaxed;
-
-            GUI.Label(new Rect(panelRect.x + 14f, y + 2f, textWidth, 26f),
-                "Arms   " + stats.Arms + " / " + stats.MaxArms, label);
-            GUI.color = new Color(0.6f, 1f, 0.7f);
-            GUI.Label(new Rect(panelRect.x + 14f, y + 26f, textWidth, 24f),
-                stats.Arms + (maxed ? "" : "  >  " + (stats.Arms + 1)) + " targets at once", small);
-            GUI.color = Color.white;
-
-            GUI.enabled = !maxed && wallet.Scrap >= stats.ArmCost;
-            Rect buttonRect = new Rect(panelRect.xMax - buttonWidth - 12f, y + 5f, buttonWidth, RowHeight - 10f);
-            if (GUI.Button(buttonRect, maxed ? "MAX" : stats.ArmCost.ToString(), button))
+            // The dear one: each arm works on its own target.
+            bool armsMaxed = stats.ArmsMaxed;
+            if (DrawRow(y, ArmsColor, icons[4], stats.Arms.ToString(), "ARMS", stats.Arms + " / " + stats.MaxArms,
+                    stats.Arms + (armsMaxed ? "" : "  >  " + (stats.Arms + 1)) + " targets at once", GainColor,
+                    armsMaxed ? "MAX" : stats.ArmCost.ToString("N0"), !armsMaxed && wallet.Scrap >= stats.ArmCost))
                 stats.TryBuyArm();
-            GUI.enabled = true;
+            y += RowHeight;
+
+            DrawEvolveRow(stats, wallet, y);
         }
 
-        void DrawEvolveRow(PlayerStats stats, Wallet wallet, float y, float textWidth, float buttonWidth)
+        // ---------- Rewarded ads: always an offer, never an interruption ----------
+
+        /// <summary>One line above the upgrades: double the load just banked, or start / climb the boost.</summary>
+        void DrawAdBanner(Ads ads, Rect r)
         {
-            string title;
+            const float buttonWidth = 118f;
+            Fill(r, PanelColor);
+
+            int haul = ads.HaulOffer;
+            string text;
+            string button = "WATCH AD";
+            if (haul > 0)
+            {
+                // The offer runs out: its backing shrinks away.
+                Fill(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * ads.HaulOfferFraction), r.height), GoalColor * 0.45f);
+                text = "DOUBLE THIS HAUL   +" + haul.ToString("N0");
+            }
+            else if (ads.BoostActive)
+            {
+                text = "BOOST x" + ads.Multiplier.ToString("0.#") + "   " + Clock(ads.BoostSecondsLeft);
+                if (ads.BoostAtTop) button = "REFILL";
+                else text += "   NEXT x" + ads.NextMultiplier.ToString("0.#");
+            }
+            else
+            {
+                text = "SCRAP x" + ads.NextMultiplier.ToString("0.#") + " FOR 5:00";
+            }
+
+            GUI.contentColor = Tint(GoalColor);
+            GUI.Label(new Rect(r.x + 14f, r.y, r.width - buttonWidth - 24f, r.height), text, bannerText);
+            GUI.contentColor = Color.white;
+
+            GUI.backgroundColor = Tint(HeaderColor);
+            bool pressed = GUI.Button(new Rect(r.xMax - buttonWidth - 6f, r.y + 6f, buttonWidth, r.height - 12f), button, buy);
+            GUI.backgroundColor = Color.white;
+            if (!pressed) return;
+
+            if (haul > 0) ads.WatchHaul();
+            else ads.WatchBoost();
+        }
+
+        /// <summary>Beside the scrap counter while a boost runs.</summary>
+        void DrawBoostPill(Ads ads, float left, float top)
+        {
+            Rect r = new Rect(left + 184f, top + 6f, 108f, 30f);
+            Fill(r, GoalColor * 0.8f);
+            Shadowed(r, "x" + ads.Multiplier.ToString("0.#") + "  " + Clock(ads.BoostSecondsLeft), barText);
+        }
+
+        static string Clock(float seconds)
+        {
+            int s = Mathf.CeilToInt(seconds);
+            return (s / 60) + ":" + (s % 60).ToString("00");
+        }
+
+        /// <summary>The destroyed-unit choice, or the placeholder ad itself. Covers the whole screen.</summary>
+        void DrawModal(Ads ads, Collector collector, float screenWidth, float screenHeight)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0f, 0f, screenWidth, screenHeight), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            float w = Mathf.Min(screenWidth - 40f, 360f);
+            Rect card = new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 130f, w, 260f);
+            Fill(card, PanelColor);
+
+            if (ads.Playing)
+            {
+                GUI.Label(new Rect(card.x, card.y + 50f, w, 40f), "AD PLAYING", header);
+                GUI.contentColor = Tint(DimText);
+                GUI.Label(new Rect(card.x, card.y + 92f, w, 26f), "PLACEHOLDER: NO AD NETWORK YET", centered);
+                GUI.contentColor = Color.white;
+                DrawBar(new Rect(card.x + 30f, card.y + 150f, w - 60f, 22f), ads.PlayingFraction, HeaderColor, "");
+                return;
+            }
+
+            Fill(new Rect(card.x, card.y, w, 46f), new Color(0.8f, 0.25f, 0.25f));
+            GUI.Label(new Rect(card.x, card.y, w, 46f), "UNIT DESTROYED", header);
+
+            string loss = collector.Carried > 0
+                ? collector.CarriedValue.ToString("N0") + " SCRAP IN THE TANK"
+                : "THE TANK IS EMPTY";
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(card.x, card.y + 56f, w, 26f), loss, centered);
+            GUI.contentColor = Color.white;
+
+            GUI.backgroundColor = Tint(BuyColor);
+            if (GUI.Button(new Rect(card.x + 20f, card.y + 96f, w - 40f, 62f), "REVIVE HERE   (WATCH AD)", buy)) ads.AcceptRevive();
+            GUI.backgroundColor = Tint(CardColor);
+            if (GUI.Button(new Rect(card.x + 20f, card.y + 172f, w - 40f, 62f), "BACK TO THE DOCK", buy)) ads.DeclineRevive();
+            GUI.backgroundColor = Color.white;
+        }
+
+        void DrawEvolveRow(PlayerStats stats, Wallet wallet, float y)
+        {
+            string name;
             string detail;
             string buttonText;
             bool enabled = false;
 
             if (stats.IsFinalForm)
             {
-                title = "EVOLVE";
+                name = "EVOLVE";
                 detail = "Final form in this prototype";
                 buttonText = "MAX";
             }
-            else if (!stats.AllUpgradesComplete)
+            else if (!stats.EvolveReady)
             {
-                title = "EVOLVE";
-                detail = "Complete all upgrades first";
+                name = "EVOLVE";
+                detail = (stats.UpgradesNeededInForm - stats.UpgradesDoneInForm) + " more upgrades, any stat";
                 buttonText = "LOCKED";
             }
             else
             {
-                title = "EVOLVE: " + stats.NextFormName;
-                detail = "Unlocks rank " + (stats.Rank + 1) + " scrap";
-                buttonText = stats.EvolveCost.ToString();
+                name = "EVOLVE: " + stats.NextFormName.ToUpper();
+                detail = stats.EvolveUnlocksRank ? "Unlocks rank " + (stats.Rank + 1) + " scrap" : "A new body with hands for weapons";
+                buttonText = stats.EvolveCost.ToString("N0");
                 enabled = wallet.Scrap >= stats.EvolveCost;
             }
 
-            GUI.color = GoalColor;
-            GUI.Label(new Rect(panelRect.x + 14f, y + 2f, textWidth, 26f), title, label);
-            GUI.Label(new Rect(panelRect.x + 14f, y + 26f, textWidth, 24f), detail, small);
-            GUI.color = Color.white;
-
-            GUI.enabled = enabled;
-            Rect buttonRect = new Rect(panelRect.xMax - buttonWidth - 12f, y + 5f, buttonWidth, RowHeight - 10f);
-            if (GUI.Button(buttonRect, buttonText, button))
+            if (DrawRow(y, GoalColor, null, (stats.Form + 1).ToString(), name, "", detail, GoalColor, buttonText, enabled))
                 stats.TryEvolve();
+        }
+
+        /// <summary>
+        /// One upgrade card: a coloured chip with the part's icon (or a number when there is
+        /// none), a name, a detail line and a price button that is green only when it can
+        /// be bought. Returns true when pressed.
+        /// </summary>
+        bool DrawRow(float y, Color chipColor, Texture icon, string chipText, string name, string level, string detail, Color detailColor, string buttonText, bool canBuy)
+        {
+            const float buttonWidth = 112f;
+            Rect card = new Rect(panelRect.x + 8f, y, panelRect.width - 16f, RowHeight - 6f);
+            Fill(card, CardColor);
+
+            Rect chipRect = new Rect(card.x + 7f, card.y + 7f, card.height - 14f, card.height - 14f);
+            Fill(chipRect, chipColor);
+            if (icon != null) GUI.DrawTexture(new Rect(chipRect.x + 3f, chipRect.y + 3f, chipRect.width - 6f, chipRect.height - 6f), icon, ScaleMode.ScaleToFit, true);
+            else GUI.Label(chipRect, chipText, chip);
+
+            float textX = chipRect.xMax + 10f;
+            float textWidth = card.xMax - buttonWidth - 14f - textX;
+            GUI.Label(new Rect(textX, card.y + 5f, textWidth, 24f), name, title);
+            if (!string.IsNullOrEmpty(level))
+            {
+                // The level sits beside the name, quieter, so the name reads first.
+                float nameWidth = title.CalcSize(new GUIContent(name)).x;
+                GUI.contentColor = Tint(DimText);
+                GUI.Label(new Rect(textX + nameWidth + 8f, card.y + 7f, textWidth - nameWidth - 8f, 22f), level, small);
+            }
+            GUI.contentColor = Tint(detailColor);
+            GUI.Label(new Rect(textX, card.y + 28f, textWidth, 22f), detail, small);
+            GUI.contentColor = Color.white;
+
+            Rect buttonRect = new Rect(card.xMax - buttonWidth - 7f, card.y + 7f, buttonWidth, card.height - 14f);
+            GUI.enabled = canBuy;
+            GUI.backgroundColor = Tint(canBuy ? BuyColor : CannotBuyColor);
+            // A price carries the scrap icon, so it is clear what is being spent.
+            bool isPrice = buttonText.Length > 0 && char.IsDigit(buttonText[0]);
+            bool pressed = GUI.Button(buttonRect, isPrice ? "" : buttonText, buy);
+            GUI.backgroundColor = Color.white;
+            if (isPrice)
+            {
+                const float iconSize = 20f;
+                float textWidth2 = buy.CalcSize(new GUIContent(buttonText)).x;
+                float startX = buttonRect.center.x - (iconSize + 5f + textWidth2) * 0.5f;
+                GUI.DrawTexture(new Rect(startX, buttonRect.center.y - iconSize * 0.5f, iconSize, iconSize), scrapIcon, ScaleMode.ScaleToFit, true);
+                GUI.Label(new Rect(startX + iconSize + 5f, buttonRect.y, textWidth2 + 4f, buttonRect.height), buttonText, priceText);
+            }
             GUI.enabled = true;
+            return pressed;
         }
 
         /// <summary>Current value and what the next level gives, so a leap is visible before buying.</summary>
@@ -293,49 +459,152 @@ namespace RogueAI
 
         // ---------- Helpers ----------
 
-        /// <summary>Text with a dark copy behind it, readable on a light floor.</summary>
+        /// <summary>
+        /// In a linear-colour project IMGUI brightens tints, which washes every colour out
+        /// to pastel. Converting first makes the screen show the colour as written.
+        /// </summary>
+        static Color Tint(Color c)
+        {
+            if (QualitySettings.activeColorSpace != ColorSpace.Linear) return c;
+            Color lin = c.linear;
+            lin.a = c.a;
+            return lin;
+        }
+
+        /// <summary>A rounded rectangle in one colour.</summary>
+        void Fill(Rect r, Color color)
+        {
+            Color old = GUI.backgroundColor;
+            GUI.backgroundColor = Tint(color);
+            GUI.Box(r, GUIContent.none, round);
+            GUI.backgroundColor = old;
+        }
+
+        /// <summary>Text with a dark outline all round, readable on any floor.</summary>
         static void Shadowed(Rect r, string text, GUIStyle style)
         {
             Color normal = style.normal.textColor;
-            style.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
-            GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), text, style);
-            GUI.Label(new Rect(r.x - 1f, r.y + 1.5f, r.width, r.height), text, style);
+            style.normal.textColor = OutlineColor;
+            for (int i = 0; i < OutlineOffsets.Length; i++)
+                GUI.Label(new Rect(r.x + OutlineOffsets[i].x, r.y + OutlineOffsets[i].y, r.width, r.height), text, style);
             style.normal.textColor = normal;
             GUI.Label(r, text, style);
         }
 
+        static readonly Vector2[] OutlineOffsets =
+        {
+            new Vector2(-1.2f, 0f), new Vector2(1.2f, 0f), new Vector2(0f, -1.2f), new Vector2(0f, 1.2f),
+            new Vector2(-0.9f, 2f), new Vector2(0.9f, 2f), new Vector2(0f, 2.4f) // heavier below: a soft drop
+        };
+
         void DrawBar(Rect r, float frac, Color fill, string text)
         {
-            GUI.color = BarBack;
-            GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = fill;
-            GUI.DrawTexture(new Rect(r.x, r.y, r.width * Mathf.Clamp01(frac), r.height), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            if (!string.IsNullOrEmpty(text)) GUI.Label(r, text, barText);
+            Fill(r, BarBack);
+            frac = Mathf.Clamp01(frac);
+            if (frac > 0f) Fill(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * frac), r.height), fill);
+            if (!string.IsNullOrEmpty(text)) Shadowed(r, text, barText);
+        }
+
+        /// <summary>White rounded square, stretched by its borders and tinted when drawn.</summary>
+        static Texture2D MakeRound(int size, int radius)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.hideFlags = HideFlags.HideAndDontSave;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Max(radius - (x + 0.5f), (x + 0.5f) - (size - radius)));
+                    float dy = Mathf.Max(0f, Mathf.Max(radius - (y + 0.5f), (y + 0.5f) - (size - radius)));
+                    float alpha = Mathf.Clamp01(radius - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        /// <summary>
+        /// A brass hex nut: the game's currency is scrap, so the icon is a part, not a coin.
+        /// Drawn here so the HUD needs no art file; an Icons/Icon_Scrap sprite replaces it.
+        /// </summary>
+        static Texture2D MakeNut(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.hideFlags = HideFlags.HideAndDontSave;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color rim = new Color(0.55f, 0.36f, 0.05f);
+            Color face = new Color(1f, 0.8f, 0.2f);
+            Color shine = new Color(1f, 0.93f, 0.55f);
+            float px = 2f / size; // one pixel, in the -1..1 space used below
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) * px - 1f;
+                    float v = (y + 0.5f) * px - 1f;
+                    float hex = Mathf.Max(Mathf.Abs(u) * 0.866f + Mathf.Abs(v) * 0.5f, Mathf.Abs(v)); // pointy sides left and right
+                    float r = Mathf.Sqrt(u * u + v * v);
+
+                    Color c = Color.Lerp(face, shine, Mathf.Clamp01(v * 0.9f + 0.1f)); // lit from above
+                    if (hex > 0.72f || r < 0.47f) c = rim;                                // outer edge and the hole's wall
+                    float alpha = Mathf.Clamp01((0.9f - hex) / px) * Mathf.Clamp01((r - 0.34f) / px);
+                    c.a = alpha;
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            tex.Apply();
+            return tex;
         }
 
         void EnsureStyles()
         {
-            if (label != null) return;
+            if (label != null && roundTex != null) return;
+
+            const int radius = 10;
+            roundTex = MakeRound(32, radius);
+
+            for (int i = 0; i < icons.Length; i++)
+            {
+                Sprite sprite = Resources.Load<Sprite>("Icons/" + IconNames[i]);
+                icons[i] = sprite != null ? sprite.texture : null;
+            }
+
+            Sprite scrapSprite = Resources.Load<Sprite>("Icons/Icon_Scrap");
+            scrapIcon = scrapSprite != null ? scrapSprite.texture : (Texture)MakeNut(64);
+
+            // A rounded display face. It is heavy already, so no bold on top of it.
+            Font font = Resources.Load<Font>("Fonts/LilitaOne-Regular");
+            FontStyle bold = font != null ? FontStyle.Normal : FontStyle.Bold;
 
             label = new GUIStyle(GUI.skin.label) { fontSize = 20, wordWrap = false };
-            label.normal.textColor = Color.white;
+            if (font != null) label.font = font;
+            label.normal.textColor = TextColor;
 
             small = new GUIStyle(label) { fontSize = 16 };
-
-            big = new GUIStyle(label) { fontSize = 28, fontStyle = FontStyle.Bold };
-
+            title = new GUIStyle(label) { fontSize = 20, fontStyle = bold };
+            big = new GUIStyle(label) { fontSize = 28, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
             centered = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter };
-
-            barText = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            barText = new GUIStyle(small) { fontSize = 17, alignment = TextAnchor.MiddleCenter, fontStyle = bold };
+            chip = new GUIStyle(label) { fontSize = 22, fontStyle = bold, alignment = TextAnchor.MiddleCenter };
+            header = new GUIStyle(label) { fontSize = 24, fontStyle = bold, alignment = TextAnchor.MiddleCenter };
+            bannerText = new GUIStyle(label) { fontSize = 18, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
+            priceText = new GUIStyle(label) { fontSize = 21, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
 
             logText = new GUIStyle(small) { alignment = TextAnchor.UpperCenter, wordWrap = true };
-            logText.normal.textColor = new Color(0.4f, 1f, 0.6f);
+            logText.normal.textColor = new Color(0.45f, 1f, 0.65f);
 
-            button = new GUIStyle(GUI.skin.button) { fontSize = 20 };
+            round = new GUIStyle();
+            round.normal.background = roundTex;
+            round.border = new RectOffset(radius, radius, radius, radius);
 
-            box = new GUIStyle(GUI.skin.box) { fontSize = 18, fontStyle = FontStyle.Bold };
-            box.normal.textColor = Color.white;
+            buy = new GUIStyle(round) { fontSize = 21, fontStyle = bold, alignment = TextAnchor.MiddleCenter };
+            if (font != null) buy.font = font;
+            buy.normal.textColor = TextColor;
+            buy.hover.background = buy.active.background = buy.focused.background = roundTex;
+            buy.hover.textColor = buy.focused.textColor = Color.white;
+            buy.active.textColor = new Color(1f, 1f, 1f, 0.7f);
         }
     }
 }

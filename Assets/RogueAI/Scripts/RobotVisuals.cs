@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RogueAI
@@ -10,7 +11,11 @@ namespace RogueAI
     ///   Speed    -> boosters get longer
     ///   Damage   -> front-mounted tool grows into a cannon
     /// Evolving swaps the whole body.
-    /// Replace the Build* methods with real models later; the rest can stay.
+    ///
+    /// It also moves the robot's parts, all in code so that it works for any form and any
+    /// part: wheels spin, legs swing from the hip, the body bobs and leans, the tool and
+    /// every arm turn to face what they are working on and kick back on each hit. On the
+    /// dock the robot turns slowly on the spot so the player can look at it.
     /// </summary>
     public class RobotVisuals : MonoBehaviour
     {
@@ -22,22 +27,65 @@ namespace RogueAI
         static readonly Color BoostColor = new Color(0.3f, 0.9f, 0.4f);
         static readonly Color WeaponColor = new Color(0.85f, 0.2f, 0.2f);
 
-        static readonly float[] FormScale = { 1f, 1.1f, 1.25f };
+        static readonly float[] FormScale = { 1f, 1.1f, 1.25f, 1f };
         static readonly string[] FormLogs =
         {
             "",
             "Arm acquired. Doors are no longer a problem.",
-            "Objective updated: acquire legs. Done."
+            "Objective updated: acquire legs. Done.",
+            "Upright. Hands free. The staff built me in their own image after all."
         };
 
         const int RingSegments = 48;
         const float VacuumModelTop = 0.27f;
         const float QuadrupedModelTop = 0.93f;
+        const float HumanoidModelTop = 1.9f;
+
+        /// <summary>
+        /// What each extra arm puts in a Humanoid's hands: right hand first, then left.
+        /// Until the player can choose, the parts are fixed. Arms beyond two hands become
+        /// shoulder pods.
+        /// </summary>
+        static readonly string[] HandParts = { "Robots/Parts/Part_Laser", "Robots/Parts/Part_Cutter" };
+        static readonly string[] HandSlots = { "_Slot_R", "_Slot_L" };
+        const float CutterSpin = 900f; // degrees per second
+        const float PunchSize = 0.7f;  // how far over its size an upgraded part jumps
+
+        const int MaxAims = 8;
+        const float PodRestYaw = 12f;     // pods point slightly outwards when idle
+        const float TurntableSpeed = 28f; // degrees per second while parked on the dock
 
         Transform visual;
         LineRenderer ring;
         int lastForm = -1;
         Coroutine pop;
+
+        // Moving parts of the current model. All null or empty for the primitive fallback.
+        Transform modelRoot, wheelsPart, toolPart, toolMuzzle;
+        /// <summary>The part each stat grows, in StatType order, so a purchase can show it off.</summary>
+        readonly Transform[] statParts = new Transform[PlayerStats.StatCount];
+        static readonly Color[] StatPartColors = { TankColor, AntennaColor, BoostColor, WeaponColor };
+        readonly List<Transform> legs = new List<Transform>();
+        readonly List<Vector3> legRest = new List<Vector3>(); // hip positions, so a stepping foot can lift
+        const float LegLift = 0.07f;
+        static readonly Color DustColor = new Color(0.7f, 0.72f, 0.75f);
+        int lastStep;
+        readonly List<Transform> swingArms = new List<Transform>(); // a Humanoid's empty-handed arms
+        readonly List<Transform> spinners = new List<Transform>();  // blades on held parts
+        readonly List<Transform> armParts = new List<Transform>();
+        readonly List<float> armRestYaw = new List<float>();
+        readonly List<Transform> armMuzzles = new List<Transform>();
+        Vector3 toolRestPos, toolTip;
+        Vector3 armTip;
+
+        // Aim state per arm: index 0 is the tool, 1 and up are the extra arms.
+        readonly bool[] aiming = new bool[MaxAims];
+        readonly Vector3[] aimAt = new Vector3[MaxAims];
+        readonly float[] yaw = new float[MaxAims];
+        readonly float[] kick = new float[MaxAims];
+
+        Vector3 lastPos;
+        float walkPhase, moveFrac, spin;
 
         void Start()
         {
@@ -46,7 +94,171 @@ namespace RogueAI
             BuildRing();
 
             if (PlayerStats.Instance != null) PlayerStats.Instance.Changed += Rebuild;
+            lastPos = transform.position;
             Rebuild();
+        }
+
+        // ---------- What the combat code needs ----------
+
+        /// <summary>World position a beam leaves from: the tool's tip for arm 0, a pod's barrel for the others.</summary>
+        public Vector3 Muzzle(int arm)
+        {
+            if (arm == 0 && toolPart != null && toolPart.gameObject.activeInHierarchy)
+                return toolMuzzle != null ? toolMuzzle.position : toolPart.TransformPoint(toolTip);
+            if (arm > 0 && arm - 1 < armParts.Count && armParts[arm - 1] != null)
+            {
+                Transform muzzle = armMuzzles[arm - 1];
+                return muzzle != null ? muzzle.position : armParts[arm - 1].TransformPoint(armTip);
+            }
+            return transform.position + Vector3.up * 0.4f + transform.forward * 0.3f;
+        }
+
+        public void Aim(int arm, Vector3 worldPoint)
+        {
+            if (arm < 0 || arm >= MaxAims) return;
+            aiming[arm] = true;
+            aimAt[arm] = worldPoint;
+        }
+
+        public void StopAim(int arm)
+        {
+            if (arm >= 0 && arm < MaxAims) aiming[arm] = false;
+        }
+
+        /// <summary>Recoil: call on every hit.</summary>
+        public void Kick(int arm)
+        {
+            if (arm >= 0 && arm < MaxAims) kick[arm] = 1f;
+        }
+
+        // ---------- Movement ----------
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            if (visual == null || dt <= 0f) return;
+
+            Vector3 pos = transform.position;
+            Vector3 delta = pos - lastPos;
+            delta.y = 0f;
+            lastPos = pos;
+            float speed = delta.magnitude / dt;
+            if (speed > 40f) speed = 0f; // a respawn, not a sprint
+
+            float top = PlayerStats.Instance != null ? PlayerStats.Instance.Speed : 4f;
+            moveFrac = Mathf.MoveTowards(moveFrac, Mathf.Clamp01(speed / top), 6f * dt);
+            walkPhase += speed * 2.6f * dt;
+
+            if (wheelsPart != null) wheelsPart.Rotate(speed / 0.155f * Mathf.Rad2Deg * dt, 0f, 0f, Space.Self);
+
+            // Diagonal pairs of legs swing together, like a trotting dog.
+            for (int i = 0; i < legs.Count; i++)
+            {
+                Transform leg = legs[i];
+                if (leg == null) continue;
+                bool pairA = leg.name.EndsWith("_FL") || leg.name.EndsWith("_BR") || leg.name.EndsWith("_Leg_L");
+                float phase = walkPhase + (pairA ? 0f : Mathf.PI);
+                leg.localRotation = Quaternion.Euler(Mathf.Sin(phase) * 30f * moveFrac, 0f, 0f);
+                // The foot comes off the floor while it travels forward, and is planted on the way back.
+                if (i < legRest.Count)
+                    leg.localPosition = legRest[i] + Vector3.up * (Mathf.Max(0f, -Mathf.Cos(phase)) * LegLift * moveFrac);
+            }
+
+            // A puff of dust every time a foot lands.
+            int step = Mathf.FloorToInt(walkPhase / Mathf.PI);
+            if (step != lastStep)
+            {
+                lastStep = step;
+                if (legs.Count > 0 && moveFrac > 0.4f) Fx.Burst(transform.position + Vector3.up * 0.05f, DustColor, 3);
+            }
+
+            // A biped's free arms swing against its legs; an arm holding a part stays level to aim.
+            for (int i = 0; i < swingArms.Count; i++)
+            {
+                Transform arm = swingArms[i];
+                if (arm == null) continue;
+                bool withLeftLeg = arm.name.EndsWith("_Arm_R");
+                float angle = Mathf.Sin(walkPhase + (withLeftLeg ? 0f : Mathf.PI)) * 30f * moveFrac;
+                arm.localRotation = Quaternion.Euler(angle, 0f, 0f);
+            }
+            for (int i = 0; i < spinners.Count; i++)
+                if (spinners[i] != null) spinners[i].Rotate(0f, CutterSpin * dt, 0f, Space.Self);
+
+            if (modelRoot != null)
+            {
+                bool walker = legs.Count > 0;
+                bool biped = legs.Count == 2;
+                if (!walker)
+                {
+                    // A vacuum rattles along.
+                    modelRoot.localPosition = new Vector3(0f, Mathf.Sin(Time.time * 34f) * 0.006f * moveFrac, 0f);
+                    modelRoot.localRotation = Quaternion.Euler(2.5f * moveFrac, 0f, 0f);
+                }
+                else
+                {
+                    // A walker's whole body takes part: it drops on every footfall, shifts its
+                    // weight over the planted foot, rolls with it and twists against the stride.
+                    float side = Mathf.Sin(walkPhase);
+                    float bob = Mathf.Abs(Mathf.Cos(walkPhase)) * (biped ? 0.07f : 0.05f);
+                    float sway = side * (biped ? 0.035f : 0.02f);
+                    float pitch = (biped ? 8f : 5f) + Mathf.Cos(walkPhase * 2f) * (biped ? 1.5f : 2f);
+                    float twist = side * (biped ? 7f : 3f);
+                    float roll = -side * (biped ? 3f : 2.5f);
+                    modelRoot.localPosition = new Vector3(sway, bob, 0f) * moveFrac;
+                    modelRoot.localRotation = Quaternion.Euler(pitch * moveFrac, twist * moveFrac, roll * moveFrac);
+                }
+            }
+
+            // On the dock, standing still: turn on the spot to show the build off.
+            bool onShow = HomeDock.PlayerInRange && moveFrac < 0.05f;
+            spin = onShow ? Mathf.Repeat(spin + TurntableSpeed * dt, 360f) : Mathf.MoveTowardsAngle(spin, 0f, 540f * dt);
+            visual.localRotation = Quaternion.Euler(0f, spin, 0f);
+
+            AimParts(dt);
+        }
+
+        /// <summary>Turns the tool and each arm towards its target, or back to rest.</summary>
+        void AimParts(float dt)
+        {
+            for (int i = 0; i < MaxAims; i++) kick[i] = Mathf.MoveTowards(kick[i], 0f, 6f * dt);
+
+            if (toolPart != null && toolPart.parent != null)
+            {
+                float want = 0f;
+                if (aiming[0])
+                {
+                    Vector3 local = toolPart.parent.InverseTransformPoint(aimAt[0]) - toolRestPos;
+                    want = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -80f, 80f);
+                }
+                yaw[0] = Mathf.MoveTowardsAngle(yaw[0], want, 420f * dt);
+                Quaternion rot = Quaternion.Euler(0f, yaw[0], 0f);
+                toolPart.localRotation = rot;
+                toolPart.localPosition = toolRestPos - rot * Vector3.forward * (kick[0] * 0.07f);
+            }
+
+            for (int i = 0; i < armParts.Count && i + 1 < MaxAims; i++)
+            {
+                Transform arm = armParts[i];
+                if (arm == null || arm.parent == null) continue;
+
+                float want = armRestYaw[i];
+                if (aiming[i + 1])
+                {
+                    Vector3 local = arm.parent.InverseTransformPoint(aimAt[i + 1]) - arm.localPosition;
+                    want = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
+                }
+                yaw[i + 1] = Mathf.MoveTowardsAngle(yaw[i + 1], want, 420f * dt);
+                arm.localRotation = Quaternion.Euler(-10f * kick[i + 1], yaw[i + 1], 0f);
+            }
+        }
+
+        /// <summary>Front-most point of a part's mesh, in the part's own space.</summary>
+        static Vector3 FrontTip(Transform part, float heightFrac)
+        {
+            MeshFilter mf = part.GetComponentInChildren<MeshFilter>(true);
+            if (mf == null || mf.sharedMesh == null) return new Vector3(0f, 0.1f, 0.4f);
+            Bounds b = mf.sharedMesh.bounds;
+            return new Vector3(b.center.x, b.center.y + b.extents.y * heightFrac, b.center.z + b.extents.z);
         }
 
         void OnDestroy()
@@ -66,6 +278,16 @@ namespace RogueAI
                 Destroy(old);
             }
 
+            modelRoot = wheelsPart = toolPart = toolMuzzle = null;
+            for (int i = 0; i < statParts.Length; i++) statParts[i] = null;
+            legs.Clear();
+            legRest.Clear();
+            swingArms.Clear();
+            spinners.Clear();
+            armParts.Clear();
+            armRestYaw.Clear();
+            armMuzzles.Clear();
+
             int form = stats.Form;
             if (!BuildModel(stats, form))
             {
@@ -78,7 +300,17 @@ namespace RogueAI
                 BuildStatParts(stats, top, form);
                 BuildArms(stats.Arms, top);
             }
+            for (int i = 0; i < legs.Count; i++) legRest.Add(legs[i] != null ? legs[i].localPosition : Vector3.zero);
             UpdateRing(stats.Range);
+
+            // Show which part the purchase changed: it swells, flashes sparks and settles.
+            int bought = stats.LastUpgrade;
+            stats.LastUpgrade = -1;
+            Transform grown = null;
+            Color sparks = MetalColor;
+            if (bought >= 0 && bought < statParts.Length) { grown = statParts[bought]; sparks = StatPartColors[bought]; }
+            else if (bought == PlayerStats.ArmUpgrade && armParts.Count > 0) { grown = armParts[armParts.Count - 1]; sparks = WeaponColor; }
+            if (grown != null && grown.gameObject.activeInHierarchy) StartCoroutine(Punch(grown, sparks));
 
             float scale = FormScale[Mathf.Min(form, FormScale.Length - 1)];
             bool firstBuild = lastForm == -1;
@@ -107,7 +339,7 @@ namespace RogueAI
         bool BuildModel(PlayerStats stats, int form)
         {
             Transform tank, antenna, tool, wheels = null;
-            float top, armX;
+            float top;
 
             if (form <= 1)
             {
@@ -115,53 +347,87 @@ namespace RogueAI
                 if (go == null) return false;
 
                 Transform model = go.transform;
+                modelRoot = model;
                 tank = ModelLibrary.FindPart(model, "_Tank");
                 antenna = ModelLibrary.FindPart(model, "_Antenna");
                 wheels = ModelLibrary.FindPart(model, "_Wheels");
                 tool = ModelLibrary.FindPart(model, "_Tool");
                 top = VacuumModelTop;
-                armX = 0.36f;
+            }
+            else if (form >= 3)
+            {
+                GameObject man = ModelLibrary.Spawn("Robots/Humanoid", visual);
+                if (man == null) return false;
+
+                // Like the quadruped, it carries its own stat parts, switched off in the prefab.
+                modelRoot = man.transform;
+                tank = ModelLibrary.FindPart(man.transform, "_Tank");
+                antenna = ModelLibrary.FindPart(man.transform, "_Antenna");
+                tool = ModelLibrary.FindPart(man.transform, "_Tool");
+
+                float speedRaw = Growth(stats, StatType.Speed, form);
+                float speedGrowth = Mathf.Max(0f, speedRaw);
+                foreach (Transform child in man.transform)
+                {
+                    if (child.name.Contains("_Leg_")) legs.Add(child);
+                    else if (child.name.Contains("_Arm_")) swingArms.Add(child);
+                }
+                Transform thrusters = ModelLibrary.FindPart(man.transform, "_Wheels");
+                if (thrusters != null)
+                {
+                    thrusters.gameObject.SetActive(speedRaw >= 0f);
+                    thrusters.localScale = Vector3.one * (1f + 0.15f * speedGrowth) * FirstFormStart(form, speedGrowth);
+                    statParts[(int)StatType.Speed] = thrusters;
+                }
+                top = HumanoidModelTop;
             }
             else
             {
                 GameObject dog = ModelLibrary.Spawn("Robots/Quadruped", visual);
                 if (dog == null) return false;
 
-                // The quadruped carries the hacked vacuum's tank, antenna and tool on its back.
-                Transform donor = null;
-                GameObject donorGo = ModelLibrary.Spawn("Robots/Vacuum_T2", visual);
-                if (donorGo != null) donor = donorGo.transform;
-                tank = Remount(donor, "_Tank", dog.transform, new Vector3(0f, QuadrupedModelTop, -0.26f));
-                antenna = Remount(donor, "_Antenna", dog.transform, new Vector3(-0.14f, QuadrupedModelTop, 0.02f));
-                tool = Remount(donor, "_Tool", dog.transform, new Vector3(0.13f, QuadrupedModelTop, 0.14f));
-                if (donorGo != null)
+                // The quadruped has its own tank, antenna and chest drill, switched off in the prefab.
+                modelRoot = dog.transform;
+                tank = ModelLibrary.FindPart(dog.transform, "_Tank");
+                antenna = ModelLibrary.FindPart(dog.transform, "_Antenna");
+                tool = ModelLibrary.FindPart(dog.transform, "_Tool");
+
+                // Speed: thicker legs and bigger rear thrusters (its "_Wheels" part).
+                float speedRaw = Growth(stats, StatType.Speed, form);
+                float speedGrowth = Mathf.Max(0f, speedRaw);
+                float thick = 1f + 0.04f * speedGrowth;
+                foreach (Transform child in dog.transform)
                 {
-                    donorGo.SetActive(false);
-                    Destroy(donorGo);
+                    if (!child.name.Contains("_Leg_")) continue;
+                    child.localScale = new Vector3(thick, 1f, thick);
+                    legs.Add(child);
+                }
+                Transform thrusters = ModelLibrary.FindPart(dog.transform, "_Wheels");
+                if (thrusters != null)
+                {
+                    thrusters.gameObject.SetActive(speedRaw >= 0f);
+                    thrusters.localScale = Vector3.one * (1f + 0.15f * speedGrowth) * FirstFormStart(form, speedGrowth);
+                    statParts[(int)StatType.Speed] = thrusters;
                 }
 
-                // Speed thickens the legs.
-                float thick = 1f + 0.04f * Growth(stats, StatType.Speed, form);
-                foreach (Transform child in dog.transform)
-                    if (child.name.Contains("_Leg_")) child.localScale = new Vector3(thick, 1f, thick);
-
                 top = QuadrupedModelTop;
-                armX = 0.26f;
             }
 
             float cap = Growth(stats, StatType.Capacity, form);
             if (tank != null)
             {
                 tank.gameObject.SetActive(cap >= 0f);
-                float wide = 1f + 0.06f * cap;
-                tank.localScale = new Vector3(wide, 1f + 0.2f * cap, wide);
+                float wide = 1f + 0.08f * cap;
+                tank.localScale = new Vector3(wide, 1f + 0.25f * cap, wide) * FirstFormStart(form, cap);
+                statParts[(int)StatType.Capacity] = tank;
             }
 
             float range = Growth(stats, StatType.Range, form);
             if (antenna != null)
             {
                 antenna.gameObject.SetActive(range >= 0f);
-                antenna.localScale = Vector3.one * (1f + 0.12f * range);
+                antenna.localScale = Vector3.one * (1f + 0.15f * range) * FirstFormStart(form, range);
+                statParts[(int)StatType.Range] = antenna;
             }
 
             // A vacuum always has wheels; speed makes them bigger.
@@ -171,6 +437,8 @@ namespace RogueAI
                 Vector3 axle = wheels.localPosition;
                 wheels.localPosition = new Vector3(axle.x, axle.y * s, axle.z); // keep them on the floor
                 wheels.localScale = Vector3.one * s;
+                wheelsPart = wheels;
+                statParts[(int)StatType.Speed] = wheels;
             }
 
             float damage = Growth(stats, StatType.Damage, form);
@@ -178,51 +446,144 @@ namespace RogueAI
             {
                 tool.gameObject.SetActive(damage >= 0f);
                 float thick = 1f + 0.08f * damage;
-                tool.localScale = new Vector3(thick, thick, 1f + 0.12f * damage);
+                tool.localScale = new Vector3(thick, thick, 1f + 0.12f * damage) * FirstFormStart(form, damage);
+                toolPart = tool;
+                toolRestPos = tool.localPosition;
+                statParts[(int)StatType.Damage] = tool;
+                toolTip = FrontTip(tool, 0f);
+                foreach (Transform t in tool.GetComponentsInChildren<Transform>(true))
+                    if (t.name.EndsWith("_Muzzle")) toolMuzzle = t;
             }
 
-            BuildArmModels(stats.Arms, top, armX);
+            if (form >= 3) BuildHandParts(stats.Arms);
+            else BuildPods(stats.Arms, form);
             return true;
         }
 
         /// <summary>
-        /// How far a part has grown within the current form: 0 at the level the form starts
-        /// with, 4 at its cap. -1 means the first form has not bought it yet.
+        /// How big a part starts in a form, as a share of its normal size. It reaches the
+        /// normal size at the form's cap, on top of the growth each part has anyway, so
+        /// every level is a step you can see. Every form starts bare: a part is bought
+        /// from nothing and starts as a stub, smallest on the first vacuum.
+        /// </summary>
+        static float FirstFormStart(int form, float growth)
+        {
+            if (growth < 0f) return 1f;
+            return Mathf.Lerp(form == 0 ? 0.35f : 0.55f, 1f, growth / 4f);
+        }
+
+        /// <summary>
+        /// How far a part has grown within the current form: 0 at the first level bought in
+        /// this form, 4 at its cap. -1 means this form has not bought it yet, so the part is
+        /// not fitted: a new body starts bare and earns its parts again.
         /// </summary>
         static float Growth(PlayerStats stats, StatType stat, int form)
         {
             int level = stats.Level(stat);
-            int floor = form == 0 ? 1 : stats.LevelFloor;
-            if (level < floor) return -1f;
-            return 4f * (level - floor) / Mathf.Max(1, stats.LevelCap - floor);
+            int first = stats.LevelFloor + 1;
+            if (level < first) return -1f;
+            return 4f * (level - first) / Mathf.Max(1, stats.LevelCap - first);
         }
 
-        static Transform Remount(Transform donor, string suffix, Transform onto, Vector3 localPos)
-        {
-            if (donor == null) return null;
-            Transform part = ModelLibrary.FindPart(donor, suffix);
-            if (part == null) return null;
-            part.SetParent(onto, false);
-            part.localPosition = localPos;
-            return part;
-        }
-
-        /// <summary>One lab arm per extra arm bought, alternating sides. The first arm is built in.</summary>
-        void BuildArmModels(int arms, float top, float armX)
+        /// <summary>
+        /// A Humanoid holds its extra weapons: one part in each hand, taken from HandParts.
+        /// The arm that holds one stops swinging. Any arm beyond two hands is a shoulder pod.
+        /// </summary>
+        void BuildHandParts(int arms)
         {
             for (int i = 1; i < arms; i++)
             {
-                float side = i % 2 == 1 ? 1f : -1f;
-                float z = 0.05f - 0.3f * ((i - 1) / 2);
-                GameObject arm = ModelLibrary.Spawn("Robots/RobotArm", visual);
-                if (arm == null)
+                Transform part = null, muzzle = null;
+                if (i - 1 < HandParts.Length)
                 {
-                    BuildArms(arms, top);
-                    return;
+                    Transform slot = null;
+                    foreach (Transform t in modelRoot.GetComponentsInChildren<Transform>(true))
+                        if (t.name.EndsWith(HandSlots[i - 1])) slot = t;
+
+                    GameObject held = slot != null ? ModelLibrary.Spawn(HandParts[i - 1], slot) : null;
+                    if (held != null)
+                    {
+                        part = held.transform;
+                        // The slot is a child of the arm that holds it: that arm now aims, not swings.
+                        for (int a = swingArms.Count - 1; a >= 0; a--)
+                        {
+                            if (!slot.IsChildOf(swingArms[a])) continue;
+                            swingArms[a].localRotation = Quaternion.identity;
+                            swingArms.RemoveAt(a);
+                        }
+                    }
                 }
-                arm.transform.localPosition = new Vector3(armX * side, top, z);
-                arm.transform.localRotation = Quaternion.Euler(0f, 30f * side, 0f);
-                arm.transform.localScale = Vector3.one * 0.85f;
+                if (part == null)
+                {
+                    GameObject pod = ModelLibrary.Spawn("Robots/GunPod", modelRoot);
+                    if (pod == null) continue;
+                    part = pod.transform;
+                    float side = i % 2 == 1 ? 1f : -1f;
+                    part.localPosition = new Vector3(0.36f * side, 1.74f, 0.02f); // on a shoulder
+                    part.localScale = Vector3.one * 1.3f;
+                }
+
+                foreach (Transform t in part.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name.EndsWith("_Muzzle")) muzzle = t;
+                    else if (t.name.EndsWith("_Spin")) spinners.Add(t);
+                }
+                armParts.Add(part);
+                armRestYaw.Add(0f);
+                armMuzzles.Add(muzzle);
+                if (i < MaxAims) yaw[i] = 0f;
+                armTip = new Vector3(0f, 0f, 0.5f);
+            }
+        }
+
+        /// <summary>
+        /// One gun pod per extra arm bought, set into the side of the body: right, left,
+        /// then a second row further back. Each swivels to its own target. The first arm
+        /// is the tool the robot is built with.
+        /// </summary>
+        void BuildPods(int arms, int form)
+        {
+            bool dog = form >= 2;
+            float x = dog ? 0.45f : 0.43f;      // on the flank, half sunk into the hull
+            float y = dog ? 1f : 0.3f;          // above the legs / just under the vacuum's deck
+            float size = dog ? 1.3f : (form == 0 ? 0.9f : 1f);
+
+            for (int i = 1; i < arms; i++)
+            {
+                float side = i % 2 == 1 ? 1f : -1f;
+                int row = (i - 1) / 2;
+                float z = dog ? 0f - 0.45f * row : 0.2f - 0.5f * row;
+
+                Transform parent = modelRoot != null ? modelRoot : visual;
+                Transform muzzle = null;
+                Transform pod;
+                GameObject model = ModelLibrary.Spawn("Robots/GunPod", parent);
+                if (model != null)
+                {
+                    pod = model.transform;
+                    foreach (Transform t in pod.GetComponentsInChildren<Transform>(true))
+                        if (t.name.EndsWith("_Muzzle")) muzzle = t;
+                }
+                else
+                {
+                    // Fallback without the model: a pod from primitives.
+                    pod = new GameObject("Pod").transform;
+                    pod.SetParent(parent, false);
+                    MaterialFactory.Prim(PrimitiveType.Sphere, pod, Vector3.zero, new Vector3(0.2f, 0.17f, 0.2f), MetalColor);
+                    MaterialFactory.Prim(PrimitiveType.Cube, pod, new Vector3(0f, 0f, 0.1f), new Vector3(0.11f, 0.09f, 0.2f), WeaponColor);
+                    MaterialFactory.Prim(PrimitiveType.Cylinder, pod, new Vector3(0f, 0f, 0.26f), new Vector3(0.055f, 0.09f, 0.055f), MetalColor)
+                        .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    MaterialFactory.Prim(PrimitiveType.Sphere, pod, new Vector3(0f, 0f, 0.35f), Vector3.one * 0.075f, EyeColor);
+                }
+                pod.localPosition = new Vector3(x * side, y, z);
+                pod.localScale = Vector3.one * size;
+                armMuzzles.Add(muzzle);
+
+                armParts.Add(pod);
+                armRestYaw.Add(PodRestYaw * side);
+                if (i < MaxAims) yaw[i] = PodRestYaw * side;
+                pod.localRotation = Quaternion.Euler(0f, PodRestYaw * side, 0f);
+                armTip = new Vector3(0f, 0f, 0.37f);
             }
         }
 
@@ -364,7 +725,7 @@ namespace RogueAI
         IEnumerator Pop(float targetScale, bool big)
         {
             float duration = big ? 0.5f : 0.2f;
-            float from = big ? 0.3f : 1.25f;
+            float from = big ? 0.3f : 1.06f; // an ordinary purchase only nudges the body: the part does the showing
 
             for (float t = 0f; t < duration; t += Time.deltaTime)
             {
@@ -375,6 +736,26 @@ namespace RogueAI
             }
             visual.localScale = Vector3.one * targetScale;
             pop = null;
+        }
+
+        /// <summary>The part that was just upgraded jumps to well over its size and bounces back down.</summary>
+        IEnumerator Punch(Transform part, Color sparks)
+        {
+            const float duration = 0.55f;
+            Vector3 rest = part.localScale;
+
+            Renderer r = part.GetComponentInChildren<Renderer>();
+            Fx.Burst(r != null ? r.bounds.center : part.position, sparks, 14);
+
+            for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+            {
+                if (part == null) yield break; // rebuilt by the next purchase
+                float k = t / duration;
+                float swell = 1f + PunchSize * (1f - k) * (1f - k) * Mathf.Cos(k * Mathf.PI * 3f);
+                part.localScale = rest * swell;
+                yield return null;
+            }
+            if (part != null) part.localScale = rest;
         }
 
         static float EaseOutBack(float k)
