@@ -52,18 +52,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Part_Laser
       objectReference: {fileID: 0}
-    - target: {fileID: 2982207556360900432, guid: d45222df6ddc042bf84b9e677d67c833, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2982207556360900432, guid: d45222df6ddc042bf84b9e677d67c833, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2982207556360900432, guid: d45222df6ddc042bf84b9e677d67c833, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

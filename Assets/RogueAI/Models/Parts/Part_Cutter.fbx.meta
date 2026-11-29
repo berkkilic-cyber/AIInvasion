@@ -17,6 +17,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: RAI_Rubber
+    second: {fileID: 2100000, guid: 6bc806b6599204227924e394e878f889, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: RAI_Shell
     second: {fileID: 2100000, guid: 881d08468ebc54845af1d43781765386, type: 2}
   - first:

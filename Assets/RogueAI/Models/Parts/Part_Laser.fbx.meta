@@ -12,8 +12,23 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: RAI_Eye
+    second: {fileID: 2100000, guid: 8615a225821314901b14f1dfc6794a71, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: RAI_Metal
     second: {fileID: 2100000, guid: f64cf5ebc22e04c0abff6f9847a8a294, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RAI_Red
+    second: {fileID: 2100000, guid: e7a93fa59cafb4c88a662daef749e85d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RAI_Shell
+    second: {fileID: 2100000, guid: 881d08468ebc54845af1d43781765386, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

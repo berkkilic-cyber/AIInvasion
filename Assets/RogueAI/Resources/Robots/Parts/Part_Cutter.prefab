@@ -52,18 +52,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Part_Cutter
       objectReference: {fileID: 0}
-    - target: {fileID: 7829219690287555782, guid: 81507e1f9b16a4e0eaafe9d176241dbd, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7829219690287555782, guid: 81507e1f9b16a4e0eaafe9d176241dbd, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7829219690287555782, guid: 81507e1f9b16a4e0eaafe9d176241dbd, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

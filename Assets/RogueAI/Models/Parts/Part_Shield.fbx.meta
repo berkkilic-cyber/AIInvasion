@@ -12,6 +12,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: RAI_Green
+    second: {fileID: 2100000, guid: ab0d7460bf2a64e4c8350db1cca0366d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: RAI_Metal
     second: {fileID: 2100000, guid: f64cf5ebc22e04c0abff6f9847a8a294, type: 2}
   - first:
