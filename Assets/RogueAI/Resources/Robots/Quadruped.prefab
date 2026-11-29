@@ -48,9 +48,25 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7695034846310300845, guid: c04d94fa6bd9346d3b7af9bfbfc92e44, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6054631584641440596, guid: c04d94fa6bd9346d3b7af9bfbfc92e44, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 698372465069730992, guid: c04d94fa6bd9346d3b7af9bfbfc92e44, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: c04d94fa6bd9346d3b7af9bfbfc92e44, type: 3}
       propertyPath: m_Name
       value: Quadruped
+      objectReference: {fileID: 0}
+    - target: {fileID: 6451865153974536358, guid: c04d94fa6bd9346d3b7af9bfbfc92e44, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
