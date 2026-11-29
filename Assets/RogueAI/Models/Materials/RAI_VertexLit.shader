@@ -9,6 +9,8 @@ Shader "RogueAI/VertexLit"
         _Metallic("Metallic", Range(0, 1)) = 0
         [HDR] _EmissionColor("Emission", Color) = (0, 0, 0, 1)
         _AOStrength("Vertex AO strength", Range(0, 1)) = 1
+        // Glow in the material's own colour, so a tinted copy glows in its tint.
+        _GlowFromColor("Glow from colour", Range(0, 3)) = 0
     }
 
     SubShader
@@ -40,6 +42,7 @@ Shader "RogueAI/VertexLit"
                 half _Smoothness;
                 half _Metallic;
                 half _AOStrength;
+                half _GlowFromColor;
             CBUFFER_END
 
             struct Attributes
@@ -95,7 +98,7 @@ Shader "RogueAI/VertexLit"
                 surface.metallic = _Metallic;
                 surface.smoothness = _Smoothness;
                 surface.occlusion = input.ao;
-                surface.emission = _EmissionColor.rgb;
+                surface.emission = _EmissionColor.rgb + _BaseColor.rgb * _GlowFromColor;
                 surface.alpha = 1;
 
                 half4 color = UniversalFragmentPBR(inputData, surface);
