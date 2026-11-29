@@ -48,6 +48,30 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -2749324397042066450, guid: 248b32f4f45ca4715b0f2227de692399, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2749324397042066450, guid: 248b32f4f45ca4715b0f2227de692399, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.085
+      objectReference: {fileID: 0}
+    - target: {fileID: -2749324397042066450, guid: 248b32f4f45ca4715b0f2227de692399, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.38
+      objectReference: {fileID: 0}
+    - target: {fileID: -2749324397042066450, guid: 248b32f4f45ca4715b0f2227de692399, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -2749324397042066450, guid: 248b32f4f45ca4715b0f2227de692399, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2749324397042066450, guid: 248b32f4f45ca4715b0f2227de692399, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 248b32f4f45ca4715b0f2227de692399, type: 3}
       propertyPath: m_Name
       value: Vacuum_T1
