@@ -79,6 +79,10 @@ namespace RogueAI
             DressServerHall(root);
             DressCoolingPlant(root);
             DressHangar(root);
+
+            // Nothing above moves, so draw it as a few meshes per room instead of hundreds of pieces.
+            StaticMerge.Combine(root, out int pieces, out int meshes);
+            Debug.Log("Building merged: " + pieces + " pieces into " + meshes + " meshes.");
         }
 
         /// <summary>A tiled floor in the room's own colour. Unity's plane is 10 x 10 at scale 1.</summary>
