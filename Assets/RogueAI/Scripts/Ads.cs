@@ -42,6 +42,12 @@ namespace RogueAI
         // ---- Boost ----
         public bool BoostActive => Time.time < boostUntil;
         public float Multiplier => BoostActive ? BoostSteps[boostStep] : 1f;
+        /// <summary>What a banked load is multiplied by in all: the ad boost times anything bought in the shop.</summary>
+        public float BankMultiplier => Multiplier * (Shop.Instance != null ? Shop.Instance.Multiplier : 1f);
+        /// <summary>True once the no-ads pass is owned: offers pay out at once.</summary>
+        public static bool Skipped => Shop.Instance != null && Shop.Instance.NoAds;
+        /// <summary>Which rung of the ladder the running boost is on, from 0.</summary>
+        public int BoostLevel => boostStep;
         public float BoostSecondsLeft => Mathf.Max(0f, boostUntil - Time.time);
         /// <summary>The multiplier the next ad gives.</summary>
         public float NextMultiplier => BoostSteps[Mathf.Min(boostsWatched, BoostSteps.Length - 1)];
@@ -132,7 +138,7 @@ namespace RogueAI
             reviveUsed = true;
             System.Action revive = onRevive;
             Playing = true;                      // the pause carries straight on into the ad
-            adEnds = Time.unscaledTime + PlaceholderAdSeconds;
+            adEnds = Time.unscaledTime + (Skipped ? 0f : PlaceholderAdSeconds);
             reward = revive;
         }
 
@@ -146,10 +152,21 @@ namespace RogueAI
 
         public float ReviveShield => ReviveInvulnerability;
 
-        /// <summary>Placeholder for a rewarded ad: pauses, waits, then pays out.</summary>
+        /// <summary>Any other offer: shows an ad, then runs the reward.</summary>
+        public void Watch(System.Action then)
+        {
+            Show(then);
+        }
+
+        /// <summary>Placeholder for a rewarded ad: pauses, waits, then pays out. With the no-ads pass it pays at once.</summary>
         void Show(System.Action then)
         {
             if (Modal) return;
+            if (Skipped)
+            {
+                if (then != null) then();
+                return;
+            }
             Playing = true;
             adEnds = Time.unscaledTime + PlaceholderAdSeconds;
             reward = then;

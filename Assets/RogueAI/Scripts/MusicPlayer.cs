@@ -21,6 +21,25 @@ namespace RogueAI
         /// <summary>Time on the dock before the workshop track takes over, so driving across it does not switch.</summary>
         public float dockDelay = 0.6f;
 
+        const string MutedKey = "rogueai.music.off";
+        static bool loaded, muted;
+        /// <summary>The player's music switch, from the settings screen. Remembered between sessions.</summary>
+        public static bool Muted
+        {
+            get
+            {
+                if (!loaded) { muted = PlayerPrefs.GetInt(MutedKey, 0) == 1; loaded = true; }
+                return muted;
+            }
+            set
+            {
+                muted = value;
+                loaded = true;
+                PlayerPrefs.SetInt(MutedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
         readonly AudioSource[] sources = new AudioSource[ClipNames.Length];
         readonly float[] level = new float[ClipNames.Length]; // 0..1 fade position per track
         float onDockSince = -1f;
@@ -53,7 +72,7 @@ namespace RogueAI
                 if (source == null) continue;
 
                 level[i] = Mathf.MoveTowards(level[i], i == want ? 1f : 0f, step);
-                source.volume = level[i] * volume * TrackGain[i];
+                source.volume = Muted ? 0f : level[i] * volume * TrackGain[i];
 
                 if (level[i] > 0f && !source.isPlaying) source.Play();
                 else if (level[i] <= 0f && source.isPlaying) source.Pause();

@@ -53,7 +53,10 @@ namespace RogueAI
         static readonly string[] IconNames = { "Icon_Capacity", "Icon_Range", "Icon_Speed", "Icon_Damage", "Icon_Arms" };
         readonly Texture[] icons = new Texture[5];
         Rect panelRect;
-        Rect resetRect;
+        Rect resetRect, shopRect, claimRect, flashRect;
+        static readonly Color SurgeColor = new Color(0.9f, 0.25f, 0.2f);
+        bool settingsOpen;
+        float eraseArmedUntil = -1f; // the erase button has to be tapped twice
         string logLine;
         float logUntil;
         float shownScrap = -1f;
@@ -64,6 +67,17 @@ namespace RogueAI
         void Awake()
         {
             Instance = this;
+        }
+
+        /// <summary>
+        /// A scrap amount that fits a button: exact up to 99,999, then 487K, 1.9M, 5M, 1.2B.
+        /// </summary>
+        public static string Short(int amount)
+        {
+            if (amount < 100000) return amount.ToString("N0");
+            if (amount < 1000000) return (amount / 1000) + "K";
+            if (amount < 1000000000) return (Mathf.Floor(amount / 100000f) / 10f).ToString("0.#") + "M";
+            return (Mathf.Floor(amount / 100000000f) / 10f).ToString("0.#") + "B";
         }
 
         /// <summary>Shows a short system-log line, the game's storytelling voice.</summary>
@@ -80,7 +94,10 @@ namespace RogueAI
             if (Instance == null) return false;
             Vector2 p = new Vector2(screenPos.x / Scale, (Screen.height - screenPos.y) / Scale);
             if (Ads.Instance != null && Ads.Instance.Modal) return true;
-            if (Instance.resetRect.Contains(p)) return true;
+            if (Shop.Instance != null && Shop.Instance.Open) return true;
+            if (Instance.settingsOpen) return true;
+            if (Instance.resetRect.Contains(p) || Instance.shopRect.Contains(p)) return true;
+            if (Instance.claimRect.Contains(p) || Instance.flashRect.Contains(p)) return true;
             return HomeDock.PlayerInRange && Instance.panelRect.Contains(p);
         }
 
@@ -107,11 +124,21 @@ namespace RogueAI
             Ads ads = Ads.Instance;
             bool modal = ads != null && ads.Modal;
 
+            Shop shop = Shop.Instance;
+            if (modal) settingsOpen = false;
+            if (settingsOpen && shop != null) shop.Open = false;
+            bool shopOpen = shop != null && shop.Open && !modal;
+            claimRect = flashRect = new Rect();
+
             DrawTargetProgress(scale);
             DrawStatus(stats, wallet, collector, left, right, top, width);
-            if (ads != null && ads.BoostActive) DrawBoostPill(ads, left, top);
+            if (ads != null && ads.BoostActive) DrawBoostPill(ads, right, top);
+            if (SupplyDrop.SurgeActive) DrawSurgePill(right, top);
+            if (SupplyDrop.Instance != null && !modal && !shopOpen && !settingsOpen) DrawSupply(SupplyDrop.Instance, scale, left, width, top, bottom);
 
             if (modal) DrawModal(ads, collector, Screen.width / scale, Screen.height / scale);
+            else if (settingsOpen) DrawSettings(stats, wallet, Screen.width / scale, Screen.height / scale);
+            else if (shopOpen) DrawShop(shop, Screen.width / scale, Screen.height / scale);
             else if (HomeDock.PlayerInRange) DrawUpgradePanel(stats, wallet, left, width, bottom);
             else DrawLoad(stats, collector, left, width, top, bottom);
         }
@@ -129,15 +156,19 @@ namespace RogueAI
             Rect pill = new Rect(left, top, 176f, 42f);
             Fill(pill, PillColor);
             GUI.DrawTexture(new Rect(pill.x + 8f, pill.y + 7f, 28f, 28f), scrapIcon, ScaleMode.ScaleToFit, true);
-            GUI.Label(new Rect(pill.x + 44f, pill.y, pill.width - 50f, pill.height), Mathf.FloorToInt(shownScrap).ToString("N0"), big);
+            GUI.Label(new Rect(pill.x + 44f, pill.y, pill.width - 50f, pill.height), shownScrap >= 10000000f ? Short(Mathf.FloorToInt(shownScrap)) : Mathf.FloorToInt(shownScrap).ToString("N0"), big);
 
-            resetRect = new Rect(right - 72f, top + 5f, 72f, 32f);
+            resetRect = new Rect(right - 104f, top + 5f, 104f, 32f);
             GUI.backgroundColor = Tint(PillColor);
-            if (GUI.Button(resetRect, "RESET", buy) && (Ads.Instance == null || !Ads.Instance.Modal))
+            bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen;
+            if (GUI.Button(resetRect, "SETTINGS", buy) && free)
             {
-                stats.ResetAll();
-                wallet.ResetAll();
+                settingsOpen = true;
+                eraseArmedUntil = -1f;
             }
+            shopRect = new Rect(resetRect.x - 80f, resetRect.y, 72f, 32f);
+            GUI.backgroundColor = Tint(GoalColor * 0.85f);
+            if (Shop.Instance != null && GUI.Button(shopRect, "SHOP", buy) && free) Shop.Instance.Open = true;
             GUI.backgroundColor = Color.white;
 
             // Who and where: form, rank, zone.
@@ -193,7 +224,7 @@ namespace RogueAI
 
             if (collector.Carried > 0)
             {
-                float boost = Ads.Instance != null ? Ads.Instance.Multiplier : 1f;
+                float boost = Ads.Instance != null ? Ads.Instance.BankMultiplier : 1f;
                 Shadowed(new Rect(bar.x, bar.yMax + 2f, bar.width, 24f),
                     "WORTH " + Mathf.RoundToInt(collector.CarriedValue * boost).ToString("N0") + " SCRAP", centered);
             }
@@ -250,7 +281,7 @@ namespace RogueAI
 
                 if (DrawRow(y, StatColors[i], icons[i], stats.Level(type).ToString(),
                         StatLabels[i], stats.Level(type) + " / " + stats.LevelCap, ValueText(stats, type, maxed), GainColor,
-                        maxed ? "MAX" : cost.ToString("N0"), !maxed && wallet.Scrap >= cost))
+                        maxed ? "MAX" : Short(cost), !maxed && wallet.Scrap >= cost))
                     stats.TryUpgrade(type);
                 y += RowHeight;
             }
@@ -259,7 +290,7 @@ namespace RogueAI
             bool armsMaxed = stats.ArmsMaxed;
             if (DrawRow(y, ArmsColor, icons[4], stats.Arms.ToString(), "ARMS", stats.Arms + " / " + stats.MaxArms,
                     stats.Arms + (armsMaxed ? "" : "  >  " + (stats.Arms + 1)) + " targets at once", GainColor,
-                    armsMaxed ? "MAX" : stats.ArmCost.ToString("N0"), !armsMaxed && wallet.Scrap >= stats.ArmCost))
+                    armsMaxed ? "MAX" : Short(stats.ArmCost), !armsMaxed && wallet.Scrap >= stats.ArmCost))
                 stats.TryBuyArm();
             y += RowHeight;
 
@@ -276,12 +307,12 @@ namespace RogueAI
 
             int haul = ads.HaulOffer;
             string text;
-            string button = "WATCH AD";
+            string button = Ads.Skipped ? "CLAIM" : "WATCH AD";
             if (haul > 0)
             {
                 // The offer runs out: its backing shrinks away.
                 Fill(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * ads.HaulOfferFraction), r.height), GoalColor * 0.45f);
-                text = "DOUBLE THIS HAUL   +" + haul.ToString("N0");
+                text = "DOUBLE THIS HAUL   +" + Short(haul);
             }
             else if (ads.BoostActive)
             {
@@ -308,11 +339,211 @@ namespace RogueAI
         }
 
         /// <summary>Beside the scrap counter while a boost runs.</summary>
-        void DrawBoostPill(Ads ads, float left, float top)
+        /// <summary>One colour per rung of the boost ladder, cool to hot, so a climb is seen at a glance.</summary>
+        static readonly Color[] BoostColors =
         {
-            Rect r = new Rect(left + 184f, top + 6f, 108f, 30f);
-            Fill(r, GoalColor * 0.8f);
+            new Color(0.25f, 0.7f, 0.4f),   // x2: green
+            new Color(0.2f, 0.55f, 0.95f),  // x2.5: blue
+            new Color(0.6f, 0.4f, 0.95f),   // x3: violet
+            new Color(1f, 0.55f, 0.1f),     // x4: orange
+            new Color(1f, 0.2f, 0.4f)       // x5: hot red
+        };
+
+        /// <summary>At the right end of the health row while a boost runs, clear of the SHOP and RESET buttons.</summary>
+        void DrawBoostPill(Ads ads, float right, float top)
+        {
+            Rect r = new Rect(right - 112f, top + 72f, 112f, 30f);
+            Fill(r, BoostColors[Mathf.Clamp(ads.BoostLevel, 0, BoostColors.Length - 1)]);
             Shadowed(r, "x" + ads.Multiplier.ToString("0.#") + "  " + Clock(ads.BoostSecondsLeft), barText);
+        }
+
+        /// <summary>Under the goal bar, at the right.</summary>
+        void DrawSurgePill(float right, float top)
+        {
+            Rect r = new Rect(right - 124f, top + 136f, 124f, 30f);
+            Fill(r, SurgeColor);
+            Shadowed(r, "DMG x3  " + Clock(SupplyDrop.SurgeSecondsLeft), barText);
+        }
+
+        /// <summary>
+        /// The offers that turn up in the field: the timer or reward over the supply pad, the
+        /// one button that appears while the robot stands on a loaded pad, and the flash
+        /// offer at the left edge.
+        /// </summary>
+        void DrawSupply(SupplyDrop drop, float scale, float left, float width, float top, float bottom)
+        {
+            string verb = Ads.Skipped ? "CLAIM" : "WATCH AD";
+
+            // Over the pad, in the world: what is waiting, or how long until the next drone.
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                Vector3 sp = cam.WorldToScreenPoint(SupplyDrop.PadPosition + Vector3.up * 3.2f);
+                if (sp.z > 0f)
+                {
+                    bool ready = drop.PadReady;
+                    string text = ready ? drop.PadLabel : "NEXT DROP  " + Clock(drop.PadSecondsLeft);
+                    float w = ready ? 240f : 170f;
+                    Rect r = new Rect(sp.x / scale - w * 0.5f, (Screen.height - sp.y) / scale - 15f, w, 30f);
+                    Fill(r, ready ? drop.PadColor * 0.75f : PillColor);
+                    Shadowed(r, text, barText);
+                }
+            }
+
+            // Standing on a loaded pad: one button, just above the load bar.
+            if (drop.PadReady && drop.PlayerOnPad)
+            {
+                float w = Mathf.Min(width, 220f);
+                float y = (Portrait ? top + (bottom - top) * 0.68f : bottom - 62f) - 62f;
+                claimRect = new Rect(left + (width - w) * 0.5f, y, w, 48f);
+                GUI.backgroundColor = Tint(drop.PadColor * 0.9f);
+                if (GUI.Button(claimRect, verb + "   " + drop.PadShort, buy)) drop.ClaimPad();
+                GUI.backgroundColor = Color.white;
+            }
+
+            // The flash offer: a small card on the left that runs out.
+            if (drop.FlashActive && !HomeDock.PlayerInRange)
+            {
+                // A small square with the reward's icon that swells and shrinks to catch the eye,
+                // the amount under it and a line that runs out.
+                const float size = 56f;
+                flashRect = new Rect(left, top + (bottom - top) * 0.36f, size + 16f, size + 40f);
+                float beat = 1f + 0.12f * Mathf.Sin(Time.unscaledTime * 6f);
+                Vector2 mid = new Vector2(flashRect.x + flashRect.width * 0.5f, flashRect.y + 8f + size * 0.5f);
+                Rect button = new Rect(mid.x - size * beat * 0.5f, mid.y - size * beat * 0.5f, size * beat, size * beat);
+                GUI.backgroundColor = Tint(drop.FlashColor * 0.9f);
+                if (GUI.Button(button, GUIContent.none, buy)) drop.ClaimFlash();
+                GUI.backgroundColor = Color.white;
+
+                Texture picture = drop.FlashReward == SupplyDrop.Reward.Surge ? icons[(int)StatType.Damage] : scrapIcon;
+                float inner = size * beat * 0.62f;
+                if (picture != null)
+                    GUI.DrawTexture(new Rect(mid.x - inner * 0.5f, mid.y - inner * 0.5f, inner, inner), picture, ScaleMode.ScaleToFit, true);
+
+                Shadowed(new Rect(flashRect.x - 20f, flashRect.y + size + 12f, flashRect.width + 40f, 20f), drop.FlashShort, barText);
+                Fill(new Rect(flashRect.x + 8f, flashRect.yMax - 6f, Mathf.Max(6f, size * drop.FlashFraction), 5f), drop.FlashColor);
+            }
+        }
+
+        /// <summary>
+        /// Settings: music, restoring purchases, and erasing the save. Erasing takes two
+        /// taps, so a thumb cannot wipe hours of play by accident.
+        /// </summary>
+        void DrawSettings(PlayerStats stats, Wallet wallet, float screenWidth, float screenHeight)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0f, 0f, screenWidth, screenHeight), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            const float rowHeight = 64f;
+            float w = Mathf.Min(screenWidth - 24f, 430f);
+            // Erasing the save is a testing tool: it is in the editor and in development builds only.
+            bool testing = Application.isEditor || Debug.isDebugBuild;
+            float h = 46f + 12f + rowHeight * (testing ? 3f : 2f) + 30f + 64f;
+            Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
+            Fill(card, PanelColor);
+            Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), "SETTINGS", header);
+
+            float y = card.y + 58f;
+
+            bool musicOn = !MusicPlayer.Muted;
+            if (SettingsRow(card, y, "MUSIC", musicOn ? "Playing" : "Off", musicOn ? "ON" : "OFF", musicOn ? BuyColor : CannotBuyColor))
+                MusicPlayer.Muted = musicOn;
+            y += rowHeight;
+
+            if (SettingsRow(card, y, "PURCHASES", "Get back what you bought before", "RESTORE", HeaderColor))
+                Log("Nothing to restore: no store connected yet.");
+            y += rowHeight;
+
+            bool armed = Time.unscaledTime < eraseArmedUntil;
+            if (testing && SettingsRow(card, y, "ERASE PROGRESS", armed ? "Tap again to erase everything" : "Start again from the first vacuum",
+                    armed ? "SURE?" : "ERASE", new Color(0.8f, 0.25f, 0.25f)))
+            {
+                if (armed)
+                {
+                    stats.ResetAll();
+                    wallet.ResetAll();
+                    if (Shop.Instance != null) Shop.Instance.ResetAll();
+                    eraseArmedUntil = -1f;
+                    settingsOpen = false;
+                }
+                else eraseArmedUntil = Time.unscaledTime + 4f;
+            }
+            if (testing) y += rowHeight;
+
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(card.x, y, w, 22f), "ROGUE AI   v" + Application.version, centered);
+            GUI.contentColor = Color.white;
+
+            GUI.backgroundColor = Tint(CardColor);
+            if (GUI.Button(new Rect(card.x + 20f, y + 30f, w - 40f, 46f), "CLOSE", buy)) settingsOpen = false;
+            GUI.backgroundColor = Color.white;
+        }
+
+        /// <summary>One line of the settings card: a name, a note under it and a button. True when the button is pressed.</summary>
+        bool SettingsRow(Rect card, float y, string name, string note, string button, Color buttonColor)
+        {
+            Rect row = new Rect(card.x + 8f, y, card.width - 16f, 58f);
+            Fill(row, CardColor);
+            GUI.Label(new Rect(row.x + 12f, row.y + 4f, row.width - 130f, 26f), name, label);
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(row.x + 12f, row.y + 30f, row.width - 130f, 22f), note, small);
+            GUI.contentColor = Color.white;
+
+            GUI.backgroundColor = Tint(buttonColor);
+            bool pressed = GUI.Button(new Rect(row.xMax - 114f, row.y + 8f, 106f, row.height - 16f), button, buy);
+            GUI.backgroundColor = Color.white;
+            return pressed;
+        }
+
+        /// <summary>The shop: a card over the game. Purchases are placeholders until a store is connected.</summary>
+        void DrawShop(Shop shop, float screenWidth, float screenHeight)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0f, 0f, screenWidth, screenHeight), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            const float rowHeight = 64f;
+            int rows = 0;
+            for (int i = 0; i < Shop.ProductCount; i++)
+                if (i != Shop.Starter || shop.Available(i)) rows++;
+
+            float w = Mathf.Min(screenWidth - 24f, 430f);
+            float h = 46f + 26f + rows * rowHeight + 64f;
+            Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
+            Fill(card, PanelColor);
+            Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), "SHOP", header);
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(card.x, card.y + 48f, w, 22f), "PLACEHOLDER: NO STORE CONNECTED YET", centered);
+            GUI.contentColor = Color.white;
+
+            float y = card.y + 74f;
+            for (int i = 0; i < Shop.ProductCount; i++)
+            {
+                bool available = shop.Available(i);
+                if (i == Shop.Starter && !available) continue;
+
+                Rect row = new Rect(card.x + 8f, y, w - 16f, rowHeight - 6f);
+                Fill(row, CardColor);
+                GUI.Label(new Rect(row.x + 12f, row.y + 4f, row.width - 120f, 26f), shop.Name(i), label);
+                GUI.contentColor = Tint(DimText);
+                GUI.Label(new Rect(row.x + 12f, row.y + 30f, row.width - 120f, 22f), shop.Detail(i), small);
+                GUI.contentColor = Color.white;
+
+                GUI.backgroundColor = Tint(available ? BuyColor : CannotBuyColor);
+                if (GUI.Button(new Rect(row.xMax - 104f, row.y + 8f, 96f, row.height - 16f), available ? shop.Price(i) : "OWNED", buy) && available)
+                    shop.Buy(i);
+                GUI.backgroundColor = Color.white;
+                y += rowHeight;
+            }
+
+            GUI.backgroundColor = Tint(CardColor);
+            if (GUI.Button(new Rect(card.x + 20f, y + 6f, w - 40f, 46f), "CLOSE", buy)) shop.Open = false;
+            GUI.backgroundColor = Color.white;
         }
 
         static string Clock(float seconds)
@@ -354,7 +585,7 @@ namespace RogueAI
             GUI.contentColor = Color.white;
 
             GUI.backgroundColor = Tint(BuyColor);
-            if (GUI.Button(new Rect(card.x + 20f, card.y + 96f, w - 40f, 62f), "REVIVE HERE   (WATCH AD)", buy)) ads.AcceptRevive();
+            if (GUI.Button(new Rect(card.x + 20f, card.y + 96f, w - 40f, 62f), (Ads.Skipped ? "REVIVE HERE" : "REVIVE HERE   (WATCH AD)"), buy)) ads.AcceptRevive();
             GUI.backgroundColor = Tint(CardColor);
             if (GUI.Button(new Rect(card.x + 20f, card.y + 172f, w - 40f, 62f), "BACK TO THE DOCK", buy)) ads.DeclineRevive();
             GUI.backgroundColor = Color.white;
@@ -382,8 +613,8 @@ namespace RogueAI
             else
             {
                 name = "EVOLVE: " + stats.NextFormName.ToUpper();
-                detail = stats.EvolveUnlocksRank ? "Unlocks rank " + (stats.Rank + 1) + " scrap" : "A new body with hands for weapons";
-                buttonText = stats.EvolveCost.ToString("N0");
+                detail = stats.EvolveUnlocksRank ? "Unlocks rank " + (stats.Rank + 1) + " scrap" : (stats.Form >= 3 ? "The final body" : "A new body with hands for weapons");
+                buttonText = Short(stats.EvolveCost);
                 enabled = wallet.Scrap >= stats.EvolveCost;
             }
 
@@ -453,7 +684,7 @@ namespace RogueAI
                 case StatType.Damage:
                     return PlayerStats.DamageAt(level) + (maxed ? " per hit" : "  >  " + PlayerStats.DamageAt(level + 1) + " per hit");
                 default:
-                    return PlayerStats.SpeedAt(level).ToString("0.0") + (maxed ? " m/s" : "  >  " + PlayerStats.SpeedAt(level + 1).ToString("0.0") + " m/s");
+                    return stats.SpeedInForm(level).ToString("0.0") + (maxed ? " m/s" : "  >  " + stats.SpeedInForm(level + 1).ToString("0.0") + " m/s");
             }
         }
 

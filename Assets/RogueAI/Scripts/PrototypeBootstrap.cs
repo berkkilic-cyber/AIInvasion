@@ -41,7 +41,9 @@ namespace RogueAI
             GameObject player = BuildPlayer();
 
             game.AddComponent<VirtualJoystick>();
+            game.AddComponent<Shop>();
             game.AddComponent<Ads>();
+            game.AddComponent<SupplyDrop>();
             game.AddComponent<MusicPlayer>();
             game.AddComponent<Hud>();
             game.AddComponent<PickupSpawner>();

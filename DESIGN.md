@@ -29,7 +29,7 @@ beat the zone boss for a jackpot -> unlock the next zone with richer scrap.
 2. Hacked vacuum: stolen arm bolted on, antenna, taped-on tool.
 3. Quadruped: built from the lab's robot-dog prototypes. First big transformation.
 4. Humanoid: mismatched limbs at first, then sleek.
-5. War frame: extra arms, shoulder weapons, armor.
+5. War Machine: extra arms, shoulder weapons, armor. The far goal.
 6. Swarm core: towering body commanding drones.
 
 Transformations come from upgrade-level thresholds (resources only), never from boss drops.
@@ -152,9 +152,13 @@ A new body starts bare. Evolve keeps the stat levels, but the tank, antenna, thr
 tool and extra weapons are not fitted until that stat is bought once in the new form, so
 the first purchases after Evolve each add a whole part.
 
-Walkers move with their whole body, not just their legs: the stepping foot lifts, the
-body drops on each footfall, shifts and rolls over the planted foot and twists against
-the stride, a biped's arms swing wide, and each footfall kicks up a little dust.
+Walkers with knees and elbows (the Humanoid and War Machine: `_Shin_` under each leg,
+`_Forearm_` under each arm) walk with them: the knee folds while its foot travels
+forward, a free arm's elbow folds on the forward swing, and the body only bobs and leans
+a little. A model without knees lifts the whole leg instead. Each footfall kicks up a
+little dust. Code raises the thrusters from the hips to the lower back and the tank
+above them. On the dock the camera aims at the middle of the body and pulls back for
+tall forms, so the head stays below the status bars.
 
 Parts grow gradually. In the first form a part is bought from nothing, so it starts as a
 small stub and reaches full size at the level cap; the robot fills out step by step and
@@ -195,10 +199,74 @@ a zone goal collected from targets (their key cards).
 The fourth form. There is no fourth rank of scrap or zone yet, so evolving into it gives
 a new body, more health and a higher level cap (60), not new scrap; its prices are
 guesses. Its limbs move in code like the Quadruped's: legs swing from the hip, a free arm
-swings against them, an arm holding a part stays level and aims. The Arms upgrade fills
+swings against them, an arm holding a part swings only a little and aims. The Arms upgrade fills
 its hands: arm 2 is a laser in the right hand, arm 3 a cutter in the left, arm 4 a
 shoulder pod. These are fixed for now; choosing what goes in each hand (the slot system)
 is the next step, with the magnet, shield and drone bay parts already modelled.
+
+## Heavier bodies are slower
+
+Speed levels carry over on Evolve like the other stats, but a heavier body gets less out
+of them: the Humanoid moves at 75% and the War Machine at 60% of what the level gives,
+the vacuums and the Quadruped at 100%. So the Quadruped tops out at 8.5 m/s, a new
+Humanoid starts at about 6.4 and reaches 7.5, a new War Machine starts at 6.0 and
+reaches 7.2. Evolving costs pace and upgrades win it back. The multipliers are
+`FormSpeed` in `PlayerStats`; the dock shows the real figure.
+
+## War Machine (the far goal)
+
+The fifth form and the reason a Humanoid keeps working. Evolve costs 5,000,000 scrap,
+about two and a half times everything a Humanoid spends on upgrades, so it takes many
+sessions even with boosts. The player sees only its name on the goal line and the Evolve
+row; the body is a surprise. It uses the Humanoid's part names, so the same code drives
+it. Until `Resources/Robots/WarMachine` exists, a Humanoid at 1.6 size stands in. The
+price is a guess, not measured.
+
+## Weapons look different
+
+Every tool has its own beam, so a new body or a new hand part changes what the fight
+looks like: the vacuum's thin blue crackling spark, the hacked arm's orange torch, the
+quadruped's fat green plasma ray, the Humanoid's hard red laser, the cutter's jagged
+yellow arc, a gun pod's light tracer, the War Machine's wide violet cannon. Hit sparks
+take the beam's colour. Styles are a table in `PlayerCombat`.
+
+## Supply drops (ads that turn up in the field)
+
+Two offers that appear on their own, both the player's choice and both placeholders
+like the other ads:
+
+- The supply pad, a fixed disc in the Main Corridor left of the lab door. A drone brings
+  a crate about a minute into a session and then four minutes after each one is taken,
+  and waits there. A label over the pad shows the reward, or "NEXT DROP m:ss" while it
+  is empty. Standing on a loaded pad shows one button above the load bar.
+- The flash offer, a small card at the left edge for 20 seconds, every 2.5 to 4.5
+  minutes, anywhere except the dock.
+
+Rewards differ: scrap worth 5 full tanks (3.5 for a flash offer), a golden crate worth 10
+(1 in 5 pad drops), or a power surge, triple damage for a minute. A full tank is the
+robot's capacity in the best scrap it can collect, so a drop saves five to ten trips at
+every stage without skipping a whole form. A drop also gets 60% of the player's
+scrap multiplier, never less than x1: x1.2 at x2, x1.5 at x2.5, x1.8 at x3, x2.4 at x4,
+x3 at x5. Scrap
+goes straight to the wallet. All numbers are at the top of `SupplyDrop`.
+
+## Shop (placeholder purchases)
+
+SHOP at the top right opens a card with: No Ads (every ad reward at once, no video),
+Double Scrap (everything banked x2 for good, on top of the ad boost), three scrap packs
+worth 20%, 60% and 150% of the next goal's price, and a starter bundle (the double plus
+a 30% pack) offered once after the first Evolve. No store is connected: buying applies
+the effect at once, prices are made up, and RESET forgets purchases. `Shop.Buy` is where
+the App Store purchase goes. Forms are not sold and there is no second currency.
+
+## Settings
+
+SETTINGS at the top right replaces the old test RESET button. Three rows: music on or
+off (remembered), restore purchases (a placeholder until a store is connected; Apple
+requires the button), and erase progress, which takes two taps within four seconds and
+also forgets placeholder purchases. Erase is a testing tool: it shows in the editor and
+in development builds only, never in a release build. No sound-effect or vibration switches yet, because
+the game has neither.
 
 ## Music
 

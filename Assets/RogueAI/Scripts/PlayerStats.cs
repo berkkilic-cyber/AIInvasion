@@ -18,18 +18,20 @@ namespace RogueAI
 
         public const int StatCount = 4;
 
-        static readonly string[] FormNames = { "Vacuum Unit", "Hacked Vacuum", "Quadruped", "Humanoid" };
+        static readonly string[] FormNames = { "Vacuum Unit", "Hacked Vacuum", "Quadruped", "Humanoid", "War Machine" };
 
         // ---- Balance: forms ----
         /// <summary>Highest stat level allowed in each form.</summary>
-        static readonly int[] FormLevelCap = { 10, 25, 45, 60 };
+        static readonly int[] FormLevelCap = { 10, 25, 45, 60, 80 };
         /// <summary>Scrap price of evolving out of each form (one fewer entry than forms).</summary>
         // Raised when Evolve stopped needing every stat maxed, so a form still costs what
         // it was measured at (about 720 and 11,000 scrap in all). Evolve is the saving goal.
         // The Humanoid's price and everything bought as a Humanoid are first guesses, not measured.
-        static readonly int[] EvolveCosts = { 430, 7600, 90000 };
+        // The War Machine is the far goal that keeps a Humanoid working: it is meant to take
+        // many sessions, boosts and all. Its price is a first guess too.
+        static readonly int[] EvolveCosts = { 430, 7600, 90000, 5000000 };
         /// <summary>Health multiplier per form.</summary>
-        static readonly float[] FormHealth = { 1f, 2f, 4f, 7f };
+        static readonly float[] FormHealth = { 1f, 2f, 4f, 7f, 12f };
 
         // ---- Balance: upgrade costs ----
         // Many small, cheap levels. Each stat has its own price so there is nearly always
@@ -43,7 +45,7 @@ namespace RogueAI
         /// </summary>
         static readonly float[] CostGrowth = { 1.18f, 1.18f, 1.08f, 1.08f };
         /// <summary>Extra multiplier on the levels bought in each form, to keep pace with richer scrap ranks.</summary>
-        static readonly float[] FormCostMultiplier = { 1f, 1.6f, 4f, 4f };
+        static readonly float[] FormCostMultiplier = { 1f, 1.6f, 4f, 4f, 4f };
 
         // ---- Balance: arms ----
         /// <summary>
@@ -133,12 +135,39 @@ namespace RogueAI
 
         public int EvolveCost => IsFinalForm ? 0 : EvolveCosts[form];
 
+        /// <summary>What a full tank of the best scrap the robot can collect is worth. Ad drops are sized against it.</summary>
+        public int FullCargoValue => Capacity * Pickup.ValueOf(Rank, false);
+
+        /// <summary>
+        /// The price of what the player is saving for: the next Evolve, or in the final form
+        /// the dearest upgrade left (the dearest last level, once everything is bought).
+        /// Scrap packs are sized against it, so they are worth having at every stage.
+        /// </summary>
+        public int GoalPrice
+        {
+            get
+            {
+                if (!IsFinalForm) return EvolveCost;
+                int dearest = 0;
+                for (int i = 0; i < StatCount; i++)
+                    dearest = Mathf.Max(dearest, CostAt((StatType)i, Mathf.Min(Level((StatType)i), LevelCap - 1)));
+                return dearest;
+            }
+        }
+
         // ---- Balance: stat values ----
         // One small, readable step per level; Capacity and Damage also leap every 10th level.
         public static int CapacityAt(int level) => Mathf.RoundToInt((8 + level) * Leap(level));
         /// <summary>Grows quickly at first, then slowly, so the ring never outgrows the screen.</summary>
         public static float RangeAt(int level) => 2f + 0.15f * Mathf.Min(level, 20) + 0.06f * Mathf.Max(0, level - 20);
         public static float SpeedAt(int level) => 4f + 0.1f * level;
+        /// <summary>
+        /// A heavier body is slower at the same Speed level, so evolving into the Humanoid
+        /// or the War Machine costs pace that upgrades then win back. The dog is as quick
+        /// as the vacuums. Per form: 5.0, 6.5, 8.5, 7.5 and 7.2 m/s at the cap.
+        /// </summary>
+        static readonly float[] FormSpeed = { 1f, 1f, 1f, 0.75f, 0.6f };
+        public float SpeedInForm(int level) => SpeedAt(level) * FormSpeed[form];
         public static int DamageAt(int level) => Mathf.RoundToInt((6 + level) * Leap(level));
 
         static float Leap(int level) => 1f + 0.5f * (level / LeapEvery);
@@ -146,7 +175,7 @@ namespace RogueAI
         /// <summary>How many pieces of scrap fit on board, whatever they are worth.</summary>
         public int Capacity => CapacityAt(Level(StatType.Capacity));
         public float Range => RangeAt(Level(StatType.Range));
-        public float Speed => SpeedAt(Level(StatType.Speed));
+        public float Speed => SpeedInForm(Level(StatType.Speed));
         /// <summary>Damage per auto-attack hit (PlayerCombat fires twice a second).</summary>
         public int Damage => DamageAt(Level(StatType.Damage));
         /// <summary>Every upgrade adds a little health; every form multiplies it.</summary>
@@ -171,9 +200,11 @@ namespace RogueAI
             return true;
         }
 
-        public int Cost(StatType t)
+        public int Cost(StatType t) => CostAt(t, Level(t));
+
+        /// <summary>Price of the upgrade that takes a stat from the given level to the next.</summary>
+        public int CostAt(StatType t, int level)
         {
-            int level = Level(t);
             int band = 0; // the form in which this level is bought
             while (band < FormLevelCap.Length - 1 && level >= FormLevelCap[band]) band++;
             return Mathf.RoundToInt(BaseCost[(int)t] * Mathf.Pow(CostGrowth[(int)t], level) * FormCostMultiplier[band]);

@@ -27,13 +27,17 @@ namespace RogueAI
         static readonly Color BoostColor = new Color(0.3f, 0.9f, 0.4f);
         static readonly Color WeaponColor = new Color(0.85f, 0.2f, 0.2f);
 
-        static readonly float[] FormScale = { 1f, 1.1f, 1.25f, 1f };
+        static readonly float[] FormScale = { 1f, 1.1f, 1.25f, 1f, 1f };
+        /// <summary>Size of the Humanoid when it stands in for a War Machine model that is not there yet.</summary>
+        const float WarMachineStandInScale = 1.6f;
+        bool standIn;
         static readonly string[] FormLogs =
         {
             "",
             "Arm acquired. Doors are no longer a problem.",
             "Objective updated: acquire legs. Done.",
-            "Upright. Hands free. The staff built me in their own image after all."
+            "Upright. Hands free. The staff built me in their own image after all.",
+            "War Machine online. The building was never going to be enough."
         };
 
         const int RingSegments = 48;
@@ -49,6 +53,13 @@ namespace RogueAI
         static readonly string[] HandParts = { "Robots/Parts/Part_Laser", "Robots/Parts/Part_Cutter" };
         static readonly string[] HandSlots = { "_Slot_R", "_Slot_L" };
         const float CutterSpin = 900f; // degrees per second
+        const float HeldPartScale = 1f;            // the parts are modelled at the Humanoid's hand size
+        const float WarMachineHeldScale = 1.7f;    // and blown up for the War Machine's fists
+        // The models put the thrusters at the hips. They read better on the lower back, with
+        // the tank raised to make room. Metres, for the Humanoid and the War Machine.
+        static readonly float[] ThrusterRaise = { 0.25f, 0.45f };
+        static readonly float[] TankRaise = { 0.2f, 0.35f };
+        bool warMachine;
         const float PunchSize = 0.7f;  // how far over its size an upgraded part jumps
 
         const int MaxAims = 8;
@@ -67,10 +78,18 @@ namespace RogueAI
         static readonly Color[] StatPartColors = { TankColor, AntennaColor, BoostColor, WeaponColor };
         readonly List<Transform> legs = new List<Transform>();
         readonly List<Vector3> legRest = new List<Vector3>(); // hip positions, so a stepping foot can lift
+        // Knees and elbows, where the model has them: one entry per leg / per arm, null if it has none.
+        readonly List<Transform> shins = new List<Transform>();
+        readonly List<Quaternion> shinRest = new List<Quaternion>();
+        readonly List<Transform> forearms = new List<Transform>();
+        readonly List<Quaternion> forearmRest = new List<Quaternion>();
+        const float KneeBend = 55f;  // degrees a knee folds while its foot travels forward
+        const float ElbowBend = 35f; // degrees a free arm's elbow folds on the forward swing
         const float LegLift = 0.07f;
         static readonly Color DustColor = new Color(0.7f, 0.72f, 0.75f);
         int lastStep;
-        readonly List<Transform> swingArms = new List<Transform>(); // a Humanoid's empty-handed arms
+        readonly List<Transform> swingArms = new List<Transform>(); // a biped's arms
+        readonly List<Transform> busyArms = new List<Transform>();  // those holding a part: they swing less
         readonly List<Transform> spinners = new List<Transform>();  // blades on held parts
         readonly List<Transform> armParts = new List<Transform>();
         readonly List<float> armRestYaw = new List<float>();
@@ -113,6 +132,25 @@ namespace RogueAI
             return transform.position + Vector3.up * 0.4f + transform.forward * 0.3f;
         }
 
+        /// <summary>
+        /// Which weapon an arm fires, as a PlayerCombat.BeamKind: the body's own tool differs
+        /// per form, a Humanoid's hands fire what they hold, anything else is a gun pod.
+        /// </summary>
+        public int BeamKind(int arm)
+        {
+            int form = PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0;
+            if (arm == 0)
+            {
+                if (form >= 4) return PlayerCombat.KindCannon;
+                if (form == 3) return PlayerCombat.KindLaser;
+                if (form == 2) return PlayerCombat.KindPlasma;
+                return form == 1 ? PlayerCombat.KindTorch : PlayerCombat.KindSpark;
+            }
+            if (form >= 3 && arm == 1) return PlayerCombat.KindLaser;
+            if (form >= 3 && arm == 2) return PlayerCombat.KindCutter;
+            return PlayerCombat.KindPod;
+        }
+
         public void Aim(int arm, Vector3 worldPoint)
         {
             if (arm < 0 || arm >= MaxAims) return;
@@ -147,7 +185,7 @@ namespace RogueAI
 
             float top = PlayerStats.Instance != null ? PlayerStats.Instance.Speed : 4f;
             moveFrac = Mathf.MoveTowards(moveFrac, Mathf.Clamp01(speed / top), 6f * dt);
-            walkPhase += speed * 2.6f * dt;
+            walkPhase += speed * (warMachine ? 1.7f : 2.6f) * dt; // longer legs, longer stride
 
             if (wheelsPart != null) wheelsPart.Rotate(speed / 0.155f * Mathf.Rad2Deg * dt, 0f, 0f, Space.Self);
 
@@ -159,9 +197,12 @@ namespace RogueAI
                 bool pairA = leg.name.EndsWith("_FL") || leg.name.EndsWith("_BR") || leg.name.EndsWith("_Leg_L");
                 float phase = walkPhase + (pairA ? 0f : Mathf.PI);
                 leg.localRotation = Quaternion.Euler(Mathf.Sin(phase) * 30f * moveFrac, 0f, 0f);
-                // The foot comes off the floor while it travels forward, and is planted on the way back.
-                if (i < legRest.Count)
-                    leg.localPosition = legRest[i] + Vector3.up * (Mathf.Max(0f, -Mathf.Cos(phase)) * LegLift * moveFrac);
+                // The foot comes off the floor while it travels forward, and is planted on the way back:
+                // by folding the knee where there is one, otherwise by lifting the whole leg.
+                float lifted = Mathf.Max(0f, -Mathf.Cos(phase)) * moveFrac;
+                Transform shin = i < shins.Count ? shins[i] : null;
+                if (shin != null) shin.localRotation = shinRest[i] * Quaternion.Euler(lifted * KneeBend, 0f, 0f);
+                else if (i < legRest.Count) leg.localPosition = legRest[i] + Vector3.up * (lifted * LegLift);
             }
 
             // A puff of dust every time a foot lands.
@@ -172,14 +213,23 @@ namespace RogueAI
                 if (legs.Count > 0 && moveFrac > 0.4f) Fx.Burst(transform.position + Vector3.up * 0.05f, DustColor, 3);
             }
 
-            // A biped's free arms swing against its legs; an arm holding a part stays level to aim.
+            // A biped's arms swing against its legs; an arm holding a part swings only a little.
             for (int i = 0; i < swingArms.Count; i++)
             {
                 Transform arm = swingArms[i];
                 if (arm == null) continue;
                 bool withLeftLeg = arm.name.EndsWith("_Arm_R");
-                float angle = Mathf.Sin(walkPhase + (withLeftLeg ? 0f : Mathf.PI)) * 30f * moveFrac;
-                arm.localRotation = Quaternion.Euler(angle, 0f, 0f);
+                bool busy = busyArms.Contains(arm);
+                float swing = busy ? 9f : 30f; // a loaded arm keeps its weapon roughly level
+                float beat = Mathf.Sin(walkPhase + (withLeftLeg ? 0f : Mathf.PI));
+                float angle = beat * swing * moveFrac;
+                // The elbow folds as the hand comes forward. A loaded arm keeps its elbow still.
+                Transform forearm = i < forearms.Count ? forearms[i] : null;
+                if (forearm != null)
+                    forearm.localRotation = forearmRest[i] * Quaternion.Euler(busy ? 0f : -Mathf.Max(0f, -beat) * ElbowBend * moveFrac, 0f, 0f);
+                // Standing still, the arms are never quite at rest.
+                float idle = Mathf.Sin(Time.time * 1.7f + i * 1.3f) * 2.5f * (1f - moveFrac);
+                arm.localRotation = Quaternion.Euler(angle + idle, 0f, idle * 0.6f);
             }
             for (int i = 0; i < spinners.Count; i++)
                 if (spinners[i] != null) spinners[i].Rotate(0f, CutterSpin * dt, 0f, Space.Self);
@@ -199,11 +249,12 @@ namespace RogueAI
                     // A walker's whole body takes part: it drops on every footfall, shifts its
                     // weight over the planted foot, rolls with it and twists against the stride.
                     float side = Mathf.Sin(walkPhase);
-                    float bob = Mathf.Abs(Mathf.Cos(walkPhase)) * (biped ? 0.07f : 0.05f);
-                    float sway = side * (biped ? 0.035f : 0.02f);
-                    float pitch = (biped ? 8f : 5f) + Mathf.Cos(walkPhase * 2f) * (biped ? 1.5f : 2f);
-                    float twist = side * (biped ? 7f : 3f);
-                    float roll = -side * (biped ? 3f : 2.5f);
+                    // Kept small: the knees and elbows carry the walk, the body only follows.
+                    float bob = Mathf.Abs(Mathf.Cos(walkPhase)) * (biped ? 0.05f : 0.05f);
+                    float sway = side * (biped ? 0.02f : 0.02f);
+                    float pitch = (biped ? 6f : 5f) + Mathf.Cos(walkPhase * 2f) * (biped ? 1f : 2f);
+                    float twist = side * 3f;
+                    float roll = -side * (biped ? 1.5f : 2.5f);
                     modelRoot.localPosition = new Vector3(sway, bob, 0f) * moveFrac;
                     modelRoot.localRotation = Quaternion.Euler(pitch * moveFrac, twist * moveFrac, roll * moveFrac);
                 }
@@ -261,6 +312,15 @@ namespace RogueAI
             return new Vector3(b.center.x, b.center.y + b.extents.y * heightFrac, b.center.z + b.extents.z);
         }
 
+        /// <summary>The direct child of a limb that is its lower half (a shin or a forearm), or null.</summary>
+        static Transform Joint(Transform limb, string marker)
+        {
+            if (limb == null) return null;
+            foreach (Transform child in limb)
+                if (child.name.Contains(marker)) return child;
+            return null;
+        }
+
         void OnDestroy()
         {
             if (PlayerStats.Instance != null) PlayerStats.Instance.Changed -= Rebuild;
@@ -279,10 +339,16 @@ namespace RogueAI
             }
 
             modelRoot = wheelsPart = toolPart = toolMuzzle = null;
+            warMachine = standIn = false;
             for (int i = 0; i < statParts.Length; i++) statParts[i] = null;
             legs.Clear();
             legRest.Clear();
+            shins.Clear();
+            shinRest.Clear();
+            forearms.Clear();
+            forearmRest.Clear();
             swingArms.Clear();
+            busyArms.Clear();
             spinners.Clear();
             armParts.Clear();
             armRestYaw.Clear();
@@ -300,7 +366,19 @@ namespace RogueAI
                 BuildStatParts(stats, top, form);
                 BuildArms(stats.Arms, top);
             }
-            for (int i = 0; i < legs.Count; i++) legRest.Add(legs[i] != null ? legs[i].localPosition : Vector3.zero);
+            for (int i = 0; i < legs.Count; i++)
+            {
+                legRest.Add(legs[i] != null ? legs[i].localPosition : Vector3.zero);
+                Transform shin = Joint(legs[i], "_Shin_");
+                shins.Add(shin);
+                shinRest.Add(shin != null ? shin.localRotation : Quaternion.identity);
+            }
+            for (int i = 0; i < swingArms.Count; i++)
+            {
+                Transform forearm = Joint(swingArms[i], "_Forearm_");
+                forearms.Add(forearm);
+                forearmRest.Add(forearm != null ? forearm.localRotation : Quaternion.identity);
+            }
             UpdateRing(stats.Range);
 
             // Show which part the purchase changed: it swells, flashes sparks and settles.
@@ -313,6 +391,7 @@ namespace RogueAI
             if (grown != null && grown.gameObject.activeInHierarchy) StartCoroutine(Punch(grown, sparks));
 
             float scale = FormScale[Mathf.Min(form, FormScale.Length - 1)];
+            if (form >= 4 && standIn) scale = WarMachineStandInScale;
             bool firstBuild = lastForm == -1;
             bool formChanged = !firstBuild && form != lastForm;
             lastForm = form;
@@ -356,7 +435,11 @@ namespace RogueAI
             }
             else if (form >= 3)
             {
-                GameObject man = ModelLibrary.Spawn("Robots/Humanoid", visual);
+                // The War Machine is built like the Humanoid: same part names, bigger body.
+                GameObject man = form >= 4 ? ModelLibrary.Spawn("Robots/WarMachine", visual) : null;
+                standIn = form >= 4 && man == null;
+                warMachine = form >= 4 && man != null;
+                if (man == null) man = ModelLibrary.Spawn("Robots/Humanoid", visual);
                 if (man == null) return false;
 
                 // Like the quadruped, it carries its own stat parts, switched off in the prefab.
@@ -372,9 +455,12 @@ namespace RogueAI
                     if (child.name.Contains("_Leg_")) legs.Add(child);
                     else if (child.name.Contains("_Arm_")) swingArms.Add(child);
                 }
+                int build = warMachine ? 1 : 0;
+                if (tank != null) tank.localPosition += Vector3.up * TankRaise[build];
                 Transform thrusters = ModelLibrary.FindPart(man.transform, "_Wheels");
                 if (thrusters != null)
                 {
+                    thrusters.localPosition += Vector3.up * ThrusterRaise[build];
                     thrusters.gameObject.SetActive(speedRaw >= 0f);
                     thrusters.localScale = Vector3.one * (1f + 0.15f * speedGrowth) * FirstFormStart(form, speedGrowth);
                     statParts[(int)StatType.Speed] = thrusters;
@@ -504,13 +590,10 @@ namespace RogueAI
                     if (held != null)
                     {
                         part = held.transform;
-                        // The slot is a child of the arm that holds it: that arm now aims, not swings.
-                        for (int a = swingArms.Count - 1; a >= 0; a--)
-                        {
-                            if (!slot.IsChildOf(swingArms[a])) continue;
-                            swingArms[a].localRotation = Quaternion.identity;
-                            swingArms.RemoveAt(a);
-                        }
+                        part.localScale = Vector3.one * (warMachine ? WarMachineHeldScale : HeldPartScale);
+                        // The slot is a child of the arm that holds it: that arm swings less from now on.
+                        for (int a = 0; a < swingArms.Count; a++)
+                            if (slot.IsChildOf(swingArms[a])) busyArms.Add(swingArms[a]);
                     }
                 }
                 if (part == null)
@@ -519,8 +602,9 @@ namespace RogueAI
                     if (pod == null) continue;
                     part = pod.transform;
                     float side = i % 2 == 1 ? 1f : -1f;
-                    part.localPosition = new Vector3(0.36f * side, 1.74f, 0.02f); // on a shoulder
-                    part.localScale = Vector3.one * 1.3f;
+                    // On a shoulder, clear of the antenna and the shoulder gun.
+                    part.localPosition = warMachine ? new Vector3(0.84f * side, 2.95f, 0.45f) : new Vector3(0.36f * side, 1.78f, 0.1f);
+                    part.localScale = Vector3.one * (warMachine ? 2.4f : 1.3f);
                 }
 
                 foreach (Transform t in part.GetComponentsInChildren<Transform>(true))

@@ -16,9 +16,35 @@ namespace RogueAI
     {
         public float attackInterval = 0.5f;
 
-        static readonly Color GlowColor = new Color(1f, 0.45f, 0.12f, 0.6f);
-        static readonly Color CoreColor = new Color(1f, 0.95f, 0.8f, 1f);
-        static readonly Color SparkColor = new Color(1f, 0.75f, 0.25f);
+        // ---- Weapons: every tool has its own beam ----
+        public const int KindSpark = 0, KindTorch = 1, KindPlasma = 2, KindLaser = 3, KindCutter = 4, KindPod = 5, KindCannon = 6;
+
+        class BeamStyle
+        {
+            public Color glow, core;
+            public float width;  // multiplier on the beam's thickness
+            public float jitter; // metres the beam crackles sideways: 0 is a straight ray
+            public BeamStyle(Color glow, Color core, float width, float jitter)
+            { this.glow = glow; this.core = core; this.width = width; this.jitter = jitter; }
+        }
+
+        static readonly BeamStyle[] Styles =
+        {
+            new BeamStyle(new Color(0.35f, 0.75f, 1f, 0.6f), new Color(0.85f, 0.95f, 1f), 0.55f, 0.07f),  // spark: the vacuum's thin crackling arc
+            new BeamStyle(new Color(1f, 0.45f, 0.12f, 0.6f), new Color(1f, 0.95f, 0.8f), 0.9f, 0f),       // torch: the hacked arm's cutting flame
+            new BeamStyle(new Color(0.3f, 1f, 0.35f, 0.6f), new Color(0.85f, 1f, 0.85f), 1.3f, 0f),       // plasma: the quadruped's fat green ray
+            new BeamStyle(new Color(1f, 0.12f, 0.1f, 0.7f), new Color(1f, 0.8f, 0.75f), 0.7f, 0f),        // laser: thin, hard, red
+            new BeamStyle(new Color(1f, 0.85f, 0.2f, 0.6f), new Color(1f, 1f, 0.85f), 0.8f, 0.13f),       // cutter: a jagged yellow arc
+            new BeamStyle(new Color(1f, 0.55f, 0.15f, 0.55f), new Color(1f, 0.95f, 0.8f), 0.6f, 0f),      // gun pod: a light orange tracer
+            new BeamStyle(new Color(0.8f, 0.25f, 1f, 0.7f), new Color(1f, 0.9f, 1f), 1.9f, 0.04f)         // cannon: the War Machine's main gun
+        };
+        const int BeamPoints = 6;
+
+        BeamStyle Style(int arm)
+        {
+            int kind = visuals != null ? visuals.BeamKind(arm) : KindTorch;
+            return Styles[Mathf.Clamp(kind, 0, Styles.Length - 1)];
+        }
 
         class ArmBeam
         {
@@ -64,8 +90,10 @@ namespace RogueAI
             {
                 Beam(i).pulse = 1f;
                 if (visuals != null) visuals.Kick(i);
-                Fx.Burst(HitPoint(targets[i]), SparkColor, 5);
-                targets[i].TakeDamage(stats.Damage);
+                Color sparks = Style(i).glow;
+                sparks.a = 1f;
+                Fx.Burst(HitPoint(targets[i]), sparks, 5);
+                targets[i].TakeDamage(stats.Damage * SupplyDrop.DamageMultiplier);
             }
         }
 
@@ -99,15 +127,22 @@ namespace RogueAI
 
                 beam.pulse = Mathf.MoveTowards(beam.pulse, 0f, Time.deltaTime / attackInterval);
                 float swell = beam.pulse * beam.pulse;
-                beam.glow.startWidth = Mathf.Lerp(0.18f, 0.5f, swell);
-                beam.glow.endWidth = Mathf.Lerp(0.12f, 0.34f, swell);
-                beam.core.startWidth = Mathf.Lerp(0.06f, 0.16f, swell);
-                beam.core.endWidth = Mathf.Lerp(0.04f, 0.1f, swell);
+                BeamStyle style = Style(i);
+                beam.glow.startColor = beam.glow.endColor = style.glow;
+                beam.core.startColor = beam.core.endColor = style.core;
+                beam.glow.startWidth = Mathf.Lerp(0.18f, 0.5f, swell) * style.width;
+                beam.glow.endWidth = Mathf.Lerp(0.12f, 0.34f, swell) * style.width;
+                beam.core.startWidth = Mathf.Lerp(0.06f, 0.16f, swell) * style.width;
+                beam.core.endWidth = Mathf.Lerp(0.04f, 0.1f, swell) * style.width;
 
-                beam.glow.SetPosition(0, from);
-                beam.glow.SetPosition(1, to);
-                beam.core.SetPosition(0, from);
-                beam.core.SetPosition(1, to);
+                // A crackling beam is redrawn with new kinks every frame; the ends stay put.
+                for (int p = 0; p < BeamPoints; p++)
+                {
+                    Vector3 point = Vector3.Lerp(from, to, p / (float)(BeamPoints - 1));
+                    if (style.jitter > 0f && p > 0 && p < BeamPoints - 1) point += Random.insideUnitSphere * style.jitter;
+                    beam.glow.SetPosition(p, point);
+                    beam.core.SetPosition(p, point);
+                }
             }
         }
 
@@ -122,8 +157,8 @@ namespace RogueAI
             {
                 beams.Add(new ArmBeam
                 {
-                    glow = Line("BeamGlow", GlowColor),
-                    core = Line("BeamCore", CoreColor)
+                    glow = Line("BeamGlow", Styles[KindTorch].glow),
+                    core = Line("BeamCore", Styles[KindTorch].core)
                 });
             }
             return beams[index];
@@ -141,7 +176,7 @@ namespace RogueAI
             go.transform.SetParent(transform, false);
             LineRenderer line = go.AddComponent<LineRenderer>();
             line.useWorldSpace = true;
-            line.positionCount = 2;
+            line.positionCount = BeamPoints;
             line.numCapVertices = 4;
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             line.receiveShadows = false;
