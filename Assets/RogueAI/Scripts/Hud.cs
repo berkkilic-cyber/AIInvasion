@@ -168,14 +168,14 @@ namespace RogueAI
             resetRect = new Rect(right - 104f, top + 5f, 104f, 32f);
             GUI.backgroundColor = Tint(PillColor);
             bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen;
-            if (GUI.Button(resetRect, "SETTINGS", buy) && free)
+            if (Press(resetRect, "SETTINGS", buy) && free)
             {
                 settingsOpen = true;
                 eraseArmedUntil = -1f;
             }
             shopRect = Shop.Instance != null ? new Rect(resetRect.x - 80f, resetRect.y, 72f, 32f) : new Rect();
             GUI.backgroundColor = Tint(GoalColor * 0.85f);
-            if (Shop.Instance != null && GUI.Button(shopRect, "SHOP", buy) && free) Shop.Instance.Open = true;
+            if (Shop.Instance != null && Press(shopRect, "SHOP", buy) && free) Shop.Instance.Open = true;
             GUI.backgroundColor = Color.white;
 
             // Who and where: form, rank, zone.
@@ -339,8 +339,13 @@ namespace RogueAI
 
             GUI.backgroundColor = Tint(HeaderColor);
             Rect buttonRect = new Rect(r.xMax - buttonWidth - 6f, r.y + 6f, buttonWidth, r.height - 12f);
-            panelButtons.Add(buttonRect);
-            bool pressed = GUI.Button(buttonRect, button, buy);
+            // No ad loaded: the button stays but cannot be pressed, and the thumb passes through it.
+            bool available = Ads.Available;
+            if (available) panelButtons.Add(buttonRect);
+            else button = "NO AD YET";
+            GUI.enabled = available;
+            bool pressed = Press(buttonRect, button, buy);
+            GUI.enabled = true;
             GUI.backgroundColor = Color.white;
             if (!pressed) return;
 
@@ -401,18 +406,18 @@ namespace RogueAI
             }
 
             // Standing on a loaded pad: one button, just above the load bar.
-            if (drop.PadReady && drop.PlayerOnPad)
+            if (drop.PadReady && drop.PlayerOnPad && Ads.Available)
             {
                 float w = Mathf.Min(width, 220f);
                 float y = (Portrait ? top + (bottom - top) * 0.68f : bottom - 62f) - 62f;
                 claimRect = new Rect(left + (width - w) * 0.5f, y, w, 48f);
                 GUI.backgroundColor = Tint(drop.PadColor * 0.9f);
-                if (GUI.Button(claimRect, verb + "   " + drop.PadShort, buy)) drop.ClaimPad();
+                if (Press(claimRect, verb + "   " + drop.PadShort, buy)) drop.ClaimPad();
                 GUI.backgroundColor = Color.white;
             }
 
             // The flash offer: a small card on the left that runs out.
-            if (drop.FlashActive && !HomeDock.PlayerInRange)
+            if (drop.FlashActive && !HomeDock.PlayerInRange && Ads.Available)
             {
                 // A small square with the reward's icon that swells and shrinks to catch the eye,
                 // the amount under it and a line that runs out.
@@ -422,7 +427,7 @@ namespace RogueAI
                 Vector2 mid = new Vector2(flashRect.x + flashRect.width * 0.5f, flashRect.y + 8f + size * 0.5f);
                 Rect button = new Rect(mid.x - size * beat * 0.5f, mid.y - size * beat * 0.5f, size * beat, size * beat);
                 GUI.backgroundColor = Tint(drop.FlashColor * 0.9f);
-                if (GUI.Button(button, GUIContent.none, buy)) drop.ClaimFlash();
+                if (Press(button, GUIContent.none, buy)) drop.ClaimFlash();
                 GUI.backgroundColor = Color.white;
 
                 Texture picture = drop.FlashReward == SupplyDrop.Reward.Surge ? icons[(int)StatType.Damage] : scrapIcon;
@@ -451,7 +456,8 @@ namespace RogueAI
             // Erasing the save is a testing tool: it is in the editor and in development builds only.
             bool testing = Application.isEditor || Debug.isDebugBuild;
             bool store = Shop.Instance != null;
-            float h = 46f + 12f + rowHeight * (2 + (store ? 1 : 0) + (testing ? 1 : 0)) + 30f + 64f;
+            bool choices = Privacy.CanReopen;
+            float h = 46f + 12f + rowHeight * (4 + (store ? 1 : 0) + (choices ? 1 : 0) + (testing ? 1 : 0)) + 30f + 64f;
             Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
             Fill(card, PanelColor);
             Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
@@ -464,10 +470,23 @@ namespace RogueAI
                 MusicPlayer.Muted = musicOn;
             y += rowHeight;
 
+            bool soundOn = Sfx.Enabled;
+            if (SettingsRow(card, y, "SOUND", soundOn ? "Effects on" : "Off", soundOn ? "ON" : "OFF", soundOn ? BuyColor : CannotBuyColor))
+                Sfx.Enabled = !soundOn;
+            y += rowHeight;
+
+            bool hapticsOn = Haptics.Enabled;
+            if (SettingsRow(card, y, "HAPTICS", hapticsOn ? "Taps you can feel" : "Off", hapticsOn ? "ON" : "OFF", hapticsOn ? BuyColor : CannotBuyColor))
+            {
+                Haptics.Enabled = !hapticsOn;
+                Haptics.Medium();
+            }
+            y += rowHeight;
+
             if (store)
             {
                 if (SettingsRow(card, y, "PURCHASES", "Get back what you bought before", "RESTORE", HeaderColor))
-                    Log("Nothing to restore: no store connected yet.");
+                    Shop.Instance.Restore();
                 y += rowHeight;
             }
 
@@ -475,6 +494,17 @@ namespace RogueAI
             if (SettingsRow(card, y, "PLAY STATISTICS", statsOn ? "Anonymous, helps improve the game" : "Nothing is sent", statsOn ? "ON" : "OFF", statsOn ? BuyColor : CannotBuyColor))
                 Telemetry.Enabled = !statsOn;
             y += rowHeight;
+
+            // Only for players who were shown Google's consent form: lets them change their answer.
+            if (choices)
+            {
+                if (SettingsRow(card, y, "PRIVACY CHOICES", "Change your ad and data consent", "OPEN", HeaderColor))
+                {
+                    settingsOpen = false;
+                    Privacy.Reopen();
+                }
+                y += rowHeight;
+            }
 
             bool armed = Time.unscaledTime < eraseArmedUntil;
             if (testing && SettingsRow(card, y, "ERASE PROGRESS", armed ? "Tap again to erase everything" : "Start again from the first vacuum",
@@ -497,11 +527,26 @@ namespace RogueAI
             GUI.contentColor = Color.white;
 
             GUI.backgroundColor = Tint(CardColor);
-            if (GUI.Button(new Rect(card.x + 20f, y + 30f, w - 40f, 46f), "CLOSE", buy)) settingsOpen = false;
+            if (Press(new Rect(card.x + 20f, y + 30f, w - 40f, 46f), "CLOSE", buy)) settingsOpen = false;
             GUI.backgroundColor = Color.white;
         }
 
         /// <summary>One line of the settings card: a name, a note under it and a button. True when the button is pressed.</summary>
+        /// <summary>Every button on the HUD goes through here, so each press makes the same soft click.</summary>
+        static bool Press(Rect r, string text, GUIStyle style)
+        {
+            if (!GUI.Button(r, text, style)) return false;
+            Sfx.Play(Sfx.Id.Tap);
+            return true;
+        }
+
+        static bool Press(Rect r, GUIContent content, GUIStyle style)
+        {
+            if (!GUI.Button(r, content, style)) return false;
+            Sfx.Play(Sfx.Id.Tap);
+            return true;
+        }
+
         bool SettingsRow(Rect card, float y, string name, string note, string button, Color buttonColor)
         {
             Rect row = new Rect(card.x + 8f, y, card.width - 16f, 58f);
@@ -512,12 +557,12 @@ namespace RogueAI
             GUI.contentColor = Color.white;
 
             GUI.backgroundColor = Tint(buttonColor);
-            bool pressed = GUI.Button(new Rect(row.xMax - 114f, row.y + 8f, 106f, row.height - 16f), button, buy);
+            bool pressed = Press(new Rect(row.xMax - 114f, row.y + 8f, 106f, row.height - 16f), button, buy);
             GUI.backgroundColor = Color.white;
             return pressed;
         }
 
-        /// <summary>The shop: a card over the game. Purchases are placeholders until a store is connected.</summary>
+        /// <summary>The shop: a card over the game. Only what is on sale is listed, at the store's own price.</summary>
         void DrawShop(Shop shop, float screenWidth, float screenHeight)
         {
             Color old = GUI.color;
@@ -528,23 +573,24 @@ namespace RogueAI
             const float rowHeight = 64f;
             int rows = 0;
             for (int i = 0; i < Shop.ProductCount; i++)
-                if (i != Shop.Starter || shop.Available(i)) rows++;
+                if (shop.Listed(i) && (i != Shop.Starter || shop.Available(i))) rows++;
 
             float w = Mathf.Min(screenWidth - 24f, 430f);
-            float h = 46f + 26f + rows * rowHeight + 64f;
+            float h = 46f + 8f + rows * rowHeight + 64f;
             Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
             Fill(card, PanelColor);
             Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
             GUI.Label(new Rect(card.x, card.y, w, 46f), "SHOP", header);
-            GUI.contentColor = Tint(DimText);
-            GUI.Label(new Rect(card.x, card.y + 48f, w, 22f), "PLACEHOLDER: NO STORE CONNECTED YET", centered);
-            GUI.contentColor = Color.white;
 
-            float y = card.y + 74f;
+            float y = card.y + 56f;
             for (int i = 0; i < Shop.ProductCount; i++)
             {
+                if (!shop.Listed(i)) continue;
                 bool available = shop.Available(i);
                 if (i == Shop.Starter && !available) continue;
+                // No price yet means the store has not answered: nothing can be bought.
+                string price = shop.Price(i);
+                bool ready = available && price.Length > 0 && !shop.Busy;
 
                 Rect row = new Rect(card.x + 8f, y, w - 16f, rowHeight - 6f);
                 Fill(row, CardColor);
@@ -553,15 +599,15 @@ namespace RogueAI
                 GUI.Label(new Rect(row.x + 12f, row.y + 30f, row.width - 120f, 22f), shop.Detail(i), small);
                 GUI.contentColor = Color.white;
 
-                GUI.backgroundColor = Tint(available ? BuyColor : CannotBuyColor);
-                if (GUI.Button(new Rect(row.xMax - 104f, row.y + 8f, 96f, row.height - 16f), available ? shop.Price(i) : "OWNED", buy) && available)
+                GUI.backgroundColor = Tint(ready ? BuyColor : CannotBuyColor);
+                if (Press(new Rect(row.xMax - 104f, row.y + 8f, 96f, row.height - 16f), !available ? "OWNED" : (price.Length > 0 ? price : "..."), buy) && ready)
                     shop.Buy(i);
                 GUI.backgroundColor = Color.white;
                 y += rowHeight;
             }
 
             GUI.backgroundColor = Tint(CardColor);
-            if (GUI.Button(new Rect(card.x + 20f, y + 6f, w - 40f, 46f), "CLOSE", buy)) shop.Open = false;
+            if (Press(new Rect(card.x + 20f, y + 6f, w - 40f, 46f), "CLOSE", buy)) shop.Open = false;
             GUI.backgroundColor = Color.white;
         }
 
@@ -585,11 +631,15 @@ namespace RogueAI
 
             if (ads.Playing)
             {
-                GUI.Label(new Rect(card.x, card.y + 50f, w, 40f), "AD PLAYING", header);
-                GUI.contentColor = Tint(DimText);
-                GUI.Label(new Rect(card.x, card.y + 92f, w, 26f), "PLACEHOLDER: NO AD NETWORK YET", centered);
-                GUI.contentColor = Color.white;
-                DrawBar(new Rect(card.x + 30f, card.y + 150f, w - 60f, 22f), ads.PlayingFraction, HeaderColor, "");
+                // On a phone the real ad covers this. In the editor it is the stand-in.
+                GUI.Label(new Rect(card.x, card.y + 50f, w, 40f), "AD", header);
+                if (Application.isEditor)
+                {
+                    GUI.contentColor = Tint(DimText);
+                    GUI.Label(new Rect(card.x, card.y + 92f, w, 26f), "EDITOR STAND-IN", centered);
+                    GUI.contentColor = Color.white;
+                    DrawBar(new Rect(card.x + 30f, card.y + 150f, w - 60f, 22f), ads.PlayingFraction, HeaderColor, "");
+                }
                 return;
             }
 
@@ -604,9 +654,9 @@ namespace RogueAI
             GUI.contentColor = Color.white;
 
             GUI.backgroundColor = Tint(BuyColor);
-            if (GUI.Button(new Rect(card.x + 20f, card.y + 96f, w - 40f, 62f), (Ads.Skipped ? "REVIVE HERE" : "REVIVE HERE   (WATCH AD)"), buy)) ads.AcceptRevive();
+            if (Press(new Rect(card.x + 20f, card.y + 96f, w - 40f, 62f), (Ads.Skipped ? "REVIVE HERE" : "REVIVE HERE   (WATCH AD)"), buy)) ads.AcceptRevive();
             GUI.backgroundColor = Tint(CardColor);
-            if (GUI.Button(new Rect(card.x + 20f, card.y + 172f, w - 40f, 62f), "BACK TO THE DOCK", buy)) ads.DeclineRevive();
+            if (Press(new Rect(card.x + 20f, card.y + 172f, w - 40f, 62f), "BACK TO THE DOCK", buy)) ads.DeclineRevive();
             GUI.backgroundColor = Color.white;
         }
 
@@ -677,7 +727,7 @@ namespace RogueAI
             GUI.backgroundColor = Tint(canBuy ? BuyColor : CannotBuyColor);
             // A price carries the scrap icon, so it is clear what is being spent.
             bool isPrice = buttonText.Length > 0 && char.IsDigit(buttonText[0]);
-            bool pressed = GUI.Button(buttonRect, isPrice ? "" : buttonText, buy);
+            bool pressed = Press(buttonRect, isPrice ? "" : buttonText, buy);
             GUI.backgroundColor = Color.white;
             if (isPrice)
             {

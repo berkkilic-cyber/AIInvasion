@@ -86,6 +86,7 @@ namespace RogueAI
             if (targets.Count == 0) return;
 
             nextAttack = Time.time + attackInterval;
+            Sfx.Play(Sfx.Id.Hit);
             for (int i = 0; i < targets.Count; i++)
             {
                 Beam(i).pulse = 1f;

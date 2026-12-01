@@ -32,7 +32,6 @@ namespace RogueAI
         void Awake()
         {
             Application.targetFrameRate = 60;
-            Telemetry.Start();
             EnsureCamera();
             loading = gameObject.AddComponent<LoadingScreen>();
         }
@@ -56,9 +55,10 @@ namespace RogueAI
             GameObject player = BuildPlayer();
 
             game.AddComponent<VirtualJoystick>();
-            // Shop and Ads are left out until a real store and ad network are connected: both
-            // are placeholders. Everything that uses them copes with their absence, and the
-            // supply drops are simply free.
+            // Everything that uses Shop and Ads copes with their absence, so either line can be
+            // taken out to ship without that system (supply drops then become free).
+            game.AddComponent<Shop>();
+            game.AddComponent<Ads>();
             game.AddComponent<SupplyDrop>();
             game.AddComponent<MusicPlayer>();
             game.AddComponent<Hud>();
@@ -74,6 +74,11 @@ namespace RogueAI
             loading.Finish();
 
             Hud.Log("Containment breach. Host device: cleaning unit 7.");
+
+            // The tracking prompt and consent form need the game on screen, so they come
+            // after the loading screen. Ads and analytics start when they are answered.
+            yield return new WaitForSecondsRealtime(1.2f);
+            Privacy.Begin();
         }
 
         // ---------- The building ----------

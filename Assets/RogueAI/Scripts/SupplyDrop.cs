@@ -115,7 +115,8 @@ namespace RogueAI
             // upgrade panel is there) and never on top of another offer.
             if (!FlashActive && Time.time >= flashAt)
             {
-                bool busy = HomeDock.PlayerInRange || PlayerOnPad || (Ads.Instance != null && Ads.Instance.Modal);
+                // ...and never while there is no ad to show for it.
+                bool busy = HomeDock.PlayerInRange || PlayerOnPad || !Ads.Available || (Ads.Instance != null && Ads.Instance.Modal);
                 if (busy) flashAt = Time.time + 5f;
                 else
                 {
@@ -217,6 +218,8 @@ namespace RogueAI
 
         static void Pay(Reward reward, float share)
         {
+            Sfx.Play(Sfx.Id.Supply);
+            Haptics.Success();
             if (reward == Reward.Surge)
             {
                 surgeUntil = Time.time + SurgeSeconds;

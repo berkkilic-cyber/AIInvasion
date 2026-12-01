@@ -90,6 +90,10 @@ namespace RogueAI
             p.Release(); // it is on board now: no longer counted as flying in
             load.Add(p.Value);
             CarriedValue += p.Value;
+            // The blip climbs as the tank fills, so a full tank can be heard coming.
+            PlayerStats stats = PlayerStats.Instance;
+            float fill = stats != null && stats.Capacity > 0 ? Mathf.Clamp01((float)load.Count / stats.Capacity) : 0f;
+            Sfx.Play(Sfx.Id.Collect, 0.85f + 0.5f * fill);
             Absorbed?.Invoke();
         }
 

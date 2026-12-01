@@ -197,6 +197,8 @@ namespace RogueAI
             LastUpgrade = ArmUpgrade;
             Save();
             Telemetry.ArmBought(Arms, form);
+            Sfx.Play(Sfx.Id.Buy);
+            Haptics.Light();
             Changed?.Invoke();
             return true;
         }
@@ -220,6 +222,8 @@ namespace RogueAI
             LastUpgrade = (int)t;
             Save();
             Telemetry.UpgradeBought(t.ToString(), levels[(int)t], form);
+            Sfx.Play(Sfx.Id.Buy);
+            Haptics.Light();
             Changed?.Invoke();
             return true;
         }
@@ -234,6 +238,8 @@ namespace RogueAI
             for (int i = 0; i < StatCount; i++) levels[i] = Mathf.Max(levels[i], LevelFloor);
             Save();
             Telemetry.Evolved(form, FormName);
+            Sfx.Play(Sfx.Id.Evolve);
+            Haptics.Heavy();
             Changed?.Invoke();
             return true;
         }

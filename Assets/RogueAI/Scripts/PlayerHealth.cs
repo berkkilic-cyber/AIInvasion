@@ -42,7 +42,17 @@ namespace RogueAI
             if (Invulnerable || amount <= 0f) return;
 
             Current -= amount;
-            if (Current <= 0f) Die();
+            if (Current <= 0f)
+            {
+                Sfx.Play(Sfx.Id.Down);
+                Haptics.Heavy();
+                Die();
+            }
+            else
+            {
+                Sfx.Play(Sfx.Id.Hurt);
+                Haptics.Medium();
+            }
         }
 
         void Die()

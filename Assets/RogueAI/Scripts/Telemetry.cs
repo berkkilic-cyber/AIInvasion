@@ -11,8 +11,9 @@ namespace RogueAI
     /// back (retention) and how far they get. Sessions and new players are counted by
     /// the SDK itself; the events below add where players are in the game.
     ///
-    /// Nothing is sent from the editor, so test runs do not pollute the numbers. The
-    /// player can turn it off in Settings. Each event name and its parameters must also
+    /// Nothing is sent from the editor, so test runs do not pollute the numbers. Nothing
+    /// is sent before the launch consent step either, and where the consent form applies
+    /// only if the player agreed (see Privacy). The player can turn it off in Settings. Each event name and its parameters must also
     /// be defined in the Unity dashboard (Analytics > Event Manager) or it is discarded.
     /// </summary>
     public static class Telemetry
@@ -33,19 +34,34 @@ namespace RogueAI
 
         static bool Live => !Application.isEditor && UnityServices.State == ServicesInitializationState.Initialized;
 
-        /// <summary>Call once at launch. Fails quietly: the game never waits on it.</summary>
-        public static async void Start()
+        /// <summary>What the launch consent step decided (see Privacy). Nothing starts before it has.</summary>
+        static bool allowed;
+        static bool starting;
+
+        /// <summary>
+        /// Called by Privacy when the launch questions are over, and again if the player
+        /// changes their answer. The service is only started once analytics is allowed.
+        /// Fails quietly: the game never waits on it.
+        /// </summary>
+        public static async void SetAllowed(bool value)
         {
+            allowed = value;
             if (Application.isEditor) return;
-            try
+
+            if (allowed && !starting && UnityServices.State == ServicesInitializationState.Uninitialized)
             {
-                await UnityServices.InitializeAsync();
-                ApplyConsent();
+                starting = true;
+                try
+                {
+                    await UnityServices.InitializeAsync();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning("Analytics did not start: " + e.Message);
+                }
+                starting = false;
             }
-            catch (Exception e)
-            {
-                Debug.LogWarning("Analytics did not start: " + e.Message);
-            }
+            ApplyConsent();
         }
 
         static void ApplyConsent()
@@ -54,7 +70,7 @@ namespace RogueAI
             try
             {
                 ConsentState state = EndUserConsent.GetConsentState();
-                state.AnalyticsIntent = Enabled ? ConsentStatus.Granted : ConsentStatus.Denied;
+                state.AnalyticsIntent = Enabled && allowed ? ConsentStatus.Granted : ConsentStatus.Denied;
                 EndUserConsent.SetConsentState(state);
             }
             catch (Exception e)
@@ -87,7 +103,7 @@ namespace RogueAI
 
         static void Send(CustomEvent e)
         {
-            if (!Live || !Enabled) return;
+            if (!Live || !Enabled || !allowed) return;
             try
             {
                 AnalyticsService.Instance.RecordEvent(e);

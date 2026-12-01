@@ -9,8 +9,9 @@ namespace RogueAI
     ///   - Double the haul: for a few seconds after banking a big load.
     ///   - Revive: on destruction, get up on the spot with the load, once per outing.
     ///
-    /// There is no ad network yet. "Watching" is a short placeholder screen, so the offers
-    /// can be judged in play before any SDK goes in. Swap Show() for the real call later.
+    /// The ads themselves come from AdNetwork (Google AdMob). In the editor "watching" is
+    /// a short stand-in screen, so the offers can be tried without a phone; a build never
+    /// shows that stand-in. When no ad is loaded the offers are hidden (see Available).
     /// The ladder lasts for the session; the daily reset comes with saving it.
     /// </summary>
     public class Ads : MonoBehaviour
@@ -35,7 +36,8 @@ namespace RogueAI
         bool reviveUsed;
         System.Action onRevive, onDecline;
 
-        System.Action reward;
+        System.Action reward, fallback;
+        bool editorAd;
         float adEnds;
         float timeScaleBefore = 1f;
 
@@ -46,6 +48,11 @@ namespace RogueAI
         public float BankMultiplier => Multiplier * (Shop.Instance != null ? Shop.Instance.Multiplier : 1f);
         /// <summary>True once the no-ads pass is owned: offers pay out at once.</summary>
         public static bool Skipped => Instance == null || (Shop.Instance != null && Shop.Instance.NoAds);
+        /// <summary>
+        /// True when an ad offer can be honoured right now: an ad is loaded, or none is
+        /// needed. The HUD hides its offers while this is false.
+        /// </summary>
+        public static bool Available => Skipped || Application.isEditor || AdNetwork.Ready;
         /// <summary>Which rung of the ladder the running boost is on, from 0.</summary>
         public int BoostLevel => boostStep;
         public float BoostSecondsLeft => Mathf.Max(0f, boostUntil - Time.time);
@@ -74,14 +81,18 @@ namespace RogueAI
         {
             if (HomeDock.PlayerInRange) reviveUsed = false; // a fresh outing
 
-            if (Playing && Time.unscaledTime >= adEnds)
-            {
-                Playing = false;
-                Time.timeScale = timeScaleBefore;
-                System.Action r = reward;
-                reward = null;
-                if (r != null) r();
-            }
+            AdNetwork.Tick();
+            if (Playing && editorAd && Time.unscaledTime >= adEnds) Finish(true);
+        }
+
+        /// <summary>The ad is over: the game resumes and the reward is paid if it was earned.</summary>
+        void Finish(bool earned)
+        {
+            Playing = false;
+            Time.timeScale = timeScaleBefore;
+            System.Action next = earned ? reward : fallback;
+            reward = fallback = null;
+            if (next != null) next();
         }
 
         public void WatchBoost()
@@ -122,7 +133,7 @@ namespace RogueAI
         /// </summary>
         public bool OfferRevive(System.Action revive, System.Action decline)
         {
-            if (reviveUsed || Modal) return false;
+            if (reviveUsed || Modal || !Available) return false;
             onRevive = revive;
             onDecline = decline;
             DeathPrompt = true;
@@ -136,10 +147,9 @@ namespace RogueAI
             if (!DeathPrompt) return;
             DeathPrompt = false;
             reviveUsed = true;
-            System.Action revive = onRevive;
-            Playing = true;                      // the pause carries straight on into the ad
-            adEnds = Time.unscaledTime + (Skipped ? 0f : PlaceholderAdSeconds);
-            reward = revive;
+            // The pause carries straight on into the ad. An ad that fails or is closed
+            // early counts as declining.
+            Show(onRevive, onDecline, true);
         }
 
         public void DeclineRevive()
@@ -158,20 +168,29 @@ namespace RogueAI
             Show(then);
         }
 
-        /// <summary>Placeholder for a rewarded ad: pauses, waits, then pays out. With the no-ads pass it pays at once.</summary>
-        void Show(System.Action then)
+        /// <summary>
+        /// Pauses the game, shows a rewarded ad and then runs <paramref name="then"/> if the
+        /// reward was earned, or <paramref name="otherwise"/> if not. With the no-ads pass it
+        /// pays at once. <paramref name="paused"/> says the game is paused already.
+        /// </summary>
+        void Show(System.Action then, System.Action otherwise = null, bool paused = false)
         {
             if (Modal) return;
+            if (!paused) timeScaleBefore = Time.timeScale;
+            reward = then;
+            fallback = otherwise;
+
             if (Skipped)
             {
-                if (then != null) then();
+                Finish(true);
                 return;
             }
-            Playing = true;
-            adEnds = Time.unscaledTime + PlaceholderAdSeconds;
-            reward = then;
-            timeScaleBefore = Time.timeScale;
+
             Time.timeScale = 0f;
+            Playing = true;
+            editorAd = Application.isEditor;
+            if (editorAd) adEnds = Time.unscaledTime + PlaceholderAdSeconds;
+            else if (!AdNetwork.Show(Finish)) Finish(false);
         }
     }
 }
