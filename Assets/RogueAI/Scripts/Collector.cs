@@ -14,6 +14,12 @@ namespace RogueAI
         /// <summary>Pieces on board, not yet banked at the dock.</summary>
         public int Carried => load.Count;
 
+        /// <summary>
+        /// Slots in use: the pieces on board plus those already flying in. This is what the
+        /// load bar shows, so the number on screen always agrees with whether more fits.
+        /// </summary>
+        public int Filled => load.Count + pending;
+
         /// <summary>What the pieces on board are worth in scrap.</summary>
         public int CarriedValue { get; private set; }
 
@@ -33,10 +39,17 @@ namespace RogueAI
             PlayerStats stats = PlayerStats.Instance;
             if (stats == null) return;
 
+            List<Pickup> list = Pickup.Active;
+
+            // Counted afresh every frame, so a piece that vanishes on its way in can never
+            // leave a slot reserved for good.
+            pending = 0;
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].IsClaimedBy(this)) pending++;
+
             int free = stats.Capacity - load.Count - pending;
             float rangeSqr = stats.Range * stats.Range;
             Vector3 pos = transform.position;
-            List<Pickup> list = Pickup.Active;
 
             for (int i = 0; i < list.Count; i++)
             {
@@ -53,32 +66,15 @@ namespace RogueAI
                     continue;
                 }
 
-                // A recovered load always fits, even if the tank filled up on the way back.
-                if (free <= 0 && !p.IgnoreCapacity)
-                {
-                    // Full: only worth taking if it beats the cheapest piece on board,
-                    // which is thrown out to make room. Keeps junk from blocking good scrap.
-                    if (!TryEvictCheaperThan(p.Value)) continue;
-                    free++;
-                }
+                // Full is full: nothing more comes in until the load is banked. The one
+                // exception is a recovered load, which always fits, even if the tank filled
+                // up on the way back.
+                if (free <= 0 && !p.IgnoreCapacity) continue;
 
                 p.Claim(this);
                 pending++;
                 free--;
             }
-        }
-
-        bool TryEvictCheaperThan(int value)
-        {
-            int worst = -1;
-            for (int i = 0; i < load.Count; i++)
-                if (worst < 0 || load[i] < load[worst]) worst = i;
-
-            if (worst < 0 || load[worst] >= value) return false;
-
-            CarriedValue -= load[worst];
-            load.RemoveAt(worst);
-            return true;
         }
 
         void HintRankLocked(int rank)
@@ -91,6 +87,7 @@ namespace RogueAI
         public void Absorb(Pickup p)
         {
             pending = Mathf.Max(0, pending - 1);
+            p.Release(); // it is on board now: no longer counted as flying in
             load.Add(p.Value);
             CarriedValue += p.Value;
             Absorbed?.Invoke();

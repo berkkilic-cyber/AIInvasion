@@ -1,4 +1,4 @@
-# Rogue AI — core loop prototype (Unity)
+# Robovore — core loop prototype (Unity)
 
 Playable grey-box of the main loop: move, auto-collect scrap, bank it at the dock,
 buy upgrades, watch the robot change shape.

@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace RogueAI
@@ -25,13 +26,27 @@ namespace RogueAI
         const float CrateSize = 0.54f;  // the SmallCrate model, before scaling
 
         Territory.Room currentRoom;
+        LoadingScreen loading;
         static Texture2D tileTexture;
 
         void Awake()
         {
             Application.targetFrameRate = 60;
+            Telemetry.Start();
+            EnsureCamera();
+            loading = gameObject.AddComponent<LoadingScreen>();
+        }
 
-            BuildArena();
+        /// <summary>
+        /// The building goes up a part per frame behind the loading screen, so the bar moves
+        /// and the phone never sits on a frozen black frame. The game itself starts in one go.
+        /// </summary>
+        IEnumerator Start()
+        {
+            yield return null; // one frame, so the loading screen is on before the work starts
+
+            IEnumerator arena = BuildArena();
+            while (arena.MoveNext()) yield return null;
 
             // Order matters: Wallet and PlayerStats must exist before the rest wakes up.
             var game = new GameObject("Game");
@@ -41,8 +56,9 @@ namespace RogueAI
             GameObject player = BuildPlayer();
 
             game.AddComponent<VirtualJoystick>();
-            game.AddComponent<Shop>();
-            game.AddComponent<Ads>();
+            // Shop and Ads are left out until a real store and ad network are connected: both
+            // are placeholders. Everything that uses them copes with their absence, and the
+            // supply drops are simply free.
             game.AddComponent<SupplyDrop>();
             game.AddComponent<MusicPlayer>();
             game.AddComponent<Hud>();
@@ -53,13 +69,21 @@ namespace RogueAI
             SetupCamera(player.transform);
             EnsureLight();
 
+            yield return null; // the first full frame is the slow one: keep it under the cover
+            yield return null;
+            loading.Finish();
+
             Hud.Log("Containment breach. Host device: cleaning unit 7.");
         }
 
         // ---------- The building ----------
 
-        void BuildArena()
+        /// <summary>Each step it yields is one notch on the loading bar.</summary>
+        IEnumerator BuildArena()
         {
+            const float steps = 11f;
+            int step = 0;
+
             var root = new GameObject("Arena").transform;
 
             // One dark slab under everything: it carries the collider and shows in doorways.
@@ -69,20 +93,31 @@ namespace RogueAI
             MaterialFactory.Prim(PrimitiveType.Plane, root, middle, new Vector3(width / 10f, 1f, depth / 10f), SlabColor, true).name = "Slab";
 
             foreach (Territory.Room room in Territory.Rooms) BuildFloor(root, room);
+            loading.Progress = ++step / steps; yield return null;
             BuildWalls(root);
+            loading.Progress = ++step / steps; yield return null;
             foreach (Territory.Door door in Territory.Doors) BuildDoor(root, door);
+            loading.Progress = ++step / steps; yield return null;
 
             DressAssemblyLab(root);
+            loading.Progress = ++step / steps; yield return null;
             DressWorkshop(root);
+            loading.Progress = ++step / steps; yield return null;
             DressStorage(root);
+            loading.Progress = ++step / steps; yield return null;
             DressCorridor(root);
+            loading.Progress = ++step / steps; yield return null;
             DressServerHall(root);
+            loading.Progress = ++step / steps; yield return null;
             DressCoolingPlant(root);
+            loading.Progress = ++step / steps; yield return null;
             DressHangar(root);
+            loading.Progress = ++step / steps; yield return null;
 
             // Nothing above moves, so draw it as a few meshes per room instead of hundreds of pieces.
             StaticMerge.Combine(root, out int pieces, out int meshes);
             Debug.Log("Building merged: " + pieces + " pieces into " + meshes + " meshes.");
+            loading.Progress = ++step / steps;
         }
 
         /// <summary>A tiled floor in the room's own colour. Unity's plane is 10 x 10 at scale 1.</summary>
@@ -532,16 +567,22 @@ namespace RogueAI
                 new Vector3(0.15f, 2f, 0.15f), DockColor);
         }
 
-        void SetupCamera(Transform target)
+        /// <summary>Wanted from the first frame: with no camera nothing clears the screen.</summary>
+        static Camera EnsureCamera()
         {
             Camera cam = Camera.main;
-            if (cam == null)
-            {
-                var go = new GameObject("Main Camera");
-                go.tag = "MainCamera";
-                cam = go.AddComponent<Camera>();
-                go.AddComponent<AudioListener>();
-            }
+            if (cam != null) return cam;
+
+            var go = new GameObject("Main Camera");
+            go.tag = "MainCamera";
+            cam = go.AddComponent<Camera>();
+            go.AddComponent<AudioListener>();
+            return cam;
+        }
+
+        void SetupCamera(Transform target)
+        {
+            Camera cam = EnsureCamera();
 
             // A tight depth range sorts close surfaces (floor layers, pads, strips) cleanly.
             cam.nearClipPlane = 0.5f;

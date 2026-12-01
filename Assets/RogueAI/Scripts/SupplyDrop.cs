@@ -152,12 +152,12 @@ namespace RogueAI
             }
         }
 
-        /// <summary>The player took the pad's offer: an ad, then the crate's contents.</summary>
+        /// <summary>The player took the pad's offer: an ad if there are ads, then the crate's contents.</summary>
         public void ClaimPad()
         {
-            if (!PadReady || !PlayerOnPad || Ads.Instance == null) return;
+            if (!PadReady || !PlayerOnPad) return;
             Reward reward = padReward;
-            Ads.Instance.Watch(() =>
+            AfterAd(() =>
             {
                 Pay(reward, PadShare);
                 padReadyAt = Time.time + PadCooldown;
@@ -168,10 +168,17 @@ namespace RogueAI
 
         public void ClaimFlash()
         {
-            if (!FlashActive || Ads.Instance == null) return;
+            if (!FlashActive) return;
             Reward reward = flashReward;
             flashUntil = -1f;
-            Ads.Instance.Watch(() => Pay(reward, FlashShare));
+            AfterAd(() => Pay(reward, FlashShare));
+        }
+
+        /// <summary>Without an ad system the reward is simply free.</summary>
+        static void AfterAd(System.Action reward)
+        {
+            if (Ads.Instance != null) Ads.Instance.Watch(reward);
+            else reward();
         }
 
         static Reward Roll(float golden, float surge)

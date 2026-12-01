@@ -196,6 +196,7 @@ namespace RogueAI
             extraArms++;
             LastUpgrade = ArmUpgrade;
             Save();
+            Telemetry.ArmBought(Arms, form);
             Changed?.Invoke();
             return true;
         }
@@ -218,6 +219,7 @@ namespace RogueAI
             levels[(int)t]++;
             LastUpgrade = (int)t;
             Save();
+            Telemetry.UpgradeBought(t.ToString(), levels[(int)t], form);
             Changed?.Invoke();
             return true;
         }
@@ -231,6 +233,7 @@ namespace RogueAI
             // The new body comes fully fitted: any stat left behind is lifted to the old cap.
             for (int i = 0; i < StatCount; i++) levels[i] = Mathf.Max(levels[i], LevelFloor);
             Save();
+            Telemetry.Evolved(form, FormName);
             Changed?.Invoke();
             return true;
         }

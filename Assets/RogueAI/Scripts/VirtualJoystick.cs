@@ -54,6 +54,7 @@ namespace RogueAI
         void OnGUI()
         {
             if (!active || circle == null) return;
+            GUI.depth = -10; // over the HUD: the stick can start on the upgrade panel
 
             float r = Radius;
             Vector2 knob = origin + Vector2.ClampMagnitude(current - origin, r);

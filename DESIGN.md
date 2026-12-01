@@ -1,4 +1,4 @@
-# Rogue AI — game design (working title)
+# Robovore — game design
 
 Hybrid-casual idle RPG for mobile, built in Unity. Reference: "Alien Invasion: RPG Idle
 Space" (same loop, own theme, own art). This file records the decisions made so far.

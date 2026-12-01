@@ -49,10 +49,14 @@ namespace RogueAI
 
         GUIStyle label, small, title, big, centered, barText, logText, round, buy, chip, header, priceText, bannerText;
         Texture2D roundTex;
+        Material pictureMaterial;
         Texture scrapIcon;
         static readonly string[] IconNames = { "Icon_Capacity", "Icon_Range", "Icon_Speed", "Icon_Damage", "Icon_Arms" };
         readonly Texture[] icons = new Texture[5];
         Rect panelRect;
+        // Buttons on the upgrade panel that would act on a tap. Only these stop the joystick:
+        // the rest of the panel sits where the thumb rests, so a drag from it steers.
+        readonly System.Collections.Generic.List<Rect> panelButtons = new System.Collections.Generic.List<Rect>();
         Rect resetRect, shopRect, claimRect, flashRect;
         static readonly Color SurgeColor = new Color(0.9f, 0.25f, 0.2f);
         bool settingsOpen;
@@ -98,7 +102,10 @@ namespace RogueAI
             if (Instance.settingsOpen) return true;
             if (Instance.resetRect.Contains(p) || Instance.shopRect.Contains(p)) return true;
             if (Instance.claimRect.Contains(p) || Instance.flashRect.Contains(p)) return true;
-            return HomeDock.PlayerInRange && Instance.panelRect.Contains(p);
+            if (!HomeDock.PlayerInRange) return false;
+            for (int i = 0; i < Instance.panelButtons.Count; i++)
+                if (Instance.panelButtons[i].Contains(p)) return true;
+            return false;
         }
 
         void OnGUI()
@@ -155,7 +162,7 @@ namespace RogueAI
             // Scrap: a dark pill with a piece of scrap (a hex nut), not a coin.
             Rect pill = new Rect(left, top, 176f, 42f);
             Fill(pill, PillColor);
-            GUI.DrawTexture(new Rect(pill.x + 8f, pill.y + 7f, 28f, 28f), scrapIcon, ScaleMode.ScaleToFit, true);
+            Picture(new Rect(pill.x + 8f, pill.y + 7f, 28f, 28f), scrapIcon);
             GUI.Label(new Rect(pill.x + 44f, pill.y, pill.width - 50f, pill.height), shownScrap >= 10000000f ? Short(Mathf.FloorToInt(shownScrap)) : Mathf.FloorToInt(shownScrap).ToString("N0"), big);
 
             resetRect = new Rect(right - 104f, top + 5f, 104f, 32f);
@@ -166,7 +173,7 @@ namespace RogueAI
                 settingsOpen = true;
                 eraseArmedUntil = -1f;
             }
-            shopRect = new Rect(resetRect.x - 80f, resetRect.y, 72f, 32f);
+            shopRect = Shop.Instance != null ? new Rect(resetRect.x - 80f, resetRect.y, 72f, 32f) : new Rect();
             GUI.backgroundColor = Tint(GoalColor * 0.85f);
             if (Shop.Instance != null && GUI.Button(shopRect, "SHOP", buy) && free) Shop.Instance.Open = true;
             GUI.backgroundColor = Color.white;
@@ -219,8 +226,8 @@ namespace RogueAI
             float y = Portrait ? top + (bottom - top) * 0.68f : bottom - 62f;
             Rect bar = new Rect(left + (width - barWidth) * 0.5f, y, barWidth, 30f);
 
-            float frac = stats.Capacity > 0 ? Mathf.Clamp01((float)collector.Carried / stats.Capacity) : 0f;
-            DrawBar(bar, frac, LoadColor, "LOAD  " + collector.Carried + " / " + stats.Capacity);
+            float frac = stats.Capacity > 0 ? Mathf.Clamp01((float)collector.Filled / stats.Capacity) : 0f;
+            DrawBar(bar, frac, LoadColor, "LOAD  " + collector.Filled + " / " + stats.Capacity);
 
             if (collector.Carried > 0)
             {
@@ -262,7 +269,8 @@ namespace RogueAI
             float ph = headerHeight + 8f + RowHeight * (PlayerStats.StatCount + 2) + 4f;
             Rect body = new Rect(left + (width - pw) * 0.5f, bottom - ph, pw, ph);
 
-            // The ad offer sits on top of the panel; everything it covers blocks the joystick.
+            // The ad offer sits on top of the panel.
+            panelButtons.Clear();
             Ads ads = Ads.Instance;
             float extra = ads != null ? bannerHeight + bannerGap : 0f;
             panelRect = new Rect(body.x, body.y - extra, pw, ph + extra);
@@ -330,7 +338,9 @@ namespace RogueAI
             GUI.contentColor = Color.white;
 
             GUI.backgroundColor = Tint(HeaderColor);
-            bool pressed = GUI.Button(new Rect(r.xMax - buttonWidth - 6f, r.y + 6f, buttonWidth, r.height - 12f), button, buy);
+            Rect buttonRect = new Rect(r.xMax - buttonWidth - 6f, r.y + 6f, buttonWidth, r.height - 12f);
+            panelButtons.Add(buttonRect);
+            bool pressed = GUI.Button(buttonRect, button, buy);
             GUI.backgroundColor = Color.white;
             if (!pressed) return;
 
@@ -418,7 +428,7 @@ namespace RogueAI
                 Texture picture = drop.FlashReward == SupplyDrop.Reward.Surge ? icons[(int)StatType.Damage] : scrapIcon;
                 float inner = size * beat * 0.62f;
                 if (picture != null)
-                    GUI.DrawTexture(new Rect(mid.x - inner * 0.5f, mid.y - inner * 0.5f, inner, inner), picture, ScaleMode.ScaleToFit, true);
+                    Picture(new Rect(mid.x - inner * 0.5f, mid.y - inner * 0.5f, inner, inner), picture);
 
                 Shadowed(new Rect(flashRect.x - 20f, flashRect.y + size + 12f, flashRect.width + 40f, 20f), drop.FlashShort, barText);
                 Fill(new Rect(flashRect.x + 8f, flashRect.yMax - 6f, Mathf.Max(6f, size * drop.FlashFraction), 5f), drop.FlashColor);
@@ -440,7 +450,8 @@ namespace RogueAI
             float w = Mathf.Min(screenWidth - 24f, 430f);
             // Erasing the save is a testing tool: it is in the editor and in development builds only.
             bool testing = Application.isEditor || Debug.isDebugBuild;
-            float h = 46f + 12f + rowHeight * (testing ? 3f : 2f) + 30f + 64f;
+            bool store = Shop.Instance != null;
+            float h = 46f + 12f + rowHeight * (2 + (store ? 1 : 0) + (testing ? 1 : 0)) + 30f + 64f;
             Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
             Fill(card, PanelColor);
             Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
@@ -453,8 +464,16 @@ namespace RogueAI
                 MusicPlayer.Muted = musicOn;
             y += rowHeight;
 
-            if (SettingsRow(card, y, "PURCHASES", "Get back what you bought before", "RESTORE", HeaderColor))
-                Log("Nothing to restore: no store connected yet.");
+            if (store)
+            {
+                if (SettingsRow(card, y, "PURCHASES", "Get back what you bought before", "RESTORE", HeaderColor))
+                    Log("Nothing to restore: no store connected yet.");
+                y += rowHeight;
+            }
+
+            bool statsOn = Telemetry.Enabled;
+            if (SettingsRow(card, y, "PLAY STATISTICS", statsOn ? "Anonymous, helps improve the game" : "Nothing is sent", statsOn ? "ON" : "OFF", statsOn ? BuyColor : CannotBuyColor))
+                Telemetry.Enabled = !statsOn;
             y += rowHeight;
 
             bool armed = Time.unscaledTime < eraseArmedUntil;
@@ -474,7 +493,7 @@ namespace RogueAI
             if (testing) y += rowHeight;
 
             GUI.contentColor = Tint(DimText);
-            GUI.Label(new Rect(card.x, y, w, 22f), "ROGUE AI   v" + Application.version, centered);
+            GUI.Label(new Rect(card.x, y, w, 22f), "ROBOVORE   v" + Application.version, centered);
             GUI.contentColor = Color.white;
 
             GUI.backgroundColor = Tint(CardColor);
@@ -601,7 +620,7 @@ namespace RogueAI
             if (stats.IsFinalForm)
             {
                 name = "EVOLVE";
-                detail = "Final form in this prototype";
+                detail = "Fully evolved";
                 buttonText = "MAX";
             }
             else if (!stats.EvolveReady)
@@ -635,7 +654,7 @@ namespace RogueAI
 
             Rect chipRect = new Rect(card.x + 7f, card.y + 7f, card.height - 14f, card.height - 14f);
             Fill(chipRect, chipColor);
-            if (icon != null) GUI.DrawTexture(new Rect(chipRect.x + 3f, chipRect.y + 3f, chipRect.width - 6f, chipRect.height - 6f), icon, ScaleMode.ScaleToFit, true);
+            if (icon != null) Picture(new Rect(chipRect.x + 3f, chipRect.y + 3f, chipRect.width - 6f, chipRect.height - 6f), icon);
             else GUI.Label(chipRect, chipText, chip);
 
             float textX = chipRect.xMax + 10f;
@@ -653,6 +672,7 @@ namespace RogueAI
             GUI.contentColor = Color.white;
 
             Rect buttonRect = new Rect(card.xMax - buttonWidth - 7f, card.y + 7f, buttonWidth, card.height - 14f);
+            if (canBuy) panelButtons.Add(buttonRect);
             GUI.enabled = canBuy;
             GUI.backgroundColor = Tint(canBuy ? BuyColor : CannotBuyColor);
             // A price carries the scrap icon, so it is clear what is being spent.
@@ -664,7 +684,7 @@ namespace RogueAI
                 const float iconSize = 20f;
                 float textWidth2 = buy.CalcSize(new GUIContent(buttonText)).x;
                 float startX = buttonRect.center.x - (iconSize + 5f + textWidth2) * 0.5f;
-                GUI.DrawTexture(new Rect(startX, buttonRect.center.y - iconSize * 0.5f, iconSize, iconSize), scrapIcon, ScaleMode.ScaleToFit, true);
+                Picture(new Rect(startX, buttonRect.center.y - iconSize * 0.5f, iconSize, iconSize), scrapIcon);
                 GUI.Label(new Rect(startX + iconSize + 5f, buttonRect.y, textWidth2 + 4f, buttonRect.height), buttonText, priceText);
             }
             GUI.enabled = true;
@@ -700,6 +720,37 @@ namespace RogueAI
             Color lin = c.linear;
             lin.a = c.a;
             return lin;
+        }
+
+        /// <summary>
+        /// An icon, fitted inside the rectangle, in the colours it was painted in. IMGUI's own
+        /// texture drawing washes pictures out in a linear-colour project, so they go through
+        /// a shader of their own. Fades like IMGUI does on a disabled control.
+        /// </summary>
+        void Picture(Rect r, Texture tex)
+        {
+            if (tex == null) return;
+            if (pictureMaterial == null)
+            {
+                GUI.DrawTexture(r, tex, ScaleMode.ScaleToFit, true);
+                return;
+            }
+            if (Event.current.type != EventType.Repaint) return;
+
+            float aspect = (float)tex.width / tex.height;
+            if (r.width / r.height > aspect)
+            {
+                float w = r.height * aspect;
+                r = new Rect(r.x + (r.width - w) * 0.5f, r.y, w, r.height);
+            }
+            else
+            {
+                float h = r.width / aspect;
+                r = new Rect(r.x, r.y + (r.height - h) * 0.5f, r.width, h);
+            }
+
+            pictureMaterial.SetColor("_Color", new Color(1f, 1f, 1f, GUI.color.a * (GUI.enabled ? 1f : 0.5f)));
+            Graphics.DrawTexture(r, tex, pictureMaterial);
         }
 
         /// <summary>A rounded rectangle in one colour.</summary>
@@ -795,6 +846,10 @@ namespace RogueAI
 
             const int radius = 10;
             roundTex = MakeRound(32, radius);
+
+            Shader pictureShader = Resources.Load<Shader>("Shaders/HudPicture");
+            if (pictureShader != null && pictureMaterial == null)
+                pictureMaterial = new Material(pictureShader) { hideFlags = HideFlags.HideAndDontSave };
 
             for (int i = 0; i < icons.Length; i++)
             {

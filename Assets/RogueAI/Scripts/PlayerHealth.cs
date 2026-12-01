@@ -47,6 +47,10 @@ namespace RogueAI
 
         void Die()
         {
+            Collector load = GetComponent<Collector>();
+            Telemetry.UnitDestroyed(PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0,
+                Territory.RoomAt(transform.position).name, load != null ? load.Carried : 0);
+
             // One chance per outing to get up on the spot for an ad; otherwise back to the dock.
             if (Ads.Instance != null && Ads.Instance.OfferRevive(Revive, Respawn))
             {

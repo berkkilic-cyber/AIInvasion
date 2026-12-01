@@ -45,7 +45,7 @@ namespace RogueAI
         /// <summary>What a banked load is multiplied by in all: the ad boost times anything bought in the shop.</summary>
         public float BankMultiplier => Multiplier * (Shop.Instance != null ? Shop.Instance.Multiplier : 1f);
         /// <summary>True once the no-ads pass is owned: offers pay out at once.</summary>
-        public static bool Skipped => Shop.Instance != null && Shop.Instance.NoAds;
+        public static bool Skipped => Instance == null || (Shop.Instance != null && Shop.Instance.NoAds);
         /// <summary>Which rung of the ladder the running boost is on, from 0.</summary>
         public int BoostLevel => boostStep;
         public float BoostSecondsLeft => Mathf.Max(0f, boostUntil - Time.time);
