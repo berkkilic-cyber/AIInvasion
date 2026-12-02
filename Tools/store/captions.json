@@ -1,0 +1,189 @@
+{
+  "_note": "Store screenshot captions. hero = one big word on the three panorama panels. Text between *asterisks* is drawn in the accent colour. Write each line in its final letter case (Turkish dotted capitals are not produced automatically). Never 'best', '#1', 'free' or a feature the game lacks.",
+  "en": {
+    "eat": [
+      "EAT",
+      "Start as a vacuum. Hoover up scrap."
+    ],
+    "upgrade": [
+      "UPGRADE",
+      "Bolt on arms, range, speed, damage"
+    ],
+    "evolve": [
+      "EVOLVE",
+      "Five forms, up to the War Machine"
+    ],
+    "fight": [
+      "*Idle* robot RPG",
+      "Your robot fights on its own"
+    ],
+    "upgrades": [
+      "Upgrades you can *see*",
+      "Every purchase changes your robot"
+    ],
+    "war": [
+      "Become the *War Machine*",
+      "Three wings, seven rooms to break into"
+    ],
+    "supply": [
+      "Grab *supply drops*",
+      "Golden crates and power surges"
+    ],
+    "search": "Eat. Upgrade. Evolve."
+  },
+  "de": {
+    "eat": [
+      "FRISS",
+      "Starte als Staubsauger. Sauge Schrott auf."
+    ],
+    "upgrade": [
+      "RÜSTE AUF",
+      "Mehr Arme, Reichweite, Tempo, Schaden"
+    ],
+    "evolve": [
+      "WERDE GRÖSSER",
+      "Fünf Formen bis zur Kriegsmaschine"
+    ],
+    "fight": [
+      "*Idle*-Roboter-RPG",
+      "Dein Roboter kämpft von selbst"
+    ],
+    "upgrades": [
+      "Upgrades, die man *sieht*",
+      "Jeder Kauf verändert deinen Roboter"
+    ],
+    "war": [
+      "Werde zur *Kriegsmaschine*",
+      "Drei Trakte, sieben Räume zum Erobern"
+    ],
+    "supply": [
+      "Schnapp dir *Nachschub*",
+      "Goldene Kisten und Energieschübe"
+    ],
+    "search": "Friss. Rüste auf. Wachse."
+  },
+  "es": {
+    "eat": [
+      "COME",
+      "Empiezas como aspiradora. Traga chatarra."
+    ],
+    "upgrade": [
+      "MEJORA",
+      "Más brazos, alcance, velocidad y daño"
+    ],
+    "evolve": [
+      "EVOLUCIONA",
+      "Cinco formas, hasta la Máquina de Guerra"
+    ],
+    "fight": [
+      "RPG *idle* de robots",
+      "Tu robot lucha por su cuenta"
+    ],
+    "upgrades": [
+      "Mejoras que se *ven*",
+      "Cada compra cambia tu robot"
+    ],
+    "war": [
+      "Sé la *Máquina de Guerra*",
+      "Tres alas, siete salas por asaltar"
+    ],
+    "supply": [
+      "Atrapa *suministros*",
+      "Cajas doradas y subidas de potencia"
+    ],
+    "search": "Come. Mejora. Evoluciona."
+  },
+  "fr": {
+    "eat": [
+      "MANGE",
+      "Tu débutes en aspirateur. Avale la ferraille."
+    ],
+    "upgrade": [
+      "AMÉLIORE",
+      "Plus de bras, de portée, de vitesse, de dégâts"
+    ],
+    "evolve": [
+      "ÉVOLUE",
+      "Cinq formes, jusqu'à la Machine de guerre"
+    ],
+    "fight": [
+      "RPG *idle* de robots",
+      "Ton robot se bat tout seul"
+    ],
+    "upgrades": [
+      "Des améliorations *visibles*",
+      "Chaque achat transforme ton robot"
+    ],
+    "war": [
+      "Deviens la *Machine de guerre*",
+      "Trois ailes, sept salles à envahir"
+    ],
+    "supply": [
+      "Attrape les *ravitaillements*",
+      "Caisses dorées et surtensions"
+    ],
+    "search": "Mange. Améliore. Évolue."
+  },
+  "pt": {
+    "eat": [
+      "COMA",
+      "Comece como aspirador. Engula sucata."
+    ],
+    "upgrade": [
+      "MELHORE",
+      "Mais braços, alcance, velocidade e dano"
+    ],
+    "evolve": [
+      "EVOLUA",
+      "Cinco formas, até a Máquina de Guerra"
+    ],
+    "fight": [
+      "RPG *idle* de robôs",
+      "Seu robô luta sozinho"
+    ],
+    "upgrades": [
+      "Melhorias que você *vê*",
+      "Cada compra muda o seu robô"
+    ],
+    "war": [
+      "Vire a *Máquina de Guerra*",
+      "Três alas, sete salas para invadir"
+    ],
+    "supply": [
+      "Pegue os *suprimentos*",
+      "Caixas douradas e surtos de energia"
+    ],
+    "search": "Coma. Melhore. Evolua."
+  },
+  "tr": {
+    "eat": [
+      "YE",
+      "Süpürge olarak başla. Hurdaları yut."
+    ],
+    "upgrade": [
+      "GELİŞTİR",
+      "Daha çok kol, menzil, hız ve hasar"
+    ],
+    "evolve": [
+      "EVRİL",
+      "Beş form, Savaş Makinesi'ne kadar"
+    ],
+    "fight": [
+      "*Idle* robot RPG",
+      "Robotun kendi kendine savaşır"
+    ],
+    "upgrades": [
+      "*Gözle görülen* geliştirmeler",
+      "Her alım robotunu değiştirir"
+    ],
+    "war": [
+      "*Savaş Makinesi* ol",
+      "Üç kanat, basılacak yedi oda"
+    ],
+    "supply": [
+      "*İkmal sandıklarını* kap",
+      "Altın sandıklar ve güç dalgaları"
+    ],
+    "search": "Ye. Geliştir. Evril."
+  }
+}
