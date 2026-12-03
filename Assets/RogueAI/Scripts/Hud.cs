@@ -67,7 +67,7 @@ namespace RogueAI
         const float BossBarReach = 14f; // metres from the robot within which a boss's bar shows
         static readonly Color BossColor = new Color(0.86f, 0.2f, 0.3f);
         Texture2D coreIcon;
-        GUIStyle tileName, tilePrice, bigNumber;
+        GUIStyle tileName, tilePrice, bigNumber, topButtonBig;
         GUIStyle tagText, smallRight, tiny, tinyRight, tinyCentered, statusLeft, statusBar, topButton, scrapText, pillText;
         Texture2D warningIcon;
         float bossShift; // how far the log line and the surge pill move down while a boss bar shows
@@ -196,6 +196,7 @@ namespace RogueAI
             if (Shop.Instance != null && Shop.Instance.Open) return true;
             if (Instance.settingsOpen || Instance.missionsOpen || Rating.Showing != Rating.Stage.Hidden) return true;
             if (FrenzyRoom.Instance != null && FrenzyRoom.Instance.CardUp) return true;
+            if (Drones.AwayCardUp || (Shop.Instance != null && Shop.Instance.OfferUp >= 0)) return true;
             if (Instance.resetRect.Contains(p) || Instance.shopRect.Contains(p) || Instance.missionsRect.Contains(p)) return true;
             if (Instance.claimRect.Contains(p) || Instance.flashRect.Contains(p)) return true;
             if (!HomeDock.PlayerInRange) return false;
@@ -248,7 +249,11 @@ namespace RogueAI
             shopOpen &= !away;
             rating &= !away;
             bool frenzyCard = frenzy != null && frenzy.CardUp && !modal && !rating && !away;
-            bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating || frenzyCard || away;
+            // The one-time pack for a new body: a card of its own, at the moment of evolution.
+            bool offer = shop != null && shop.OfferUp >= 0 && !modal && !away && !rating && !frenzyCard;
+            if (offer) settingsOpen = missionsOpen = shop.Open = false;
+            shopOpen &= !offer;
+            bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating || frenzyCard || away || offer;
             PanelOpen = panelOpen;
             shownBoss = boss;
             float pillY = top + 92f + bossShift; // the row under the status: log line at the left, timers at the right
@@ -278,6 +283,7 @@ namespace RogueAI
             else if (away) DrawAway(Screen.width / scale, Screen.height / scale);
             else if (rating) DrawRating(Screen.width / scale, Screen.height / scale); // alone: nothing under it to tap by mistake
             else if (frenzyCard) DrawFrenzyCard(frenzy, stats, collector, Screen.width / scale, Screen.height / scale);
+            else if (offer) DrawOffer(shop, Screen.width / scale, Screen.height / scale);
             else if (settingsOpen) DrawSettings(stats, wallet, Screen.width / scale, Screen.height / scale);
             else if (shopOpen) DrawShop(shop, Screen.width / scale, Screen.height / scale);
             else if (missionsOpen) DrawMissions(Screen.width / scale, Screen.height / scale);
@@ -297,7 +303,8 @@ namespace RogueAI
             // Top row: scrap at the left, the three buttons small at the right.
             const float buttonHeight = 26f;
             bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen && !missionsOpen
-                && Rating.Showing == Rating.Stage.Hidden && (FrenzyRoom.Instance == null || !FrenzyRoom.Instance.CardUp) && !Drones.AwayCardUp;
+                && Rating.Showing == Rating.Stage.Hidden && (FrenzyRoom.Instance == null || !FrenzyRoom.Instance.CardUp) && !Drones.AwayCardUp
+                && (Shop.Instance == null || Shop.Instance.OfferUp < 0);
             resetRect = new Rect(right - 78f, top + 2f, 78f, buttonHeight);
             GUI.backgroundColor = Tint(PillColor);
             if (Press(resetRect, "SETTINGS", topButton) && free)
@@ -1437,44 +1444,198 @@ namespace RogueAI
             GUI.color = old;
 
             const float rowHeight = 64f;
+            const float coresHeight = 132f;
+            const float vaultHeight = 84f;
+
+            // What is on the shelf today, top to bottom: a live offer, the things bought once, cores, the vault.
             int rows = 0;
-            for (int i = 0; i < Shop.ProductCount; i++)
-                if (shop.Listed(i) && (i != Shop.Starter || shop.Available(i))) rows++;
+            for (int i = Shop.OfferHacked; i <= Shop.OfferHumanoid; i++)
+                if (shop.Available(i)) rows++;
+            if (shop.Listed(Shop.Starter) && shop.Available(Shop.Starter)) rows++;
+            if (shop.Listed(Shop.NoAdsPass)) rows++;
+            if (shop.Listed(Shop.Double)) rows++;
+            bool cores = shop.Listed(Shop.CoresSmall) || shop.Listed(Shop.CoresMedium) || shop.Listed(Shop.CoresLarge);
+            bool vault = shop.Listed(Shop.Vault);
 
             float w = Mathf.Min(screenWidth - 24f, 430f);
-            float h = 46f + 8f + rows * rowHeight + 64f;
-            Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
+            float h = 46f + 8f + rows * rowHeight + (cores ? coresHeight : 0f) + (vault ? vaultHeight : 0f) + 58f;
+            Rect card = new Rect((screenWidth - w) * 0.5f, Mathf.Max(8f, (screenHeight - h) * 0.5f), w, h);
             Fill(card, PanelColor);
             Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
             GUI.Label(new Rect(card.x, card.y, w, 46f), "SHOP", header);
 
             float y = card.y + 56f;
-            for (int i = 0; i < Shop.ProductCount; i++)
+            for (int i = Shop.OfferHacked; i <= Shop.OfferHumanoid; i++)
             {
-                if (!shop.Listed(i)) continue;
-                bool available = shop.Available(i);
-                if (i == Shop.Starter && !available) continue;
-                // No price yet means the store has not answered: nothing can be bought.
-                string price = shop.Price(i);
-                bool ready = available && price.Length > 0 && !shop.Busy;
+                if (!shop.Available(i)) continue;
+                DrawShopRow(shop, i, new Rect(card.x + 8f, y, w - 16f, rowHeight - 6f), "ONE-TIME OFFER   " + LeftText(shop.OfferSecondsLeft(i)));
+                y += rowHeight;
+            }
+            foreach (int i in new[] { Shop.Starter, Shop.NoAdsPass, Shop.Double })
+            {
+                if (!shop.Listed(i) || (i == Shop.Starter && !shop.Available(i))) continue;
+                DrawShopRow(shop, i, new Rect(card.x + 8f, y, w - 16f, rowHeight - 6f), null);
+                y += rowHeight;
+            }
 
-                Rect row = new Rect(card.x + 8f, y, w - 16f, rowHeight - 6f);
-                Fill(row, CardColor);
-                GUI.Label(new Rect(row.x + 12f, row.y + 4f, row.width - 120f, 26f), shop.Name(i), label);
+            if (cores)
+            {
+                // Memory cores: three packs side by side, and the day's free one.
+                Rect head = new Rect(card.x + 12f, y, w - 24f, 30f);
+                GUI.contentColor = Tint(CoreColor);
+                GUI.Label(head, "MEMORY CORES", title);
                 GUI.contentColor = Tint(DimText);
-                GUI.Label(new Rect(row.x + 12f, row.y + 30f, row.width - 120f, 22f), shop.Detail(i), small);
+                float titleWidth = title.CalcSize(new GUIContent("MEMORY CORES")).x;
+                GUI.Label(new Rect(head.x + titleWidth + 10f, head.y + 2f, 120f, 28f), "You have " + Memory.Cores, small);
+                GUI.contentColor = Color.white;
+                if (Memory.DailyCoreReady)
+                {
+                    string text = (Ads.Skipped ? "CLAIM" : "WATCH AD") + ": +1 CORE";
+                    float bw = topButton.CalcSize(new GUIContent(text)).x + 18f;
+                    bool adReady = Ads.Available;
+                    GUI.enabled = adReady;
+                    GUI.backgroundColor = Tint(adReady ? HeaderColor : CannotBuyColor);
+                    if (Press(new Rect(head.xMax - bw, head.y + 2f, bw, 26f), adReady ? text : "LOADING AD...", topButton)) Memory.WatchDailyCore();
+                    GUI.backgroundColor = Color.white;
+                    GUI.enabled = true;
+                }
+
+                const float gap = 6f;
+                float tileWidth = (w - 16f - gap * 2f) / 3f;
+                for (int k = 0; k < 3; k++)
+                {
+                    int product = Shop.CoresSmall + k;
+                    if (!shop.Listed(product)) continue;
+                    Rect tile = new Rect(card.x + 8f + k * (tileWidth + gap), y + 32f, tileWidth, coresHeight - 38f);
+                    Fill(tile, CardColor);
+                    string amount = "+" + shop.Cores(product);
+                    float amountWidth = priceText.CalcSize(new GUIContent(amount)).x;
+                    float startX = tile.center.x - (22f + 6f + amountWidth) * 0.5f;
+                    Picture(new Rect(startX, tile.y + 9f, 22f, 22f), coreIcon);
+                    GUI.contentColor = Tint(CoreColor);
+                    GUI.Label(new Rect(startX + 28f, tile.y + 5f, amountWidth + 6f, 30f), amount, priceText);
+                    GUI.contentColor = Tint(DimText);
+                    GUI.Label(new Rect(tile.x, tile.y + 34f, tile.width, 18f), shop.Name(product), tinyCentered);
+                    GUI.contentColor = Color.white;
+
+                    string price = shop.Price(product);
+                    bool ready = price.Length > 0 && !shop.Busy;
+                    GUI.backgroundColor = Tint(ready ? BuyColor : CannotBuyColor);
+                    if (Press(new Rect(tile.x + 6f, tile.yMax - 38f, tile.width - 12f, 32f), price.Length > 0 ? price : "...", topButtonBig) && ready) shop.Buy(product);
+                    GUI.backgroundColor = Color.white;
+                }
+                y += coresHeight;
+            }
+
+            if (vault)
+            {
+                // The vault shows what is in it: the bar is the reason to open it.
+                Rect row = new Rect(card.x + 8f, y, w - 16f, vaultHeight - 6f);
+                Fill(row, CardColor);
+                int held = shop.VaultScrap;
+                int room = Mathf.Max(1, shop.VaultCapacity);
+                bool available = shop.Available(Shop.Vault);
+                GUI.Label(new Rect(row.x + 12f, row.y + 4f, row.width - 120f, 26f), shop.VaultFull ? "SCRAP VAULT: FULL" : "SCRAP VAULT", label);
+                Rect bar = new Rect(row.x + 12f, row.y + 32f, row.width - 128f, 20f);
+                Fill(bar, BarBack);
+                float frac = Mathf.Clamp01((float)held / room);
+                if (frac > 0f) Fill(new Rect(bar.x, bar.y, Mathf.Max(bar.height, bar.width * frac), bar.height), GoalColor);
+                Shadowed(bar, Short(held) + " / " + Short(room), barText);
+                GUI.contentColor = Tint(DimText);
+                GUI.Label(new Rect(row.x + 12f, row.y + 54f, row.width - 120f, 20f), available ? "Open it to take the lot. Then it fills again." : "Fills as you bank scrap at the dock.", tiny);
                 GUI.contentColor = Color.white;
 
+                string price = shop.Price(Shop.Vault);
+                bool ready = available && price.Length > 0 && !shop.Busy;
                 GUI.backgroundColor = Tint(ready ? BuyColor : CannotBuyColor);
-                if (Press(new Rect(row.xMax - 104f, row.y + 8f, 96f, row.height - 16f), !available ? "OWNED" : (price.Length > 0 ? price : "..."), buy) && ready)
-                    shop.Buy(i);
+                if (Press(new Rect(row.xMax - 104f, row.y + 10f, 96f, row.height - 20f), !available ? "FILLING" : (price.Length > 0 ? price : "..."), buy) && ready)
+                    shop.Buy(Shop.Vault);
                 GUI.backgroundColor = Color.white;
-                y += rowHeight;
+                y += vaultHeight;
             }
 
             GUI.backgroundColor = Tint(CardColor);
             if (Press(new Rect(card.x + 20f, y + 6f, w - 40f, 46f), "CLOSE", buy)) shop.Open = false;
             GUI.backgroundColor = Color.white;
+        }
+
+        /// <summary>One product of the shop: its name, what it gives and the store's price ("..." until the store has answered).</summary>
+        void DrawShopRow(Shop shop, int product, Rect row, string flag)
+        {
+            bool available = shop.Available(product);
+            // No price yet means the store has not answered: nothing can be bought.
+            string price = shop.Price(product);
+            bool ready = available && price.Length > 0 && !shop.Busy;
+
+            Fill(row, flag != null ? Color.Lerp(CardColor, GoalColor, 0.22f) : CardColor);
+            GUI.Label(new Rect(row.x + 12f, row.y + 4f, row.width - 120f, 26f), shop.Name(product), label);
+            GUI.contentColor = Tint(flag != null ? TextColor : DimText);
+            GUI.Label(new Rect(row.x + 12f, row.y + 30f, row.width - 120f, 22f), shop.Detail(product), small);
+            if (flag != null)
+            {
+                GUI.contentColor = Tint(GoalColor);
+                GUI.Label(new Rect(row.x + 12f, row.y - 1f, row.width - 22f, 14f), flag, tinyRight);
+            }
+            GUI.contentColor = Color.white;
+
+            GUI.backgroundColor = Tint(ready ? BuyColor : CannotBuyColor);
+            if (Press(new Rect(row.xMax - 104f, row.y + (flag != null ? 14f : 8f), 96f, row.height - (flag != null ? 20f : 16f)), !available ? "OWNED" : (price.Length > 0 ? price : "..."), buy) && ready)
+                shop.Buy(product);
+            GUI.backgroundColor = Color.white;
+        }
+
+        static string LeftText(double seconds)
+        {
+            int minutes = Mathf.CeilToInt((float)(seconds / 60.0));
+            return minutes >= 60 ? (minutes / 60) + " h " + (minutes % 60) + " min left" : minutes + " min left";
+        }
+
+        /// <summary>
+        /// The one-time pack for the form the robot has just become. Shown once, at the moment
+        /// of evolution; NOT NOW closes it and it waits in the shop for a day.
+        /// </summary>
+        void DrawOffer(Shop shop, float screenWidth, float screenHeight)
+        {
+            int product = shop.OfferUp;
+            Fill(new Rect(0f, 0f, screenWidth, screenHeight), new Color(0f, 0f, 0f, 0.72f));
+            float w = Mathf.Min(screenWidth - 28f, 380f);
+            const float h = 390f;
+            Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
+            Fill(card, new Color(PanelColor.r, PanelColor.g, PanelColor.b, 1f));
+            Fill(new Rect(card.x, card.y, w, 46f), GoalColor);
+            GUI.contentColor = Tint(new Color(0.12f, 0.1f, 0.05f));
+            GUI.Label(new Rect(card.x, card.y, w, 46f), shop.Name(product), header);
+            GUI.contentColor = Tint(GoalColor);
+            GUI.Label(new Rect(card.x, card.y + 52f, w, 22f), "ONE-TIME OFFER FOR YOUR NEW BODY", tinyCentered);
+            GUI.contentColor = Color.white;
+
+            // What is in it, one line each.
+            float y = card.y + 82f;
+            OfferLine(card, y, scrapIcon, "+" + shop.Scrap(product).ToString("N0") + " scrap", "about two hours of collecting");
+            OfferLine(card, y + 56f, scrapIcon, "A golden crate", "+" + SupplyDrop.GoldenAmount(SupplyDrop.PadShare).ToString("N0") + " scrap on top");
+            OfferLine(card, y + 112f, coreIcon, "+" + shop.Cores(product) + " memory cores", "for MEMORY upgrades that stay forever");
+
+            string price = shop.Price(product);
+            bool ready = shop.Available(product) && price.Length > 0 && !shop.Busy;
+            GUI.backgroundColor = Tint(ready ? BuyColor : CannotBuyColor);
+            if (Press(new Rect(card.x + 18f, card.y + 256f, w - 36f, 58f), price.Length > 0 ? "GET IT   " + price : "...", buy) && ready) shop.Buy(product);
+            GUI.backgroundColor = Tint(CardColor);
+            if (Press(new Rect(card.x + 18f, card.y + 322f, w - 36f, 40f), "NOT NOW", buy)) shop.CloseOffer();
+            GUI.backgroundColor = Color.white;
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(card.x, card.y + 364f, w, 20f), "It stays in the shop for 24 hours.", tinyCentered);
+            GUI.contentColor = Color.white;
+        }
+
+        void OfferLine(Rect card, float y, Texture icon, string what, string note)
+        {
+            Rect line = new Rect(card.x + 14f, y, card.width - 28f, 50f);
+            Fill(line, CardColor);
+            Picture(new Rect(line.x + 10f, line.y + 11f, 28f, 28f), icon);
+            GUI.Label(new Rect(line.x + 48f, line.y, line.width - 54f, 30f), what, title);
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(line.x + 48f, line.y + 26f, line.width - 54f, 22f), note, tiny);
+            GUI.contentColor = Color.white;
         }
 
         static string Clock(float seconds)
@@ -1536,9 +1697,9 @@ namespace RogueAI
             GUI.contentColor = Color.white;
 
             GUI.backgroundColor = Tint(BuyColor);
-            if (Press(new Rect(card.x + 20f, card.y + 96f + extra, w - 40f, 62f), (Ads.Skipped ? "REVIVE HERE" : "REVIVE HERE   (WATCH AD)"), buy)) ads.AcceptRevive();
+            if (Press(new Rect(card.x + 20f, card.y + 96f + extra, w - 40f, 62f), ads.KeepLoadOffer ? (Ads.Skipped ? "KEEP YOUR LOAD" : "WATCH AD: KEEP YOUR LOAD") : (Ads.Skipped ? "REVIVE HERE" : "REVIVE HERE   (WATCH AD)"), buy)) ads.AcceptRevive();
             GUI.backgroundColor = Tint(CardColor);
-            if (Press(new Rect(card.x + 20f, card.y + 172f + extra, w - 40f, 62f), "BACK TO THE DOCK", buy)) ads.DeclineRevive();
+            if (Press(new Rect(card.x + 20f, card.y + 172f + extra, w - 40f, 62f), ads.KeepLoadOffer ? "LOSE IT" : "BACK TO THE DOCK", buy)) ads.DeclineRevive();
             GUI.backgroundColor = Color.white;
         }
 
@@ -1876,6 +2037,7 @@ namespace RogueAI
             buy.active.textColor = new Color(1f, 1f, 1f, 0.7f);
             smallRight = new GUIStyle(small) { alignment = TextAnchor.UpperRight };
             topButton = new GUIStyle(buy) { fontSize = 14 };
+            topButtonBig = new GUIStyle(buy) { fontSize = 17 };
         }
     }
 }

@@ -16,6 +16,22 @@
     { "name": "Siege Unit", "level": 42 }
   ],
 
+  "shop": {
+    "doubleScrap": true,
+    "coresSmall": true,
+    "coresMedium": true,
+    "coresLarge": true,
+    "offerHackedVacuum": true,
+    "offerQuadruped": true,
+    "offerHumanoid": true,
+    "vault": true,
+    "coresInPack": [10, 30, 80],
+    "offerCores": [3, 5, 8],
+    "offerScrapMinutes": 120,
+    "vaultShare": 0.25,
+    "vaultMinutes": 90
+  },
+
   "economy": {
     "capacityGrowth": [1.18, 1.18, 1.18, 1.05, 1.03],
     "rangeGrowth": [1.18, 1.18, 1.18, 1.05, 1.03],

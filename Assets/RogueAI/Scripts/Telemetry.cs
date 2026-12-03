@@ -245,6 +245,21 @@ namespace RogueAI
             Send(new CustomEvent("drone_bought") { { "drones", drones }, { "cores_spent", coresSpent } });
         }
 
+        public static void OfferShown(string productId, int form)
+        {
+            Send(new CustomEvent("offer_shown") { { "product_id", productId }, { "form", form } });
+        }
+
+        public static void OfferBought(string productId, int form)
+        {
+            Send(new CustomEvent("offer_bought") { { "product_id", productId }, { "form", form } });
+        }
+
+        public static void VaultOpened(int amount)
+        {
+            Send(new CustomEvent("vault_opened") { { "amount", amount } });
+        }
+
         public static void AwayCollected(int amount, float hours, bool doubled)
         {
             Send(new CustomEvent("away_collected") { { "amount", amount }, { "hours", Mathf.Round(hours * 10f) / 10f }, { "doubled", doubled } });

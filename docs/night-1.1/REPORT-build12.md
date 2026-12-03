@@ -116,3 +116,50 @@ Decisions made for you in Part D:
 - Your Blender had another project open (Overheat/robots.blend). I did not touch it: the model was built by a second Blender running in the background on this project's file.
 
 Screenshots: `b12-drones-a.png`, `b12-away.png`.
+
+## Part E: shop and ads
+
+Done in code and tested in the editor (where there is no store: a purchase applies at once and the price reads TEST). Real purchases need the products created in App Store Connect and a TestFlight build.
+
+18. New products, all through Unity IAP, each with its own switch in `Assets/RogueAI/Resources/Balance/balance.json` under `"shop"` (set one to `false` and the product is not asked of the store and never shown):
+
+| Product ID | Type | What it is | In the pack | Suggested price | Switch |
+|---|---|---|---|---|---|
+| `com.bullgrinder.rogueai.doublescrap` | Non-consumable | Double Scrap: all scrap +1x forever | | $4.99 (tier 5) | `doubleScrap` |
+| `com.bullgrinder.rogueai.cores_small` | Consumable | Core Chip | 10 cores | $1.99 (tier 2) | `coresSmall` |
+| `com.bullgrinder.rogueai.cores_medium` | Consumable | Core Stack | 30 cores | $4.99 (tier 5) | `coresMedium` |
+| `com.bullgrinder.rogueai.cores_large` | Consumable | Core Bank | 80 cores | $9.99 (tier 10) | `coresLarge` |
+| `com.bullgrinder.rogueai.offer_hackedvacuum` | Non-consumable | Hacked Vacuum Pack | 2 h of scrap, golden crate, 3 cores | $1.99 (tier 2) | `offerHackedVacuum` |
+| `com.bullgrinder.rogueai.offer_quadruped` | Non-consumable | Quadruped Pack | 2 h of scrap, golden crate, 5 cores | $3.99 (tier 4) | `offerQuadruped` |
+| `com.bullgrinder.rogueai.offer_humanoid` | Non-consumable | Humanoid Pack | 2 h of scrap, golden crate, 8 cores | $6.99 (tier 7) | `offerHumanoid` |
+| `com.bullgrinder.rogueai.vault` | Consumable | Scrap Vault | whatever it holds | $2.99 (tier 3) | `vault` |
+
+The two existing IDs (`...removeads`, `...starterpack`) are unchanged.
+
+- **Evolution offers.** At the moment the robot becomes a Hacked Vacuum, a Quadruped or a Humanoid a card comes up once: the pack's name, its three contents, GET IT with the store's price, NOT NOW. Dismissed, it sits at the top of the shop with a countdown for 24 hours, then it is gone. A save already past a form never sees that form's offer. "2 hours of scrap" is 120 times the game's minute of unboosted play at the robot's form when it is bought.
+- **Scrap Vault.** A quarter of every load's plain value also goes into the vault when it is banked. It holds 90 minutes of unboosted play at the robot's present form, shows "107K / 351K" on a bar in the shop, and can be opened from one fifth full. Opening it pays the lot and empties it. About 70 minutes of play to the first opening, six hours to full.
+- **Restore Purchases** (in SETTINGS, as before) brings back Remove Ads, Double Scrap, the Starter Pack and the three evolution offers. Core packs and the vault are consumables and are handed over only at the moment they are paid for.
+- If the store cannot fetch the new IDs at all (not created, not approved), the shop asks once more for the two 1.0 products alone, so Remove Ads and the Starter Pack keep working whatever happens to the new ones.
+
+19. Rewarded ad placements. Every one is optional, pays at once for Remove Ads owners, and sends `reward_claimed` (placement, method):
+
+| Placement | Where | Rule |
+|---|---|---|
+| `away_collect` | the away card, WATCH AD: x2 | every return of 10 minutes or more |
+| `daily_core` | MEMORY tab and the shop, WATCH AD: +1 CORE | once a day (the device's date) |
+| `frenzy_keep_load` | destroyed in the Frenzy Room with a load: WATCH AD: KEEP YOUR LOAD / LOSE IT | once per visit; the robot still goes back to the dock, with the load |
+| `frenzy_clear` | the clear screen, WATCH AD: x2 REWARD | once per clear (built in Part B) |
+
+Existing placements are unchanged: `boost`, `boost_keep`, `haul`, `revive`, `supply_flash`, `mission`.
+
+20. Shop layout, top to bottom: any live one-time offer (highlighted, with its countdown), Starter Pack while it is on offer, Remove Ads, Double Scrap, MEMORY CORES (three packs side by side, your core count, the day's free core), the Scrap Vault with its bar, CLOSE. Every price is the store's own text; "..." until the store has answered, and nothing can be bought while it reads "...".
+
+Decisions made for you in Part E:
+- Destroyed in the Frenzy Room, in this order: Second Chance if owned (free, on the spot), then the usual REVIVE HERE ad (once per outing, as in 1.0), then KEEP YOUR LOAD (once per visit).
+- Core pack sizes 10 / 30 / 80 against a total of 253 cores to max everything; a first drone is 5.
+- The Hacked Vacuum Pack's two hours of scrap is more than that whole form costs unboosted (45 minutes). I kept your "about 2 hours" for all three; if that feels like too much for the first one, `shop.offerScrapMinutes` is one number for all three (say so if you want it per form).
+- The offers are non-consumables so that Restore can return them. On a new phone a restored offer pays its contents again once (the old save is gone with the old phone). ERASE PROGRESS does not clear the offers, so erasing cannot be used to collect their cores twice.
+- The Starter Pack and Double Scrap overlap (the pack includes Double Scrap). The pack is hidden once Double Scrap is owned, as before.
+- **Before you submit:** create the eight products in App Store Connect, or switch off the ones you do not create. A product that is on in the game and missing in the store shows "..." for ever.
+
+Screenshots: `b12-shop.png`, `b12-offer.png`, `b12-keep-load.png`.

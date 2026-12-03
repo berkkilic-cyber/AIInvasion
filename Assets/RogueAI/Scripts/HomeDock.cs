@@ -51,6 +51,7 @@ namespace RogueAI
                 Ads ads = Ads.Instance;
                 if (ads != null) amount = Mathf.RoundToInt(amount * ads.BankMultiplier); // the player's live multiplier pays out here
                 Wallet.Instance.Add(amount);
+                if (Shop.Instance != null) Shop.Instance.FillVault(plain); // a share goes into the Scrap Vault too
                 Telemetry.ScrapBanked(amount);
                 Missions.Count("banks");
                 Sfx.Play(Sfx.Id.Bank);

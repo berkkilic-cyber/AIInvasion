@@ -180,6 +180,8 @@ namespace RogueAI
         /// <summary>Told by the robot when it is destroyed inside, with what its tank was worth.</summary>
         /// <summary>Second Chance (MEMORY) gets the robot up once in each visit.</summary>
         public static bool SecondChanceUsed;
+        /// <summary>"Watch ad to keep your load" is offered once in each visit.</summary>
+        public static bool KeepLoadUsed;
 
         public static void Destroyed(int lost)
         {
@@ -524,6 +526,7 @@ namespace RogueAI
         {
             inside = true;
             SecondChanceUsed = false;
+            KeepLoadUsed = false;
             leaveReason = null;
             scrapLost = 0;
             visitStart = Time.time;

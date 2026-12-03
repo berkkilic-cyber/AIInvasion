@@ -238,6 +238,7 @@ namespace RogueAI
         public bool OfferRevive(System.Action revive, System.Action decline)
         {
             if (reviveUsed || Modal || !Available) return false;
+            KeepLoadOffer = false;
             onRevive = revive;
             onDecline = decline;
             DeathPrompt = true;
@@ -247,14 +248,36 @@ namespace RogueAI
             return true;
         }
 
+        /// <summary>True while the destroyed prompt offers to keep the load, not a revive (Frenzy Room).</summary>
+        public bool KeepLoadOffer { get; private set; }
+
+        /// <summary>
+        /// Destroyed in the Frenzy Room with a load on board: the robot goes back to the dock
+        /// either way, and for an ad the load goes with it. The same prompt as the revive.
+        /// </summary>
+        public bool OfferKeepLoad(System.Action keep, System.Action decline)
+        {
+            if (Modal || !Available) return false;
+            KeepLoadOffer = true;
+            onRevive = keep;
+            onDecline = decline;
+            DeathPrompt = true;
+            timeScaleBefore = Time.timeScale;
+            Time.timeScale = 0f;
+            if (!Skipped) Telemetry.AdOffered("frenzy_keep_load");
+            return true;
+        }
+
         public void AcceptRevive()
         {
             if (!DeathPrompt) return;
             DeathPrompt = false;
-            reviveUsed = true;
+            bool keepLoad = KeepLoadOffer;
+            KeepLoadOffer = false;
+            if (!keepLoad) reviveUsed = true;
             // The pause carries straight on into the ad. An ad that fails or is closed
             // early counts as declining.
-            Show(onRevive, "revive", onDecline, true);
+            Show(onRevive, keepLoad ? "frenzy_keep_load" : "revive", onDecline, true);
         }
 
         public void DeclineRevive()
@@ -262,7 +285,8 @@ namespace RogueAI
             if (!DeathPrompt) return;
             DeathPrompt = false;
             Time.timeScale = timeScaleBefore;
-            if (!Skipped) Telemetry.AdSkipped("revive", "declined");
+            if (!Skipped) Telemetry.AdSkipped(KeepLoadOffer ? "frenzy_keep_load" : "revive", "declined");
+            KeepLoadOffer = false;
             if (onDecline != null) onDecline();
         }
 

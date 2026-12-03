@@ -301,6 +301,7 @@ namespace RogueAI
             formBase = TotalLevel;
             Save();
             Telemetry.FormReached(form, FormName);
+            if (Shop.Instance != null) Shop.Instance.Evolved(form); // the one-time offer for this form
             Rating.HighPoint("evolution");
             Sfx.Play(Sfx.Id.Evolve);
             Haptics.Heavy();

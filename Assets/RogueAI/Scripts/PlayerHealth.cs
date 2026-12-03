@@ -34,6 +34,7 @@ namespace RogueAI
         bool reviveOffered;
         bool warnedLow;
         bool down; // destroyed, and the revive prompt is up
+        bool keepLoad; // this trip back to the dock takes the load with it (the Frenzy Room ad)
 
         void Awake()
         {
@@ -111,6 +112,24 @@ namespace RogueAI
                 down = true;
                 return;
             }
+            // In the Frenzy Room the load is the stake. Once in each visit an ad saves it:
+            // the robot still goes back to the dock, with the load on board.
+            Collector collector = GetComponent<Collector>();
+            if (FrenzyRoom.Contains(transform.position) && !FrenzyRoom.KeepLoadUsed && Ads.Instance != null
+                && collector != null && collector.Carried + Drones.Carried > 0
+                && Ads.Instance.OfferKeepLoad(RespawnWithLoad, Respawn))
+            {
+                FrenzyRoom.KeepLoadUsed = true;
+                Current = 0f;
+                down = true;
+                return;
+            }
+            Respawn();
+        }
+
+        void RespawnWithLoad()
+        {
+            keepLoad = true;
             Respawn();
         }
 
@@ -139,10 +158,12 @@ namespace RogueAI
             Collector collector = GetComponent<Collector>();
             // In the Frenzy Room the load is the stake: it does not wait at the crash site.
             bool gone = FrenzyRoom.Contains(where);
-            int lost = collector == null ? 0 : gone ? collector.LoseLoad() : collector.DropLoad(where);
+            bool kept = keepLoad;
+            keepLoad = false;
+            int lost = collector == null || kept ? 0 : gone ? collector.LoseLoad() : collector.DropLoad(where);
             if (gone) FrenzyRoom.Destroyed(lost);
             Report(lost);
-            Telemetry.ReviveUsed(false, "none", reviveOffered);
+            Telemetry.ReviveUsed(kept, kept ? "keep_load" : "none", reviveOffered || kept);
 
             // A CharacterController ignores direct position changes while enabled.
             CharacterController cc = GetComponent<CharacterController>();
@@ -156,7 +177,8 @@ namespace RogueAI
             // Say what did it and how the two compare, so the next outing can go differently.
             string by = DestroyedBy != null ? "Destroyed by " + DestroyedBy + "." : "Unit destroyed.";
             if (destroyedByLevel > 0 && PlayerStats.Instance != null) by += " You are level " + PlayerStats.Instance.RobotLevel + ".";
-            Hud.Log(lost > 0 ? by + " " + lost.ToString("N0") + (gone ? " scrap lost in the Frenzy Room." : " scrap left at crash site.") : by + " Restored at the dock.");
+            if (kept) Hud.Log(by + " Load kept: back at the dock with it.");
+            else Hud.Log(lost > 0 ? by + " " + lost.ToString("N0") + (gone ? " scrap lost in the Frenzy Room." : " scrap left at crash site.") : by + " Restored at the dock.");
             Died?.Invoke();
         }
     }

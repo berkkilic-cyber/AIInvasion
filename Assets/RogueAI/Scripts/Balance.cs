@@ -165,8 +165,32 @@ namespace RogueAI
         }
 
         [Serializable]
+        /// <summary>
+        /// The shop's switches and sizes. A product switched off here is not asked of the store
+        /// and never shown; the game plays the same without it.
+        /// </summary>
+        public class ShopConfig
+        {
+            public bool doubleScrap = true;
+            public bool coresSmall = true, coresMedium = true, coresLarge = true;
+            public bool offerHackedVacuum = true, offerQuadruped = true, offerHumanoid = true;
+            public bool vault = true;
+            /// <summary>Memory cores in the small, medium and large pack.</summary>
+            public int[] coresInPack = { 10, 30, 80 };
+            /// <summary>Memory cores in the Hacked Vacuum, Quadruped and Humanoid offer.</summary>
+            public int[] offerCores = { 3, 5, 8 };
+            /// <summary>Scrap in an evolution offer, in minutes of unboosted play at that form.</summary>
+            public float offerScrapMinutes = 120f;
+            /// <summary>The share of every banked load (its plain value) that also goes into the vault.</summary>
+            public float vaultShare = 0.25f;
+            /// <summary>What the vault holds when full, in minutes of unboosted play.</summary>
+            public float vaultMinutes = 90f;
+        }
+
+        [Serializable]
         public class Root
         {
+            public ShopConfig shop = new ShopConfig();
             public Economy economy = new Economy();
             public Density density = new Density();
             public Frenzy frenzy = new Frenzy();
