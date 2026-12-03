@@ -5,7 +5,8 @@ namespace RogueAI
     /// <summary>
     /// The three rewarded-ad offers, all of them the player's own choice:
     ///   - Boost: at the dock, multiplies every load banked for five minutes. Each ad
-    ///     climbs one step up the ladder and refills the timer.
+    ///     climbs one step up the ladder and refills the timer. A boost left to run out
+    ///     starts the ladder again at the first step.
     ///     When the timer runs out, a five-second popup offers the same multiplier back for one ad.
     ///   - Double the haul: for a few seconds after banking a big load.
     ///   - Revive: on destruction, get up on the spot with the load, once per outing.
@@ -34,6 +35,7 @@ namespace RogueAI
         float boostUntil = -1f;
         bool boostWasActive;
         float keepPendingUntil = -1f;
+        int keepWatched;   // the rung the ladder was on when the boost ran out, for the popup to restore
         float keepPromptUntil;
 
         int haulOffer;
@@ -109,7 +111,14 @@ namespace RogueAI
 
             // The boost has just run out: ask once, in a popup that closes itself.
             bool boostNow = BoostActive;
-            if (boostWasActive && !boostNow) keepPendingUntil = Time.time + KeepPendingSeconds;
+            if (boostWasActive && !boostNow)
+            {
+                keepPendingUntil = Time.time + KeepPendingSeconds;
+                // A boost that runs out starts the ladder again: the dock offers x2 next.
+                // Only the popup brings the old rung back.
+                keepWatched = boostsWatched;
+                boostsWatched = 0;
+            }
             boostWasActive = boostNow;
             if (boostNow) keepPendingUntil = -1f;
             // It waits for a free screen: never over another prompt, an ad or an open panel.
@@ -172,6 +181,7 @@ namespace RogueAI
             Show(() =>
             {
                 boostUntil = Time.time + BoostDuration;
+                boostsWatched = keepWatched; // the climb carries on from where it was
                 Hud.Log("Multiplier kept. Scrap value x" + Multiplier.ToString("0.#") + " for five minutes.");
             }, "boost_keep", null, true);
         }

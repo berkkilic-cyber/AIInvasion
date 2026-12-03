@@ -363,5 +363,6 @@ no longer scales with the multiplier.
 MULTIPLIER" with two buttons, GET x3 (WATCH AD) and CANCEL, for five seconds; the game is
 paused under it and it closes itself. One ad brings the same multiplier back for five minutes.
 It waits for a free screen (no other prompt, ad or open panel) for up to 30 seconds, then gives
-up. The ladder is not advanced, so the next dock ad still climbs a step. It reports through the
+up. Taking it keeps the ladder where it was, so the next dock ad still climbs a step. A boost
+left to run out (popup cancelled, timed out or not shown) starts the ladder again: the dock offers x2. It reports through the
 existing ad events with placement `boost_keep` (skip reasons `declined` and `expired`).
