@@ -7,7 +7,7 @@ The code that reads it is `Assets/RogueAI/Scripts/Balance.cs`.
 ## 1. The level gap rule
 
 - The robot's level is the average of its four stat levels (0-10 as a Vacuum Unit, then
-  10-25, 25-45, 45-60, 60-80). It is shown in the status line: `QUADRUPED  LV 38  RANK 3`.
+  10-25, 25-45, 45-60, 60-80). It is shown on the health bar: `QUADRUPED  LV 38`.
 - Every hostile machine has a level. Old machines: Sweeper 2, Sentry 8, Enforcer 14,
   Turret Mk2 22, Crusher 32, Siege Unit 42.
 - Gap = machine level minus robot level. The share of the robot's damage that lands:
@@ -20,13 +20,14 @@ The code that reads it is `Assets/RogueAI/Scripts/Balance.cs`.
   a gap of 3, a red pill with a warning triangle from a gap of 10.
 - The first time a red machine notices the robot, one log line says it is too strong for
   now (once per kind per session, no popup).
-- The hit label over a target says `DAMAGE 40%` when the gap is cutting damage.
+- The hit label over a target says `DAMAGE CUT TO 40%` when the gap is cutting damage,
+  `WEAK POINT x4` on a rear hit, and otherwise what the target pays: `+1,660 SCRAP`.
 - Machines never deal more damage because of the gap; only the robot's damage changes.
 
 ## 2. Bosses
 
 One per room except the Assembly Lab (the start room stays calm). A boss shows a health
-bar under the goal bar while the robot is within 14 m, pays straight into the wallet,
+bar under the status rows during the fight (and no floating name tag), pays straight into the wallet,
 repairs itself after 10 s out of combat (25% of its health per second), and comes back
 5 minutes after it is destroyed. The first defeat pays in full, later ones 25%.
 
@@ -38,10 +39,12 @@ repairs itself after 10 s out of combat (25% of its health per second), and come
 | Mainframe | Server Hall | 22 | 3,000 | 18 | ranged | 1,500 |
 | Chiller | Cooling Plant | 25 | 3,600 | 20 | melee | 2,200 |
 | Prototype Zero | Prototype Hangar | 45 | 10,000 | 55 | ranged | 20,000 |
-| Core Guardian | Foundry | 60 | 20,000 | 110 | melee | 400,000 |
+| Core Guardian | Foundry | 60 | 20,000 | 110 | melee | 160,000 |
 
 Rewards were sized against the next Evolve price of the form that fights them (430,
 7,600, 90,000 and 5,000,000): roughly a fifth of it for the last boss of each zone.
+The Core Guardian was 400,000 while a rank 4 piece was worth 600; it came down with the
+piece (see section 6).
 
 ## 3. Tough targets: vaults
 
@@ -56,7 +59,7 @@ behind it as it turns). It pays into the wallet and returns after 4 minutes.
 | Strongbox | Assembly Lab | 10 | 600 | 12 | 40 |
 | Data Vault | Server Hall | 25 | 5,000 | 45 | 600 |
 | Prototype Vault | Prototype Hangar | 45 | 30,000 | 150 | 8,000 |
-| Slag Vault | Foundry | 60 | 90,000 | 320 | 40,000 |
+| Slag Vault | Foundry | 60 | 90,000 | 320 | 30,000 |
 
 ## 4. Guarded scrap
 
@@ -86,7 +89,11 @@ arrived cannot beat it and has to dash in, grab and run. The cache's tag reads
 
 North of the Prototype Hangar, through a gate that stays shut until rank 4 (Humanoid and
 War Machine). Dark, soot-stained floor, molten strips under grates, smelters along the
-walls. Its scrap is rank 4: a piece is worth 600 (rank 3 is 120).
+walls. Its scrap is rank 4: a piece is worth 240, twice a rank 3 piece (120). It was 600
+at first, which made every reward sized to a full tank (supply crates, missions, the haul
+offer) five times bigger for a Humanoid overnight, while Humanoid and War Machine prices
+were set against rank 3 income. At 240 the 1.0 prices, the scrap packs and existing
+wallets keep their worth.
 
 | Machine | Lv | Health | Hit | Notes |
 |---|---|---|---|---|
@@ -98,12 +105,15 @@ walls. Its scrap is rank 4: a piece is worth 600 (rank 3 is 120).
 | Slag Vault | 60 | 90,000 | 320 | the vault |
 | Warden Mk4 | 60 | 30,000 | 600 | guards the cache |
 
-Foundry machines ignore a robot standing behind the shut gate and never make their home
-within 7 m of it.
+Foundry machines ignore a robot standing behind the shut gate. No hostile machine of any
+zone makes its home within 12 m (`entryClear`) of a doorway that leads in from a lower
+zone, and Slaggers and Arc Casters are leashed to 9 m, so a robot that has just reached
+rank 4 can stand at the gate, look in and walk out again.
 
 ## 7. Missions
 
-A MISSIONS button under the goal bar, green with a red count when rewards are waiting.
+A small MISSIONS button in the top row beside SHOP, green with a red count when rewards
+are waiting.
 
 - Daily: three, drawn at local midnight from a pool of 13, never two that count the same
   thing. Progress counts from the moment they are drawn.
@@ -111,6 +121,8 @@ A MISSIONS button under the goal bar, green with a red count when rewards are wa
 - Rewards: scrap worth a share of a full tank of the best scrap the robot can carry
   (the same yardstick as supply crates), a golden crate (the same, doubled), or a
   one-minute power surge. Never less than 25 scrap.
+- A goal a 1.0 player had already passed when missions arrive is marked done at once, for
+  10% of its reward (`goalCatchUpShare`), all in one payment and one log line.
 - One tap claims. The button then offers the same reward again for a rewarded ad
   (`x2 AD`). Owners of Remove Ads get the double at once (`CLAIM x2`), no ad.
 
@@ -122,6 +134,36 @@ vault; recycle a warden; open a supply crate. Rewards 0.3 to 0.6 of a tank, a go
 Goals: first machine, 100 and 1,000 machines; 1,000 and 10,000 pieces; each of the four
 evolutions; an extra arm; Foreman, Mainframe, Prototype Zero and Core Guardian; 10 bosses;
 first vault; 50 guarded pieces. Rewards 0.25 to 1 tank, golden crates for the big ones.
+
+## 7b. The HUD
+
+Top row: scrap, then MISSIONS, SHOP and SETTINGS as small buttons. Below it the health
+bar carries the form and level on the left, the health in the middle and the room name
+small on the right. NEXT is a thin strip under it. HP and LOAD are the largest things on
+screen; everything else is smaller. Every label is clamped to the safe area.
+
+## 7c. The camera
+
+`"camera"` in balance.json: `zoom` 1.05 (5% further out than 1.0), `formZoom` (a further
+step per form: 1, 1.02, 1.05, 1.08, 1.1), `belowCentre` 0.12 (the robot sits 6% of the
+screen height below the middle), `smoothSeconds` 0.5 (any change of zoom is 95% done in
+that time), and `rooms` (extra zoom for named rooms; the one entry is "Frenzy Room" x1.1,
+which does nothing until a room of that name exists). Health bars over machines and the
+dropped-load beacon grow by the same factor, so they keep their size on screen; level
+tags and labels are drawn in screen space and never change size.
+
+## 7d. Rating and ads
+
+- After an evolution, a boss defeat or a large mission reward (a golden crate or a whole
+  tank), the next time the robot stands on the dock with nothing else on screen: "Enjoying
+  Robovore?" YES asks for Apple's rating prompt; NOT REALLY shows "Tell us what to fix".
+  Never in the first session, before the first evolution, during a fight, or twice in one
+  app version. Settings has RATE ROBOVORE.
+- The email buttons (on the card and SEND FEEDBACK in Settings) appear once
+  `Rating.SupportEmail` is filled in.
+- A rewarded offer with no ad loaded shows a greyed LOADING AD... button and comes alive
+  when one arrives. The next ad starts loading as soon as one is shown; failed loads are
+  retried after 5, 15, 30 and then every 60 seconds.
 
 ## 8. Statistics
 
@@ -136,12 +178,20 @@ All through the existing `Telemetry.Send`, so the same consent switch applies.
 | `mission_completed` | `mission` string, `kind` string (`daily` or `goal`), `reward` string (`tanks`, `golden` or `surge`) |
 | `mission_reward_doubled` | `mission` string, `method` string (`ad` or `free`) |
 
+| `rating_card_shown` | `trigger` string (`evolution`, `boss_defeat`, `mission_reward`) |
+| `rating_card_answer` | `answer` string (`yes` or `not_really`) |
+| `rating_prompt_requested` | |
+| `rate_link_tapped` | |
+| `feedback_opened` | |
+| `ad_skipped` | now also `reason` = `load_failed` with `error_code` int (AdMob's code); `placement` is the offer, or `preload` |
+
 `mission_completed` is sent when the reward is claimed, not when the counter fills.
 
 ## 9. Saves
 
 Nothing existing is renamed or removed. New keys only: `rogueai.boss.<name>` (times
-defeated), `rogueai.count.<counter>` (mission counters) and `rogueai.mission.*`. A 1.0
+defeated), `rogueai.count.<counter>` (mission counters), `rogueai.mission.*`,
+`rogueai.rating.shown` and `rogueai.sessions`. A 1.0
 save loads with its scrap, form, levels and arms. Purchases and ad code are untouched
 apart from one new rewarded placement name, `mission`, passed to the existing
 `Ads.Watch`.

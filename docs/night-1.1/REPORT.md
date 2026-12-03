@@ -1,5 +1,11 @@
 # Night report: Robovore 1.0.1 and 1.1
 
+> **Superseded in part.** The section "Before TestFlight (1.1.0, build 7)" at the end of
+> this file records what changed after this report: rank 4 scrap is 240 (not 600), the
+> Core Guardian pays 160,000, the Slag Vault 30,000, the gate rule is 12 m, and the HUD,
+> camera, rating flow and ad loading are new. Where the two disagree, that section and
+> `docs/design-1.1.md` are right.
+
 Branch `v1.1`, six commits on top of `56db3b2`, nothing pushed, nothing uploaded.
 Design note with every number: `docs/design-1.1.md`.
 
@@ -196,3 +202,60 @@ from 31.9 MB to 33.4 MB (the new models) and the stripped code is the same size
 - Console: no errors, and the same three compiler warnings as before 1.1.
 - `Builds/iOS-1.1` and `Builds/dd-1.1` are throwaway folders from the size build
   (git-ignored); delete them when you like. `Builds/iOS` still holds the 1.0.1 project.
+
+## Before TestFlight (1.1.0, build 7)
+
+All checks below were run in Play mode in the editor, not on a phone.
+
+**Foundry gate.** Rule: no hostile home within 12 m of a doorway from a lower zone
+(`entryClear`), Slagger and Arc Caster leashed to 9 m. Two random layouts, fresh Humanoid
+(all stats 45, 4,200 health, no extra arms) standing just inside the gate for 20 s:
+3,920 / 4,200 and 4,200 / 4,200, alive after walking out both times.
+
+**Rank 4 scrap: 240 (2x rank 3), not higher prices.** Full tanks needed for 80% of a
+form's upgrades plus Evolve, at a mid-form tank:
+
+| Form | Upgrades + Evolve | Tank at 120 | at 240 | at 600 | Tanks at 240 |
+|---|---|---|---|---|---|
+| Quadruped (rank 3) | 570,506 | 12,960 | - | - | 44 |
+| Humanoid | 10,386,230 | 25,200 | 50,400 | 126,000 | 206 (was 412 in 1.0, 82 at 600) |
+| War Machine | 154,462,955 | 42,120 | 84,240 | 210,600 | 1,834 (was 3,667 in 1.0, 733 at 600) |
+
+Core Guardian 400,000 -> 160,000 (repeat 40,000), Slag Vault 40,000 -> 30,000.
+
+**Bosses.** All seven destroyed. First payouts 60 / 90 / 140 / 1,500 / 2,200 / 20,000 /
+160,000; repeats 25% of that; return measured at 300.1-300.2 s (Chiller, Prototype Zero,
+Core Guardian timed exactly; the others were back when next looked at). Finding: a robot
+at the boss's own level standing still with one arm loses to the Foreman, Mainframe,
+Chiller, Prototype Zero and Core Guardian, mostly because neighbours join in. Set-ups
+that won: Foreman L12 Hacked Vacuum, Forklift L12, Gatekeeper L14, Mainframe L30
+Quadruped, Chiller L40 Quadruped with 4 arms, Prototype Zero L55 Humanoid with 4 arms,
+Core Guardian L75 War Machine with 4 arms (ended on 7-9% health).
+
+**Goal catch-up.** A 1.0 Quadruped save (227 scrap) loads with form, levels and arms and
+gets +1,620 for 3 goals already passed, once.
+
+**Midnight.** With the game's clock moved to 23:59:57 and then past 00:00: a new set of
+three, states open, progress from zero, goals untouched. A finished daily that was not
+claimed before midnight is lost. **CLAIM x2** with Remove Ads: a 3,888 reward paid 7,776
+at once, no ad offer afterwards.
+
+**Rating card.** Not shown in the first session; waits while away from the dock or while
+a panel is open; shown once per version; both answers work. Apple's own prompt cannot
+appear in the editor.
+
+**Ads.** LOADING AD... seen on the dock banner, the supply pad and the mission double;
+they come alive when an ad is available. The retry timing and the AdMob error code need
+a device with no network to see for real.
+
+**Frame rate** (editor in front, game view 1284x2778, Quadruped, about 115 machines
+alive): Workshop 60.0 fps at the game's 60 cap, 339 fps uncapped (1% worst frame 6.7 ms);
+Server Hall 59.2 capped, 411 uncapped (1% worst 5.0 ms). Editor on a Mac, so headroom,
+not phone numbers.
+
+**Camera.** Evolving from vacuum to War Machine: zoom settles in 0.50 s. Room step x1.1
+verified by pointing it at the Main Corridor for a moment. There is no "Frenzy Room" in
+the project.
+
+Screenshots: `hud-before-*`, `hud-after-*` (and `-small-` for a 750x1334 phone),
+`camera-before-*`, `camera-after-*`, `rating-card*.png`.
