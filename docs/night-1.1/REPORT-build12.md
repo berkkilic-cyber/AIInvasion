@@ -91,7 +91,28 @@ Decisions made for you in Part C:
 - Head Start has little use today because the game never restarts except by ERASE; I built it for ESCAPE (Part F), which will. Buying it lifts any stat that is still below the head-start level on the spot, so it is never a wasted purchase for a young robot.
 - Scrap Sense multiplies the load's plain value, so it stacks with the scrap multiplier (x4 with Scrap Sense 5 banks x6). This is the one place something multiplies; adding it to the multiplier would have made a 50% upgrade worth only 12% to a boosted player.
 - Deep Tank raises the tank, so everything sized in tanks (drops, Frenzy rewards, missions) grows with it.
-- Total core supply without buying: 4 evolutions + 9 bosses + Frenzy stages (unlimited, one each) + one a day from the ad. Maxing everything costs 9 x 19 + 5 + 20 (drones) + 57 (drone upgrades) = 253 cores, so there is always something to aim for.
+- Total core supply without buying: 4 evolutions + 7 bosses + Frenzy stages (unlimited, one each) + one a day from the ad. Maxing everything costs 9 x 19 + 5 + 20 (drones) + 57 (drone upgrades) = 253 cores, so there is always something to aim for.
 - New events: `core_earned` (source, amount, total), `memory_upgrade_bought` (upgrade, level, cores_spent), `drone_bought` (drones, cores_spent). The daily core ad uses placement `daily_core`.
 
 Screenshot: `b12-memory-tab.png`.
+
+## Part D: drones
+
+Done.
+
+13. Two identical drones in MEMORY: DRONE 1 for 5 cores, DRONE 2 for 15 (one tile that changes its name).
+14. In play each drone hovers off one of the robot's shoulders, lifts loose scrap from just outside the robot's own ring and carries it in an open hopper; the heap in the hopper rises as it fills and takes the colour of the scrap's rank. The load bar has a second segment: "35 / 130" then "+ 4 / 40". Tank and hoppers bank together at the dock; the hoppers go with the load when the robot is destroyed (left at the crash site outside the Frenzy Room, lost inside it, the same as the tank). Drones have no colliders: they do not fight and nothing can hit them.
+    - Pace: every piece the robot takes in earns each drone 10% of a pickup of its own (DRONE SPEED: +2% a level, 20% at level 5). With the tank full the drones carry on alone, slowly, until the hoppers are full too, so the hoppers really are extra capacity.
+    - Hopper size: 15% of the tank each (POD SIZE: +3% a level, 30% at level 5).
+    - They take ordinary floor scrap only; a guarded cache and a dropped load are left to the robot.
+15. Away: the game stamps the time every 15 seconds and when it is put away. On the way back in, after ten minutes or more, each drone has found 1.5 minutes of unboosted play per hour away (`economy.awayMinutesPerHour` in balance.json; a supply crate is the game's "one minute of play"), up to 2 hours. The card reads "Your drones collected N scrap while you were away" around one big number, shows the drones, a bar of time out against the time they can stay out, and two buttons: WATCH AD: x2 +N (the big green one) and COLLECT +N. The game is paused under it. An ad closed early brings the card back; quitting with the card up keeps the scrap for next time. Placement `away_collect`, event `away_collected` (amount, hours, doubled).
+16. MEMORY levels for drones, shown once a drone is owned: POD SIZE, DRONE SPEED (pickup speed; it also raises the away rate), AWAY HOURS (+1 hour a level, 7 hours at level 5).
+17. One model, `ScrapDrone` (collection in `Art/RogueAI_Models_1.1.blend`, recipe in `docs/night-1.1/blender/rai_b12.py` and as the text block `rai_b12`): a quadcopter around an orange open hopper, built with the project's own builder and finish pass (panel lines, baked shading, the shared RAI materials). 1,016 triangles in six objects: the body, four rotors that spin, and the heap. Preview: `Art/Previews/ScrapDrone.png`.
+
+Decisions made for you in Part D:
+- Away size. Two drones for the full two hours bring 6 minutes of unboosted play (12 with the ad); at seven hours 21 minutes (42 with the ad). It is not multiplied by the scrap multiplier, like the supply crates. One number to change if you want it stronger.
+- The away find is sized to the robot's form when the player comes back.
+- "Pods lost with the load": outside the Frenzy Room the load is not lost today, it waits at the crash site, so the hoppers wait there with it.
+- Your Blender had another project open (Overheat/robots.blend). I did not touch it: the model was built by a second Blender running in the background on this project's file.
+
+Screenshots: `b12-drones-a.png`, `b12-away.png`.

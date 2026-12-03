@@ -53,7 +53,7 @@ namespace RogueAI
         const float FastBootShare = 0.05f;   // off the Evolve price, per level
         const float SalvageShare = 0.15f;    // more from the Frenzy Room, per level
         const float PodShare = 0.15f, PodStep = 0.03f;     // one drone's pod, as a share of the tank
-        const float DroneRate = 0.12f, DroneRateStep = 0.02f; // one drone's pickups, as a share of the robot's own
+        const float DroneRate = 0.10f, DroneRateStep = 0.02f; // one drone's pickups, as a share of the robot's own
         const float AwayBase = 2f, AwayStep = 1f;           // hours a drone keeps collecting while the game is shut
 
         /// <summary>Raised when cores are earned or spent.</summary>
@@ -171,6 +171,8 @@ namespace RogueAI
         public static float PodShareOfTank => PodShare + PodStep * Level(Up.PodSize);
         /// <summary>One drone's pickups, as a share of what the robot itself collects.</summary>
         public static float DronePickupShare => DroneRate + DroneRateStep * Level(Up.PickupSpeed);
+        /// <summary>How much faster the drones work than they did when bought.</summary>
+        public static float DronePace => DronePickupShare / DroneRate;
         public static float AwayHoursMax => AwayBase + AwayStep * Level(Up.AwayHours);
 
         // ---------- Earning ----------

@@ -48,11 +48,13 @@ namespace RogueAI
         public GuardedCache Cache;
 
         Collector target;
+        Transform flyTo;                    // a collector drone that has claimed it, instead of the robot
+        System.Action<Pickup> arrived;
         float pullTime;
         float age;
         Vector3 baseScale;
 
-        public bool Claimed => target != null;
+        public bool Claimed => target != null || flyTo != null;
 
         void Awake() { baseScale = transform.localScale; }
         void OnEnable() { Active.Add(this); }
@@ -142,18 +144,33 @@ namespace RogueAI
 
         public bool IsClaimedBy(Collector collector) => target == collector;
 
+        /// <summary>A collector drone takes it: it flies there and is handed over on arrival.</summary>
+        public void ClaimFor(Transform to, System.Action<Pickup> then)
+        {
+            flyTo = to;
+            arrived = then;
+        }
+
+        public bool IsFlyingTo(Transform to) => to != null && flyTo == to;
+
+        /// <summary>The colour of ordinary scrap of a rank.</summary>
+        public static Color ColorOf(int rank) => ScrapColors[Mathf.Clamp(rank, 1, MaxRank) - 1];
+
         /// <summary>Lets go of a claimed pickup so it can be collected again later.</summary>
         public void Release()
         {
             target = null;
+            flyTo = null;
+            arrived = null;
             pullTime = 0f;
             transform.localScale = baseScale;
         }
 
         void Update()
         {
-            if (target == null)
+            if (target == null && flyTo == null)
             {
+                if (arrived != null) Release(); // the drone it was flying to is gone
                 transform.Rotate(0f, 40f * Time.deltaTime, 0f, Space.World);
                 if (Lifetime > 0f)
                 {
@@ -164,7 +181,7 @@ namespace RogueAI
             }
 
             pullTime += Time.deltaTime;
-            Vector3 goal = target.transform.position + Vector3.up * 0.4f;
+            Vector3 goal = target != null ? target.transform.position + Vector3.up * 0.4f : flyTo.position + Vector3.up * 0.15f;
             float speed = 6f + pullTime * 30f;
 
             transform.position = Vector3.MoveTowards(transform.position, goal, speed * Time.deltaTime);
@@ -172,7 +189,8 @@ namespace RogueAI
 
             if ((transform.position - goal).sqrMagnitude < 0.04f)
             {
-                target.Absorb(this);
+                if (target != null) target.Absorb(this);
+                else if (arrived != null) arrived(this);
                 Destroy(gameObject);
             }
         }

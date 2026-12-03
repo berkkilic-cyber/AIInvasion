@@ -245,6 +245,11 @@ namespace RogueAI
             Send(new CustomEvent("drone_bought") { { "drones", drones }, { "cores_spent", coresSpent } });
         }
 
+        public static void AwayCollected(int amount, float hours, bool doubled)
+        {
+            Send(new CustomEvent("away_collected") { { "amount", amount }, { "hours", Mathf.Round(hours * 10f) / 10f }, { "doubled", doubled } });
+        }
+
         // ---------- 1.1: bosses, tough targets, guarded scrap, missions ----------
 
         public static void BossStarted(string boss, string room, int robotLevel, int form)

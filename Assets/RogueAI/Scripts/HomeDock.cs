@@ -43,10 +43,10 @@ namespace RogueAI
             d.y = 0f;
             PlayerInRange = d.sqrMagnitude <= radius * radius;
 
-            if (PlayerInRange && collector.Carried > 0 && Wallet.Instance != null)
+            if (PlayerInRange && (collector.Carried > 0 || Drones.Carried > 0) && Wallet.Instance != null)
             {
-                int pieces = collector.Carried;
-                int plain = Mathf.RoundToInt(collector.Unload() * Memory.ScrapValue); // Scrap Sense (MEMORY)
+                int pieces = collector.Carried + Drones.Carried; // tank and hoppers bank together
+                int plain = Mathf.RoundToInt((collector.Unload() + Drones.Unload()) * Memory.ScrapValue); // Scrap Sense (MEMORY)
                 int amount = plain;
                 Ads ads = Ads.Instance;
                 if (ads != null) amount = Mathf.RoundToInt(amount * ads.BankMultiplier); // the player's live multiplier pays out here

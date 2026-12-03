@@ -33,6 +33,8 @@ namespace RogueAI
         void Awake()
         {
             Instance = this;
+            // The collector drones (MEMORY) fly with whatever collects.
+            if (GetComponent<Drones>() == null) gameObject.AddComponent<Drones>();
         }
 
         void Update()
@@ -123,7 +125,8 @@ namespace RogueAI
             for (int i = 0; i < list.Count; i++)
                 if (list[i].IsClaimedBy(this)) list[i].Release();
             pending = 0;
-            return Unload();
+            Drones.LetGo();
+            return Unload() + Drones.Unload(); // the drones' hoppers go with the load
         }
 
         /// <summary>Leaves the whole load on the floor at a position (on death). Returns what it was worth.</summary>
@@ -135,8 +138,13 @@ namespace RogueAI
                 if (list[i].IsClaimedBy(this)) list[i].Release();
             pending = 0;
 
-            if (load.Count > 0) DroppedLoad.Create(where, new List<int>(load));
-            return Unload();
+            // The drones' hoppers are part of the load: they are left with it.
+            Drones.LetGo();
+            var pieces = new List<int>(load);
+            int pods = Drones.CarriedValue;
+            Drones.TakePieces(pieces);
+            if (pieces.Count > 0) DroppedLoad.Create(where, pieces);
+            return Unload() + pods;
         }
     }
 }

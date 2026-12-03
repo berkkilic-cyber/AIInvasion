@@ -26,7 +26,7 @@ namespace RogueAI
         const float FirstDropAfter = 60f;
         const float PadCooldown = 240f;
         /// <summary>A scrap crate is worth this many full tanks, set per form in the balance file; a golden one twice that.</summary>
-        static float PadShare
+        public static float PadShare
         {
             get
             {

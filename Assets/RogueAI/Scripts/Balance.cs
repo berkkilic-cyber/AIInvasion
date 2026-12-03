@@ -90,6 +90,8 @@ namespace RogueAI
             public float[] formCostMultiplier = { 1f, 1.6f, 4f, 4f, 4f };
             /// <summary>Scrap price of evolving out of each form (one fewer entry than forms).</summary>
             public int[] evolveCosts = { 430, 7600, 90000, 5000000 };
+            /// <summary>What one drone finds in an hour away, in minutes of unboosted play (a supply crate is one minute).</summary>
+            public float awayMinutesPerHour = 1.5f;
             /// <summary>
             /// Full tanks of scrap in a supply pad crate, per form. A tank is seconds of play
             /// for a Vacuum Unit and minutes for a Humanoid, so one share for all forms paid

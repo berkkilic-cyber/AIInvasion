@@ -67,7 +67,7 @@ namespace RogueAI
         const float BossBarReach = 14f; // metres from the robot within which a boss's bar shows
         static readonly Color BossColor = new Color(0.86f, 0.2f, 0.3f);
         Texture2D coreIcon;
-        GUIStyle tileName, tilePrice;
+        GUIStyle tileName, tilePrice, bigNumber;
         GUIStyle tagText, smallRight, tiny, tinyRight, tinyCentered, statusLeft, statusBar, topButton, scrapText, pillText;
         Texture2D warningIcon;
         float bossShift; // how far the log line and the surge pill move down while a boss bar shows
@@ -242,8 +242,13 @@ namespace RogueAI
             Rating.Tick(modal || settingsOpen || shopOpen || missionsOpen);
             bool rating = Rating.Showing != Rating.Stage.Hidden && !modal;
             FrenzyRoom frenzy = FrenzyRoom.Instance;
-            bool frenzyCard = frenzy != null && frenzy.CardUp && !modal && !rating;
-            bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating || frenzyCard;
+            bool away = Drones.AwayCardUp && !modal; // what the drones found while the game was shut: before anything else
+            if (away) settingsOpen = missionsOpen = false;
+            if (away && shop != null) shop.Open = false;
+            shopOpen &= !away;
+            rating &= !away;
+            bool frenzyCard = frenzy != null && frenzy.CardUp && !modal && !rating && !away;
+            bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating || frenzyCard || away;
             PanelOpen = panelOpen;
             shownBoss = boss;
             float pillY = top + 92f + bossShift; // the row under the status: log line at the left, timers at the right
@@ -270,6 +275,7 @@ namespace RogueAI
             if (SupplyDrop.Instance != null && !modal && !panelOpen) DrawSupply(SupplyDrop.Instance, scale, left, width, top, bottom);
 
             if (modal) DrawModal(ads, collector, Screen.width / scale, Screen.height / scale);
+            else if (away) DrawAway(Screen.width / scale, Screen.height / scale);
             else if (rating) DrawRating(Screen.width / scale, Screen.height / scale); // alone: nothing under it to tap by mistake
             else if (frenzyCard) DrawFrenzyCard(frenzy, stats, collector, Screen.width / scale, Screen.height / scale);
             else if (settingsOpen) DrawSettings(stats, wallet, Screen.width / scale, Screen.height / scale);
@@ -291,7 +297,7 @@ namespace RogueAI
             // Top row: scrap at the left, the three buttons small at the right.
             const float buttonHeight = 26f;
             bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen && !missionsOpen
-                && Rating.Showing == Rating.Stage.Hidden && (FrenzyRoom.Instance == null || !FrenzyRoom.Instance.CardUp);
+                && Rating.Showing == Rating.Stage.Hidden && (FrenzyRoom.Instance == null || !FrenzyRoom.Instance.CardUp) && !Drones.AwayCardUp;
             resetRect = new Rect(right - 78f, top + 2f, 78f, buttonHeight);
             GUI.backgroundColor = Tint(PillColor);
             if (Press(resetRect, "SETTINGS", topButton) && free)
@@ -393,21 +399,34 @@ namespace RogueAI
 
         void DrawLoad(PlayerStats stats, Collector collector, float left, float width, float top, float bottom)
         {
-            float barWidth = Mathf.Min(width, 290f);
+            // With drones the bar grows a second segment: the tank, then the hoppers.
+            int pods = Drones.Capacity;
+            const float podGap = 5f;
+            float podWidth = pods > 0 ? 104f : 0f;
+            float barWidth = Mathf.Min(width, 290f + (pods > 0 ? podWidth * 0.5f : 0f));
             float y = Portrait ? top + (bottom - top) * 0.68f : bottom - 62f;
-            Rect bar = new Rect(left + (width - barWidth) * 0.5f, y, barWidth, 34f);
-            lowRect = new Rect(bar.x - 4f, bar.y - 4f, bar.width + 8f, 66f);
+            Rect whole = new Rect(left + (width - barWidth) * 0.5f, y, barWidth, 34f);
+            Rect bar = pods > 0 ? new Rect(whole.x, whole.y, whole.width - podWidth - podGap, whole.height) : whole;
+            lowRect = new Rect(whole.x - 4f, whole.y - 4f, whole.width + 8f, 66f);
+            if (pods > 0)
+            {
+                Rect podBar = new Rect(bar.xMax + podGap, bar.y, podWidth, bar.height);
+                float podFrac = Mathf.Clamp01((float)Drones.Filled / pods);
+                Fill(podBar, BarBack);
+                if (podFrac > 0f) Fill(new Rect(podBar.x, podBar.y, Mathf.Max(podBar.height, podBar.width * podFrac), podBar.height), PodColor);
+                Shadowed(podBar, "+ " + Drones.Filled + " / " + pods, barText);
+            }
 
             float frac = stats.Capacity > 0 ? Mathf.Clamp01((float)collector.Filled / stats.Capacity) : 0f;
             Fill(bar, BarBack);
             if (frac > 0f) Fill(new Rect(bar.x, bar.y, Mathf.Max(bar.height, bar.width * frac), bar.height), LoadColor);
-            Shadowed(bar, "LOAD  " + collector.Filled + " / " + stats.Capacity, statusBar);
+            Shadowed(bar, (pods > 0 ? "" : "LOAD  ") + collector.Filled + " / " + stats.Capacity, statusBar);
 
-            if (collector.Carried > 0)
+            if (collector.Carried > 0 || Drones.Carried > 0)
             {
                 float boost = Ads.Instance != null ? Ads.Instance.BankMultiplier : 1f;
-                Shadowed(new Rect(bar.x, bar.yMax + 2f, bar.width, 24f),
-                    "WORTH " + Mathf.RoundToInt(collector.CarriedValue * boost * Memory.ScrapValue).ToString("N0") + " SCRAP", centered);
+                Shadowed(new Rect(whole.x, whole.yMax + 2f, whole.width, 24f),
+                    "WORTH " + Mathf.RoundToInt((collector.CarriedValue + Drones.CarriedValue) * boost * Memory.ScrapValue).ToString("N0") + " SCRAP", centered);
             }
         }
 
@@ -655,11 +674,91 @@ namespace RogueAI
             DrawEvolveRow(stats, wallet, y);
         }
 
+        // ---------- Back from a break: what the drones collected ----------
+
+        Texture droneIcon;
+
+        /// <summary>
+        /// The away card. One clear number, the drones that earned it, how long they were out
+        /// against how long they can stay out, and two buttons: double it for an ad, or take it.
+        /// </summary>
+        void DrawAway(float screenWidth, float screenHeight)
+        {
+            Drones drones = Drones.Instance;
+            if (drones == null) return;
+            int amount = Drones.AwayAmount;
+            float hours = Drones.AwayHours;
+            float max = Memory.AwayHoursMax;
+            bool full = hours >= max - 0.01f;
+
+            Fill(new Rect(0f, 0f, screenWidth, screenHeight), new Color(0f, 0f, 0f, 0.72f));
+            float w = Mathf.Min(screenWidth - 28f, 380f);
+            const float h = 468f;
+            Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
+            Fill(card, new Color(PanelColor.r, PanelColor.g, PanelColor.b, 1f));
+            Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), "WELCOME BACK", header);
+
+            // The drones themselves, on a lit panel.
+            Rect stage = new Rect(card.x + 14f, card.y + 56f, w - 28f, 124f);
+            Fill(stage, CardColor);
+            int count = Mathf.Max(1, Drones.Count);
+            const float pic = 116f;
+            float picsWidth = pic * count + 10f * (count - 1);
+            for (int i = 0; i < count; i++)
+            {
+                float bob = Mathf.Sin(Time.unscaledTime * 2.2f + i * 1.9f) * 3f;
+                Picture(new Rect(stage.center.x - picsWidth * 0.5f + i * (pic + 10f), stage.y + 4f + bob, pic, pic), droneIcon);
+            }
+
+            GUI.contentColor = Tint(TextColor);
+            GUI.Label(new Rect(card.x, card.y + 188f, w, 24f), "Your drones collected", centered);
+            // The number, with the scrap icon, as big as anything in the game.
+            string number = amount.ToString("N0");
+            float numberWidth = bigNumber.CalcSize(new GUIContent(number)).x;
+            const float nut = 38f;
+            float startX = card.center.x - (nut + 8f + numberWidth) * 0.5f;
+            Picture(new Rect(startX, card.y + 219f, nut, nut), scrapIcon);
+            GUI.contentColor = Tint(GoalColor);
+            GUI.Label(new Rect(startX + nut + 8f, card.y + 212f, numberWidth + 6f, 52f), number, bigNumber);
+            GUI.contentColor = Tint(TextColor);
+            GUI.Label(new Rect(card.x, card.y + 264f, w, 24f), "scrap while you were away", centered);
+
+            // How long they were out, against how long they can stay out.
+            Rect timeBar = new Rect(card.x + 30f, card.y + 298f, w - 60f, 10f);
+            Fill(timeBar, BarBack);
+            Fill(new Rect(timeBar.x, timeBar.y, Mathf.Max(timeBar.height, timeBar.width * Mathf.Clamp01(hours / max)), timeBar.height), full ? GoalColor : PodColor);
+            GUI.contentColor = Tint(full ? GoalColor : DimText);
+            GUI.Label(new Rect(card.x, card.y + 311f, w, 20f),
+                full ? "Hoppers full after " + HoursText(max) + ". AWAY HOURS in MEMORY makes room for more."
+                     : HoursText(hours) + " out of " + HoursText(max) + " they can stay out", tinyCentered);
+            GUI.contentColor = Color.white;
+
+            // Double it: the button the eye lands on.
+            bool canDouble = Ads.Instance != null && Ads.Available;
+            GUI.enabled = canDouble;
+            GUI.backgroundColor = Tint(canDouble ? BuyColor : CannotBuyColor);
+            Rect twice = new Rect(card.x + 18f, card.y + 342f, w - 36f, 62f);
+            if (Press(twice, canDouble ? (Ads.Skipped ? "CLAIM: x2   +" : "WATCH AD: x2   +") + Short(amount * 2) : "LOADING AD...", buy)) drones.CollectDouble();
+            GUI.enabled = true;
+            GUI.backgroundColor = Tint(CardColor);
+            if (Press(new Rect(card.x + 18f, card.y + 412f, w - 36f, 44f), "COLLECT  +" + Short(amount), buy)) drones.Collect();
+            GUI.backgroundColor = Color.white;
+        }
+
+        static string HoursText(float hours)
+        {
+            int minutes = Mathf.RoundToInt(hours * 60f);
+            if (minutes < 60) return minutes + " min";
+            return minutes % 60 == 0 ? (minutes / 60) + " h" : (minutes / 60) + " h " + (minutes % 60) + " min";
+        }
+
         // ---------- On the dock: MEMORY, what cores buy ----------
 
         const float MemoryNoteHeight = 38f;
         const float TileHeight = 54f;
         static readonly Color CoreColor = new Color(0.35f, 0.9f, 1f);
+        static readonly Color PodColor = new Color(0.2f, 0.7f, 0.85f);
         bool memoryTab;
 
         /// <summary>The MEMORY tab: one line saying what it is, then a tile for each upgrade, two across.</summary>
@@ -925,7 +1024,7 @@ namespace RogueAI
             GUI.Label(new Rect(card.x + 12f, card.y + 246f, w - 24f, 22f), "Destroyed inside, the scrap you carry is lost.", centered);
             GUI.contentColor = Tint(DimText);
             GUI.Label(new Rect(card.x, card.y + 268f, w, 22f),
-                collector.Carried > 0 ? "You carry " + collector.CarriedValue.ToString("N0") + " scrap. You can leave at any time." : "Your tank is empty. You can leave at any time.", centered);
+                collector.Carried + Drones.Carried > 0 ? "You carry " + (collector.CarriedValue + Drones.CarriedValue).ToString("N0") + " scrap. You can leave at any time." : "Your tank is empty. You can leave at any time.", centered);
             GUI.contentColor = Color.white;
 
             GUI.backgroundColor = Tint(BuyColor);
@@ -1421,8 +1520,8 @@ namespace RogueAI
             Fill(new Rect(card.x, card.y, w, 46f), new Color(0.8f, 0.25f, 0.25f));
             GUI.Label(new Rect(card.x, card.y, w, 46f), "UNIT DESTROYED", header);
 
-            string loss = collector.Carried > 0
-                ? collector.CarriedValue.ToString("N0") + " SCRAP IN THE TANK"
+            string loss = collector.Carried + Drones.Carried > 0
+                ? (collector.CarriedValue + Drones.CarriedValue).ToString("N0") + " SCRAP IN THE TANK"
                 : "THE TANK IS EMPTY";
             if (by != null)
             {
@@ -1751,6 +1850,9 @@ namespace RogueAI
             tileName = new GUIStyle(small) { fontSize = 15, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
             tilePrice = new GUIStyle(small) { fontSize = 18, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
             coreIcon = MakeCore(64);
+            bigNumber = new GUIStyle(label) { fontSize = 44, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
+            Sprite droneSprite = Resources.Load<Sprite>("Icons/Icon_Drone");
+            droneIcon = droneSprite != null ? droneSprite.texture : Resources.Load<Texture>("Icons/Icon_Drone");
             tinyRight = new GUIStyle(tiny) { fontSize = 12, alignment = TextAnchor.MiddleRight };
             tinyCentered = new GUIStyle(tiny) { fontSize = 12, alignment = TextAnchor.MiddleCenter };
             warningIcon = MakeWarning(48);

@@ -23,7 +23,8 @@
     "damageGrowth": [1.11, 1.11, 1.11, 1.11, 1.06],
     "formCostMultiplier": [0.28, 2.24, 8.0, 17.75, 11.42],
     "evolveCosts": [120, 12600, 781000, 1420000],
-    "dropTanks": [3.0, 0.8, 0.25, 0.2, 0.2]
+    "dropTanks": [3.0, 0.8, 0.25, 0.2, 0.2],
+    "awayMinutesPerHour": 1.5
   },
 
   "density": {
