@@ -28,6 +28,7 @@ namespace RogueAI
         readonly List<int> load = new List<int>(); // value of each piece on board
         int pending;                               // claimed and flying towards us
         float nextRankHint;
+        PlayerHealth health;
 
         void Awake()
         {
@@ -46,6 +47,12 @@ namespace RogueAI
             pending = 0;
             for (int i = 0; i < list.Count; i++)
                 if (list[i].IsClaimedBy(this)) pending++;
+
+            // A destroyed robot picks nothing up while the revive choice is on screen. Time
+            // stands still then, so the pieces could not arrive and the load bar would climb
+            // with scrap that is not on board.
+            if (health == null) health = GetComponent<PlayerHealth>();
+            if (health != null && health.Down) return;
 
             int free = stats.Capacity - load.Count - pending;
             float rangeSqr = stats.Range * stats.Range;

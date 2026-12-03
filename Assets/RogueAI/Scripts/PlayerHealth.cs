@@ -86,6 +86,9 @@ namespace RogueAI
             }
         }
 
+        /// <summary>Destroyed and waiting on the revive choice: nothing new is collected until that is settled.</summary>
+        public bool Down => down;
+
         void Die()
         {
             // One chance per outing to get up on the spot for an ad; otherwise back to the dock.
