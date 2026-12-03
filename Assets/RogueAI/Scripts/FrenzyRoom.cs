@@ -109,7 +109,7 @@ namespace RogueAI
                 PlayerStats stats = PlayerStats.Instance;
                 Balance.Frenzy cfg = Balance.Data.frenzy;
                 int tank = stats != null ? stats.FullCargoValue : 0;
-                return Mathf.Max(Balance.Data.missionMinScrap, Mathf.RoundToInt(tank * cfg.clearTanks)) + SupplyDrop.GoldenAmount(cfg.crateTanks);
+                return Mathf.Max(Balance.Data.missionMinScrap, Mathf.RoundToInt(tank * cfg.clearTanks * Memory.FrenzyPay)) + SupplyDrop.GoldenAmount(cfg.crateTanks * Memory.FrenzyPay);
             }
         }
 
@@ -178,6 +178,9 @@ namespace RogueAI
         }
 
         /// <summary>Told by the robot when it is destroyed inside, with what its tank was worth.</summary>
+        /// <summary>Second Chance (MEMORY) gets the robot up once in each visit.</summary>
+        public static bool SecondChanceUsed;
+
         public static void Destroyed(int lost)
         {
             if (Instance == null) return;
@@ -425,7 +428,7 @@ namespace RogueAI
                 def.rank = stats.Rank;
                 def.maxHealth = Mathf.Max(5f, Mathf.Round(u.seconds * 2f * PlayerStats.DamageAt(def.level)));
                 def.damage = Mathf.Max(1f, Mathf.Round(u.hitShare * PlayerStats.HealthAtLevel(def.level)));
-                def.reward = u.rewardTanks > 0f ? Mathf.Max(Balance.Data.missionMinScrap, Mathf.RoundToInt(tank * u.rewardTanks)) : 0;
+                def.reward = u.rewardTanks > 0f ? Mathf.Max(Balance.Data.missionMinScrap, Mathf.RoundToInt(tank * u.rewardTanks * Memory.FrenzyPay)) : 0;
                 def.leash = 60f; // the whole room is its patch; it never follows the robot out (see Enemy)
                 def.count = 0;
 
@@ -520,6 +523,7 @@ namespace RogueAI
         void Enter(PlayerStats stats)
         {
             inside = true;
+            SecondChanceUsed = false;
             leaveReason = null;
             scrapLost = 0;
             visitStart = Time.time;
@@ -567,9 +571,9 @@ namespace RogueAI
             int seconds = PlayerPrefs.GetInt(SecondsKey, 0) + (inside ? Mathf.RoundToInt(Time.time - visitStart) : 0);
 
             // Always the same number of full tanks of the robot's present form, whatever the room's level.
-            int reward = Mathf.Max(Balance.Data.missionMinScrap, Mathf.RoundToInt((stats != null ? stats.FullCargoValue : 0) * cfg.clearTanks));
+            int reward = Mathf.Max(Balance.Data.missionMinScrap, Mathf.RoundToInt((stats != null ? stats.FullCargoValue : 0) * cfg.clearTanks * Memory.FrenzyPay)); // Salvage Rights (MEMORY)
             if (Wallet.Instance != null) Wallet.Instance.Add(reward);
-            int crate = SupplyDrop.GrantGolden(cfg.crateTanks);
+            int crate = SupplyDrop.GrantGolden(cfg.crateTanks * Memory.FrenzyPay);
             Hud.Log("Frenzy Room stage " + stage + " cleared. +" + reward.ToString("N0") + " scrap and a golden crate, +" + crate.ToString("N0") + ".");
             Haptics.Success();
 

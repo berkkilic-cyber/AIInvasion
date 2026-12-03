@@ -91,6 +91,18 @@ namespace RogueAI
 
         void Die()
         {
+            // Second Chance (MEMORY): once in each Frenzy visit the robot gets straight back up, load and all.
+            if (Memory.SecondChance && !FrenzyRoom.SecondChanceUsed && FrenzyRoom.Contains(transform.position))
+            {
+                FrenzyRoom.SecondChanceUsed = true;
+                Report(0);
+                Telemetry.ReviveUsed(true, "second_chance", false);
+                Current = Max;
+                invulnerableUntil = Time.time + (Ads.Instance != null ? Ads.Instance.ReviveShield : respawnInvulnerability);
+                Hud.Log("Second Chance. Back on your feet, load intact.");
+                return;
+            }
+
             // One chance per outing to get up on the spot for an ad; otherwise back to the dock.
             reviveOffered = Ads.Instance != null && Ads.Instance.OfferRevive(Revive, Respawn);
             if (reviveOffered)

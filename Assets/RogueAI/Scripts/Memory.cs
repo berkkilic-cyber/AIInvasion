@@ -1,0 +1,248 @@
+using UnityEngine;
+
+namespace RogueAI
+{
+    /// <summary>
+    /// Memory cores: the currency that is never lost. One is earned for each evolution, for
+    /// the first defeat of each boss and for each new Frenzy stage cleared; a few more come
+    /// from the daily ad and the shop. They buy MEMORY upgrades at the dock, which stay for
+    /// good: nothing here is touched when progress is erased.
+    ///
+    /// What has been awarded is kept as flags, and <see cref="Sync"/> hands out whatever is
+    /// owed, so a save from before cores existed gets its evolutions and bosses the same way
+    /// a new one does.
+    /// </summary>
+    public static class Memory
+    {
+        public enum Up
+        {
+            ScrapSense, DeepTank, Magnet, Overclock, Plating, WeakPoint, HeadStart, FastBoot, Salvage, SecondChance,
+            Drones, PodSize, PickupSpeed, AwayHours
+        }
+
+        public const int Count = 14;
+
+        static readonly string[] Ids =
+        {
+            "scrap_sense", "deep_tank", "magnet", "overclock", "plating", "weak_point", "head_start", "fast_boot", "salvage", "second_chance",
+            "drones", "pod_size", "pickup_speed", "away_hours"
+        };
+
+        static readonly string[] Names =
+        {
+            "SCRAP SENSE", "DEEP TANK", "MAGNET", "OVERCLOCK", "PLATING", "WEAK POINT", "HEAD START", "FAST BOOT", "SALVAGE", "2ND CHANCE",
+            "DRONE", "POD SIZE", "DRONE SPEED", "AWAY HOURS"
+        };
+
+        /// <summary>Five levels at 1, 2, 3, 5 and 8 cores: 19 in all for one upgrade.</summary>
+        static readonly int[] Standard = { 1, 2, 3, 5, 8 };
+        /// <summary>The two drones: 5 cores, then 15.</summary>
+        static readonly int[] DroneCosts = { 5, 15 };
+        /// <summary>Second Chance has one level only.</summary>
+        static readonly int[] OnceCost = { 5 };
+
+        const string CoresKey = "rogueai.cores";
+        const string EarnedKey = "rogueai.cores.earned";
+        const string LevelKey = "rogueai.mem.";
+        const string FlagKey = "rogueai.core.";
+
+        // ---- Tuning ----
+        const float StepShare = 0.10f;       // Scrap Sense, Deep Tank, Magnet, Overclock, Plating: per level
+        const float WeakPointShare = 0.15f;  // more damage into a weak point, per level
+        const int HeadStartLevels = 2;       // levels of every stat a new game starts with, per level
+        const float FastBootShare = 0.05f;   // off the Evolve price, per level
+        const float SalvageShare = 0.15f;    // more from the Frenzy Room, per level
+        const float PodShare = 0.15f, PodStep = 0.03f;     // one drone's pod, as a share of the tank
+        const float DroneRate = 0.12f, DroneRateStep = 0.02f; // one drone's pickups, as a share of the robot's own
+        const float AwayBase = 2f, AwayStep = 1f;           // hours a drone keeps collecting while the game is shut
+
+        /// <summary>Raised when cores are earned or spent.</summary>
+        public static event System.Action Changed;
+
+        static float nextSync;
+
+        // ---------- The wallet ----------
+
+        public static int Cores => PlayerPrefs.GetInt(CoresKey, 0);
+        /// <summary>Every core ever earned. The MEMORY tab appears once this is above zero.</summary>
+        public static int Earned => PlayerPrefs.GetInt(EarnedKey, 0);
+        public static bool Unlocked => Earned > 0;
+
+        /// <summary>Adds cores. Source is "evolution", "boss", "frenzy_stage", "daily_ad", "purchase" or "offer".</summary>
+        public static void Earn(int amount, string source, bool announce = true)
+        {
+            if (amount <= 0) return;
+            PlayerPrefs.SetInt(CoresKey, Cores + amount);
+            PlayerPrefs.SetInt(EarnedKey, Earned + amount);
+            PlayerPrefs.Save();
+            Telemetry.CoreEarned(source, amount, Cores);
+            if (announce) Announce(amount);
+            Changed?.Invoke();
+        }
+
+        static void Announce(int amount)
+        {
+            Sfx.Play(Sfx.Id.Supply);
+            Hud.Log(amount == 1 ? "Memory core earned. Spend it at the dock: MEMORY." : "+" + amount + " memory cores. Spend them at the dock: MEMORY.");
+        }
+
+        // ---------- Upgrades ----------
+
+        static int[] Costs(Up up) => up == Up.Drones ? DroneCosts : up == Up.SecondChance ? OnceCost : Standard;
+
+        public static string Id(Up up) => Ids[(int)up];
+        public static string Name(Up up) => up == Up.Drones ? (Level(up) == 0 ? "DRONE 1" : "DRONE 2") : Names[(int)up];
+        public static int Level(Up up) => Mathf.Clamp(PlayerPrefs.GetInt(LevelKey + Ids[(int)up], 0), 0, Costs(up).Length);
+        public static int MaxLevel(Up up) => Costs(up).Length;
+        public static bool Maxed(Up up) => Level(up) >= MaxLevel(up);
+        /// <summary>Cores for the next level, or 0 when there is none.</summary>
+        public static int Cost(Up up) => Maxed(up) ? 0 : Costs(up)[Level(up)];
+        public static bool CanBuy(Up up) => !Maxed(up) && Cores >= Cost(up);
+
+        /// <summary>The drones' own upgrades are only listed once a drone is owned.</summary>
+        public static bool Shown(Up up) => (up != Up.PodSize && up != Up.PickupSpeed && up != Up.AwayHours) || Level(Up.Drones) > 0;
+
+        public static bool Buy(Up up)
+        {
+            if (!CanBuy(up)) return false;
+            int cost = Cost(up);
+            int level = Level(up) + 1;
+            PlayerPrefs.SetInt(CoresKey, Cores - cost);
+            PlayerPrefs.SetInt(LevelKey + Ids[(int)up], level);
+            PlayerPrefs.Save();
+
+            if (up == Up.Drones) Telemetry.DroneBought(level, cost);
+            else Telemetry.MemoryUpgradeBought(Ids[(int)up], level, cost);
+            // A head start is no use to a robot already past it, but a young one gets it on the spot.
+            if (PlayerStats.Instance != null)
+            {
+                if (up == Up.HeadStart) PlayerStats.Instance.ApplyHeadStart();
+                PlayerStats.Instance.Refresh();
+            }
+            Sfx.Play(Sfx.Id.Evolve);
+            Haptics.Success();
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>What the next level gives (or what the last one gave), in a few words for its tile.</summary>
+        public static string Detail(Up up)
+        {
+            int level = Level(up);
+            int shown = Maxed(up) ? level : level + 1;
+            switch (up)
+            {
+                case Up.ScrapSense: return "+" + Percent(shown * StepShare) + " scrap value";
+                case Up.DeepTank: return "+" + Percent(shown * StepShare) + " capacity";
+                case Up.Magnet: return "+" + Percent(shown * StepShare) + " pickup range";
+                case Up.Overclock: return "+" + Percent(shown * StepShare) + " damage";
+                case Up.Plating: return "+" + Percent(shown * StepShare) + " health";
+                case Up.WeakPoint: return "+" + Percent(shown * WeakPointShare) + " from behind";
+                case Up.HeadStart: return "Start at level " + shown * HeadStartLevels;
+                case Up.FastBoot: return "Evolve costs -" + Percent(shown * FastBootShare);
+                case Up.Salvage: return "+" + Percent(shown * SalvageShare) + " Frenzy pay";
+                case Up.SecondChance: return "Free Frenzy revive";
+                case Up.Drones: return level == 0 ? "Collects with you" : Maxed(up) ? "Both flying" : "A second one";
+                case Up.PodSize: return "Pod " + Percent(PodShare + PodStep * shown) + " of tank";
+                case Up.PickupSpeed: return "+" + Percent(shown * DroneRateStep / DroneRate) + " drone pickups";
+                default: return "Away " + (AwayBase + AwayStep * shown).ToString("0") + " hours";
+            }
+        }
+
+        static string Percent(float share) => Mathf.RoundToInt(share * 100f) + "%";
+
+        // ---------- What the upgrades do ----------
+
+        public static float ScrapValue => 1f + StepShare * Level(Up.ScrapSense);
+        public static float Capacity => 1f + StepShare * Level(Up.DeepTank);
+        public static float Range => 1f + StepShare * Level(Up.Magnet);
+        public static float Damage => 1f + StepShare * Level(Up.Overclock);
+        public static float Health => 1f + StepShare * Level(Up.Plating);
+        /// <summary>Extra on a hit that lands in a vault's or a boss's weak point.</summary>
+        public static float WeakPoint => 1f + WeakPointShare * Level(Up.WeakPoint);
+        /// <summary>The level every stat has in a game that starts over.</summary>
+        public static int HeadStart => HeadStartLevels * Level(Up.HeadStart);
+        public static float EvolvePrice => 1f - FastBootShare * Level(Up.FastBoot);
+        public static float FrenzyPay => 1f + SalvageShare * Level(Up.Salvage);
+        public static bool SecondChance => Level(Up.SecondChance) > 0;
+
+        public static int Drones => Level(Up.Drones);
+        /// <summary>One drone's pod, as a share of the robot's tank.</summary>
+        public static float PodShareOfTank => PodShare + PodStep * Level(Up.PodSize);
+        /// <summary>One drone's pickups, as a share of what the robot itself collects.</summary>
+        public static float DronePickupShare => DroneRate + DroneRateStep * Level(Up.PickupSpeed);
+        public static float AwayHoursMax => AwayBase + AwayStep * Level(Up.AwayHours);
+
+        // ---------- Earning ----------
+
+        static bool Flag(string name) => PlayerPrefs.GetInt(FlagKey + name, 0) != 0;
+
+        /// <summary>
+        /// Hands out every core that is owed and not yet given: one per form reached, one per
+        /// boss ever beaten, one per Frenzy stage cleared. Called about once a second, so the
+        /// same code pays a core at the moment it is earned and catches up an older save.
+        /// </summary>
+        public static void Sync()
+        {
+            if (Time.unscaledTime < nextSync) return;
+            nextSync = Time.unscaledTime + 1f;
+            PlayerStats stats = PlayerStats.Instance;
+            if (stats == null) return;
+
+            int evolutions = 0, bosses = 0, stages = 0;
+            for (int form = 1; form <= stats.Form; form++)
+                if (!Flag("evo." + form))
+                {
+                    PlayerPrefs.SetInt(FlagKey + "evo." + form, 1);
+                    evolutions++;
+                }
+            foreach (EnemyDef def in Balance.Data.enemies)
+                if (def.IsBoss && Balance.BossDefeats(def.name) > 0 && !Flag("boss." + Balance.Id(def.name)))
+                {
+                    PlayerPrefs.SetInt(FlagKey + "boss." + Balance.Id(def.name), 1);
+                    bosses++;
+                }
+            int paidStage = PlayerPrefs.GetInt(FlagKey + "stage", 0);
+            if (FrenzyRoom.BestStage > paidStage)
+            {
+                stages = FrenzyRoom.BestStage - paidStage;
+                PlayerPrefs.SetInt(FlagKey + "stage", FrenzyRoom.BestStage);
+            }
+
+            int total = evolutions + bosses + stages;
+            if (total == 0) return;
+            Earn(evolutions, "evolution", false);
+            Earn(bosses, "boss", false);
+            Earn(stages, "frenzy_stage", false);
+            Announce(total);
+        }
+
+        // ---------- The daily core, for an ad ----------
+
+        const string DailyKey = "rogueai.core.adday";
+
+        static int Today
+        {
+            get
+            {
+                System.DateTime now = System.DateTime.Now;
+                return now.Year * 10000 + now.Month * 100 + now.Day;
+            }
+        }
+
+        /// <summary>True until today's free core has been taken.</summary>
+        public static bool DailyCoreReady => PlayerPrefs.GetInt(DailyKey, 0) != Today;
+
+        /// <summary>Once a day: one core for watching an ad (at once with the no-ads pass).</summary>
+        public static void WatchDailyCore()
+        {
+            if (!DailyCoreReady || Ads.Instance == null || !Ads.Available) return;
+            Ads.Instance.Watch(() =>
+            {
+                if (!DailyCoreReady) return;
+                PlayerPrefs.SetInt(DailyKey, Today);
+                Earn(1, "daily_ad");
+            }, "daily_core");
+        }
+    }
+}

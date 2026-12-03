@@ -228,6 +228,23 @@ namespace RogueAI
             Send(new CustomEvent("purchase_completed") { { "product_id", productId } });
         }
 
+        // ---------- 1.1 build 12: memory cores, drones, offers, the vault ----------
+
+        public static void CoreEarned(string source, int amount, int total)
+        {
+            Send(new CustomEvent("core_earned") { { "source", source }, { "amount", amount }, { "total", total } });
+        }
+
+        public static void MemoryUpgradeBought(string upgrade, int level, int coresSpent)
+        {
+            Send(new CustomEvent("memory_upgrade_bought") { { "upgrade", upgrade }, { "level", level }, { "cores_spent", coresSpent } });
+        }
+
+        public static void DroneBought(int drones, int coresSpent)
+        {
+            Send(new CustomEvent("drone_bought") { { "drones", drones }, { "cores_spent", coresSpent } });
+        }
+
         // ---------- 1.1: bosses, tough targets, guarded scrap, missions ----------
 
         public static void BossStarted(string boss, string room, int robotLevel, int form)

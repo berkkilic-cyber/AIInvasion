@@ -698,7 +698,7 @@ namespace RogueAI
             bool rear = Def.rearTimes > 1f && angle >= 180f - Def.rearArc * 0.5f;
             bool front = Def.frontShare < 1f && angle <= Def.frontArc * 0.5f;
             float share = rear
-                ? Def.rearTimes * (Def.rearIgnoresGap ? 1f : gapShare)
+                ? Def.rearTimes * Memory.WeakPoint * (Def.rearIgnoresGap ? 1f : gapShare) // Weak Point Scanner (MEMORY)
                 : gapShare * (front ? Def.frontShare : 1f);
 
             LastHitWeak = rear;

@@ -163,7 +163,8 @@ namespace RogueAI
 
         public bool CanEvolve => !IsFinalForm && EvolveReady;
 
-        public int EvolveCost => IsFinalForm ? 0 : EvolveCosts[Mathf.Min(form, EvolveCosts.Length - 1)];
+        /// <summary>The list price of the next Evolve, less what Fast Boot (MEMORY) takes off.</summary>
+        public int EvolveCost => IsFinalForm ? 0 : Mathf.RoundToInt(EvolveCosts[Mathf.Min(form, EvolveCosts.Length - 1)] * Memory.EvolvePrice);
 
         /// <summary>What a full tank of the best scrap the robot can collect is worth. Ad drops are sized against it.</summary>
         public int FullCargoValue => Capacity * Pickup.ValueOf(Rank, false);
@@ -203,13 +204,13 @@ namespace RogueAI
         static float Leap(int level) => 1f + 0.5f * (level / LeapEvery);
 
         /// <summary>How many pieces of scrap fit on board, whatever they are worth.</summary>
-        public int Capacity => CapacityAt(Level(StatType.Capacity));
-        public float Range => RangeAt(Level(StatType.Range));
+        public int Capacity => Mathf.RoundToInt(CapacityAt(Level(StatType.Capacity)) * Memory.Capacity);
+        public float Range => RangeAt(Level(StatType.Range)) * Memory.Range;
         public float Speed => SpeedInForm(Level(StatType.Speed));
         /// <summary>Damage per auto-attack hit (PlayerCombat fires twice a second).</summary>
-        public int Damage => DamageAt(Level(StatType.Damage));
+        public int Damage => Mathf.RoundToInt(DamageAt(Level(StatType.Damage)) * Memory.Damage);
         /// <summary>Every upgrade adds a little health; every form multiplies it.</summary>
-        public int MaxHealth => Mathf.RoundToInt((60 + 3 * TotalLevel) * FormHealth[form]);
+        public int MaxHealth => Mathf.RoundToInt((60 + 3 * TotalLevel) * FormHealth[form] * Memory.Health);
 
         // ---- Arms ----
         /// <summary>How many targets the robot works on at once.</summary>
@@ -312,8 +313,33 @@ namespace RogueAI
             form = 0;
             extraArms = 0;
             formBase = 0;
-            for (int i = 0; i < StatCount; i++) levels[i] = 0;
+            // Head Start (MEMORY) is kept through an erase: the new game begins with those levels bought.
+            for (int i = 0; i < StatCount; i++) levels[i] = Mathf.Min(Memory.HeadStart, FormLevelCap[0]);
             Save();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Head Start (MEMORY): lifts any stat still below the head-start level up to it, for free.</summary>
+        public void ApplyHeadStart()
+        {
+            int to = Mathf.Min(Memory.HeadStart, LevelCap);
+            bool lifted = false;
+            for (int i = 0; i < StatCount; i++)
+                if (levels[i] < to)
+                {
+                    levels[i] = to;
+                    lifted = true;
+                }
+            if (!lifted) return;
+            LastUpgrade = -1;
+            Save();
+            Changed?.Invoke();
+        }
+
+        /// <summary>A MEMORY upgrade changed what the stats are worth: tell whoever shows them.</summary>
+        public void Refresh()
+        {
+            LastUpgrade = -1;
             Changed?.Invoke();
         }
 

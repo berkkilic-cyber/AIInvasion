@@ -64,3 +64,34 @@ Done.
 9. Entry card: stage in the title, machines' level against yours, the verdict, machines left and boss, clear reward, "Clear it and it comes back one level stronger.", best stage cleared, the lost-scrap warning. New clear screen: "STAGE n CLEARED", what it paid, "NEXT: STAGE n+1  MACHINES LEVEL m", WATCH AD: x2 REWARD and CONTINUE. The pill no longer overlaps the log line (the log line now stops short of the widest pill). The old "BEST" label that overflowed is gone; best is its own line on the card.
 
 Decisions: the x2 clear ad (Part E item 19) was built here with the clear screen, placement `frenzy_clear`. The frenzy events gained a `stage` parameter. Screenshots: `b12-frenzy-card.png`, `b12-frenzy-clear.png`, `b12-frenzy-inside.png`.
+
+## Part C: memory cores
+
+Done.
+
+10. Memory cores are a second, permanent currency (`Memory.cs`). One per evolution, one for the first defeat of each boss, one per new Frenzy stage cleared. What has been paid is kept as flags and `Memory.Sync` pays whatever is owed once a second, so an existing save gets its cores for evolutions and bosses already done the first time it runs (the owner's editor save, a Quadruped, got 6 at once: 2 evolutions and 4 bosses). ERASE PROGRESS does not touch cores, MEMORY levels or the flags, so a core cannot be earned twice by erasing.
+11. The dock panel has two tabs, UPGRADES and MEMORY, once the first core is earned (a brand-new player sees the old single header until the first Evolve, about five minutes in). MEMORY shows the core count in its tab and the line "These stay with you forever."
+12. MEMORY upgrades, five levels each at 1, 2, 3, 5, 8 cores (19 cores to max one):
+
+| Upgrade | Per level | At level 5 |
+|---|---|---|
+| Scrap Sense | +10% scrap value (applied to the load when banked, before the multiplier) | +50% |
+| Deep Tank | +10% capacity | +50% |
+| Magnet | +10% pickup range | +50% |
+| Overclock | +10% damage | +50% |
+| Plating | +10% health | +50% |
+| Weak Point | +15% damage into the weak point of vaults and bosses (from behind) | +75% |
+| Head Start | a game that starts over begins with every stat 2 levels higher | level 10 |
+| Fast Boot | Evolve costs 5% less | -25% |
+| Salvage | +15% Frenzy rewards (clear, crate, boss, vaults) | +75% |
+| 2nd Chance | one level only, 5 cores: one free revive in each Frenzy visit, load kept | |
+
+Decisions made for you in Part C:
+- "Second Chance ... at level 1 only" I read as: this upgrade has a single level. It costs 5 cores.
+- Head Start has little use today because the game never restarts except by ERASE; I built it for ESCAPE (Part F), which will. Buying it lifts any stat that is still below the head-start level on the spot, so it is never a wasted purchase for a young robot.
+- Scrap Sense multiplies the load's plain value, so it stacks with the scrap multiplier (x4 with Scrap Sense 5 banks x6). This is the one place something multiplies; adding it to the multiplier would have made a 50% upgrade worth only 12% to a boosted player.
+- Deep Tank raises the tank, so everything sized in tanks (drops, Frenzy rewards, missions) grows with it.
+- Total core supply without buying: 4 evolutions + 9 bosses + Frenzy stages (unlimited, one each) + one a day from the ad. Maxing everything costs 9 x 19 + 5 + 20 (drones) + 57 (drone upgrades) = 253 cores, so there is always something to aim for.
+- New events: `core_earned` (source, amount, total), `memory_upgrade_bought` (upgrade, level, cores_spent), `drone_bought` (drones, cores_spent). The daily core ad uses placement `daily_core`.
+
+Screenshot: `b12-memory-tab.png`.

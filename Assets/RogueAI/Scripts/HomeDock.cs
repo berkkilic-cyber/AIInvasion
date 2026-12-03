@@ -46,7 +46,7 @@ namespace RogueAI
             if (PlayerInRange && collector.Carried > 0 && Wallet.Instance != null)
             {
                 int pieces = collector.Carried;
-                int plain = collector.Unload();
+                int plain = Mathf.RoundToInt(collector.Unload() * Memory.ScrapValue); // Scrap Sense (MEMORY)
                 int amount = plain;
                 Ads ads = Ads.Instance;
                 if (ads != null) amount = Mathf.RoundToInt(amount * ads.BankMultiplier); // the player's live multiplier pays out here

@@ -66,6 +66,8 @@ namespace RogueAI
         static readonly Color DangerColor = new Color(0.82f, 0.14f, 0.14f, 0.95f);
         const float BossBarReach = 14f; // metres from the robot within which a boss's bar shows
         static readonly Color BossColor = new Color(0.86f, 0.2f, 0.3f);
+        Texture2D coreIcon;
+        GUIStyle tileName, tilePrice;
         GUIStyle tagText, smallRight, tiny, tinyRight, tinyCentered, statusLeft, statusBar, topButton, scrapText, pillText;
         Texture2D warningIcon;
         float bossShift; // how far the log line and the surge pill move down while a boss bar shows
@@ -236,6 +238,7 @@ namespace RogueAI
             Enemy boss = EngagedBoss();
             bossShift = boss != null ? BossBarHeight : 0f;
             Missions.Sync();
+            Memory.Sync();
             Rating.Tick(modal || settingsOpen || shopOpen || missionsOpen);
             bool rating = Rating.Showing != Rating.Stage.Hidden && !modal;
             FrenzyRoom frenzy = FrenzyRoom.Instance;
@@ -404,7 +407,7 @@ namespace RogueAI
             {
                 float boost = Ads.Instance != null ? Ads.Instance.BankMultiplier : 1f;
                 Shadowed(new Rect(bar.x, bar.yMax + 2f, bar.width, 24f),
-                    "WORTH " + Mathf.RoundToInt(collector.CarriedValue * boost).ToString("N0") + " SCRAP", centered);
+                    "WORTH " + Mathf.RoundToInt(collector.CarriedValue * boost * Memory.ScrapValue).ToString("N0") + " SCRAP", centered);
             }
         }
 
@@ -573,7 +576,15 @@ namespace RogueAI
             const float bannerHeight = 46f;
             const float bannerGap = 6f;
             float pw = Mathf.Min(width, 620f);
-            float ph = headerHeight + 8f + RowHeight * (PlayerStats.StatCount + 2) + 4f;
+            // MEMORY appears beside UPGRADES once the first core has been earned.
+            bool tabs = Memory.Unlocked;
+            if (!tabs) memoryTab = false;
+            int tiles = 0;
+            for (int i = 0; i < Memory.Count; i++)
+                if (Memory.Shown((Memory.Up)i)) tiles++;
+            float ph = memoryTab
+                ? headerHeight + MemoryNoteHeight + TileHeight * ((tiles + 1) / 2) + 6f
+                : headerHeight + 8f + RowHeight * (PlayerStats.StatCount + 2) + 4f;
             Rect body = new Rect(left + (width - pw) * 0.5f, bottom - ph, pw, ph);
 
             // The ad offer sits on top of the panel.
@@ -584,8 +595,40 @@ namespace RogueAI
             if (ads != null) DrawAdBanner(ads, new Rect(body.x, panelRect.y, pw, bannerHeight));
 
             Fill(body, PanelColor);
-            Fill(new Rect(body.x, body.y, pw, headerHeight), HeaderColor);
-            GUI.Label(new Rect(body.x, body.y, pw, headerHeight), "UPGRADES", header);
+            if (!tabs)
+            {
+                Fill(new Rect(body.x, body.y, pw, headerHeight), HeaderColor);
+                GUI.Label(new Rect(body.x, body.y, pw, headerHeight), "UPGRADES", header);
+            }
+            else
+            {
+                // Two tabs: the one in front carries the header colour, the other sits back.
+                Rect upgradesTab = new Rect(body.x, body.y, pw * 0.5f, headerHeight);
+                Rect memoryRect = new Rect(body.x + pw * 0.5f, body.y, pw * 0.5f, headerHeight);
+                Fill(upgradesTab, memoryTab ? CardColor : HeaderColor);
+                Fill(memoryRect, memoryTab ? HeaderColor : CardColor);
+                panelButtons.Add(upgradesTab);
+                panelButtons.Add(memoryRect);
+                GUI.contentColor = Tint(memoryTab ? DimText : TextColor);
+                if (Press(upgradesTab, "UPGRADES", header)) memoryTab = false;
+                GUI.contentColor = Tint(memoryTab ? TextColor : DimText);
+                string cores = Memory.Cores.ToString();
+                float labelWidth = header.CalcSize(new GUIContent("MEMORY")).x;
+                float countWidth = title.CalcSize(new GUIContent(cores)).x;
+                float startX = memoryRect.center.x - (labelWidth + 10f + 20f + 4f + countWidth) * 0.5f;
+                if (Press(memoryRect, "", header)) memoryTab = true;
+                GUI.Label(new Rect(startX, memoryRect.y, labelWidth + 4f, headerHeight), "MEMORY", header);
+                GUI.contentColor = Color.white;
+                Picture(new Rect(startX + labelWidth + 10f, memoryRect.center.y - 10f, 20f, 20f), coreIcon);
+                GUI.contentColor = Tint(CoreColor);
+                GUI.Label(new Rect(startX + labelWidth + 34f, memoryRect.y, countWidth + 6f, headerHeight), cores, priceText);
+                GUI.contentColor = Color.white;
+            }
+            if (memoryTab)
+            {
+                DrawMemory(body, headerHeight);
+                return;
+            }
 
             float y = body.y + headerHeight + 8f;
             for (int i = 0; i < PlayerStats.StatCount; i++)
@@ -610,6 +653,125 @@ namespace RogueAI
             y += RowHeight;
 
             DrawEvolveRow(stats, wallet, y);
+        }
+
+        // ---------- On the dock: MEMORY, what cores buy ----------
+
+        const float MemoryNoteHeight = 38f;
+        const float TileHeight = 54f;
+        static readonly Color CoreColor = new Color(0.35f, 0.9f, 1f);
+        bool memoryTab;
+
+        /// <summary>The MEMORY tab: one line saying what it is, then a tile for each upgrade, two across.</summary>
+        void DrawMemory(Rect body, float headerHeight)
+        {
+            Rect note = new Rect(body.x + 10f, body.y + headerHeight, body.width - 20f, MemoryNoteHeight);
+            GUI.contentColor = Tint(CoreColor);
+            GUI.Label(note, "These stay with you forever.", small);
+            GUI.contentColor = Color.white;
+
+            // Once a day: a core for an ad.
+            if (Memory.DailyCoreReady)
+            {
+                string text = (Ads.Skipped ? "CLAIM" : "WATCH AD") + ": +1 CORE";
+                float bw = topButton.CalcSize(new GUIContent(text)).x + 20f;
+                Rect button = new Rect(note.xMax - bw, note.y + 5f, bw, note.height - 10f);
+                bool available = Ads.Available;
+                if (available) panelButtons.Add(button);
+                GUI.enabled = available;
+                GUI.backgroundColor = Tint(available ? HeaderColor : CannotBuyColor);
+                if (Press(button, available ? text : "LOADING AD...", topButton)) Memory.WatchDailyCore();
+                GUI.backgroundColor = Color.white;
+                GUI.enabled = true;
+            }
+
+            const float gap = 6f;
+            float tileWidth = (body.width - 16f - gap) * 0.5f;
+            float top = body.y + headerHeight + MemoryNoteHeight;
+            int slot = 0;
+            for (int i = 0; i < Memory.Count; i++)
+            {
+                Memory.Up up = (Memory.Up)i;
+                if (!Memory.Shown(up)) continue;
+                Rect tile = new Rect(body.x + 8f + (slot % 2) * (tileWidth + gap), top + (slot / 2) * TileHeight, tileWidth, TileHeight - 6f);
+                slot++;
+                if (DrawMemoryTile(tile, up)) Memory.Buy(up);
+            }
+        }
+
+        /// <summary>One MEMORY upgrade: name, what the next level gives, a pip for each level and the price in cores.</summary>
+        bool DrawMemoryTile(Rect tile, Memory.Up up)
+        {
+            const float buttonWidth = 56f;
+            Fill(tile, CardColor);
+            bool maxed = Memory.Maxed(up);
+            bool canBuy = Memory.CanBuy(up);
+            float textWidth = tile.width - buttonWidth - 16f;
+
+            GUI.Label(new Rect(tile.x + 8f, tile.y + 2f, textWidth, 20f), Memory.Name(up), tileName);
+            GUI.contentColor = Tint(maxed ? DimText : GainColor);
+            GUI.Label(new Rect(tile.x + 8f, tile.y + 18f, textWidth, 20f), Memory.Detail(up), tiny);
+            GUI.contentColor = Color.white;
+
+            // A pip for each level: lit when bought.
+            int levels = Memory.MaxLevel(up);
+            int level = Memory.Level(up);
+            // (Plain rectangles: the rounded fill cannot be drawn this small.)
+            if (Event.current.type == EventType.Repaint)
+            {
+                for (int i = 0; i < levels; i++)
+                {
+                    GUI.color = Tint(i < level ? CoreColor : CannotBuyColor);
+                    GUI.DrawTexture(new Rect(tile.x + 8f + i * 15f, tile.yMax - 8f, 12f, 4f), Texture2D.whiteTexture);
+                }
+                GUI.color = Color.white;
+            }
+
+            Rect button = new Rect(tile.xMax - buttonWidth - 5f, tile.y + 5f, buttonWidth, tile.height - 10f);
+            if (canBuy) panelButtons.Add(button);
+            GUI.enabled = canBuy;
+            GUI.backgroundColor = Tint(canBuy ? BuyColor : CannotBuyColor);
+            bool pressed = Press(button, maxed ? "MAX" : "", topButton);
+            GUI.backgroundColor = Color.white;
+            if (!maxed)
+            {
+                string cost = Memory.Cost(up).ToString();
+                float costWidth = tilePrice.CalcSize(new GUIContent(cost)).x;
+                float startX = button.center.x - (16f + 4f + costWidth) * 0.5f;
+                Picture(new Rect(startX, button.center.y - 8f, 16f, 16f), coreIcon);
+                GUI.Label(new Rect(startX + 20f, button.y, costWidth + 4f, button.height), cost, tilePrice);
+            }
+            GUI.enabled = true;
+            return pressed;
+        }
+
+        /// <summary>A memory core: a bright chip stood on its corner, so it never reads as scrap.</summary>
+        static Texture2D MakeCore(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.hideFlags = HideFlags.HideAndDontSave;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color rim = new Color(0.05f, 0.3f, 0.42f);
+            Color face = new Color(0.2f, 0.8f, 0.95f);
+            Color shine = new Color(0.8f, 1f, 1f);
+            float px = 2f / size;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) * px - 1f;
+                    float v = (y + 0.5f) * px - 1f;
+                    float d = Mathf.Abs(u) + Mathf.Abs(v); // a square on its corner
+                    Color c = Color.Lerp(face, shine, Mathf.Clamp01(v * 0.8f + 0.25f)); // lit from above
+                    if (d > 0.74f) c = rim;
+                    else if (d > 0.3f && d < 0.42f) c = rim;      // the etched ring
+                    else if (d <= 0.3f) c = Color.white;          // the lit heart
+                    c.a = Mathf.Clamp01((0.96f - d) / px);
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            tex.Apply();
+            return tex;
         }
 
         // ---------- Rewarded ads: always an offer, never an interruption ----------
@@ -1395,11 +1557,11 @@ namespace RogueAI
             switch (type)
             {
                 case StatType.Capacity:
-                    return PlayerStats.CapacityAt(level) + (maxed ? " pieces" : "  >  " + PlayerStats.CapacityAt(level + 1) + " pieces");
+                    return Mathf.RoundToInt(PlayerStats.CapacityAt(level) * Memory.Capacity) + (maxed ? " pieces" : "  >  " + Mathf.RoundToInt(PlayerStats.CapacityAt(level + 1) * Memory.Capacity) + " pieces");
                 case StatType.Range:
-                    return PlayerStats.RangeAt(level).ToString("0.00") + (maxed ? " m" : "  >  " + PlayerStats.RangeAt(level + 1).ToString("0.00") + " m");
+                    return (PlayerStats.RangeAt(level) * Memory.Range).ToString("0.00") + (maxed ? " m" : "  >  " + (PlayerStats.RangeAt(level + 1) * Memory.Range).ToString("0.00") + " m");
                 case StatType.Damage:
-                    return PlayerStats.DamageAt(level) + (maxed ? " per hit" : "  >  " + PlayerStats.DamageAt(level + 1) + " per hit");
+                    return Mathf.RoundToInt(PlayerStats.DamageAt(level) * Memory.Damage) + (maxed ? " per hit" : "  >  " + Mathf.RoundToInt(PlayerStats.DamageAt(level + 1) * Memory.Damage) + " per hit");
                 default:
                     return stats.SpeedInForm(level).ToString("0.0") + (maxed ? " m/s" : "  >  " + stats.SpeedInForm(level + 1).ToString("0.0") + " m/s");
             }
@@ -1586,6 +1748,9 @@ namespace RogueAI
             scrapText = new GUIStyle(statusBar) { fontSize = 19, alignment = TextAnchor.MiddleLeft };
             pillText = new GUIStyle(small) { fontSize = 14, alignment = TextAnchor.MiddleCenter, fontStyle = bold };
             tiny = new GUIStyle(small) { fontSize = 13, alignment = TextAnchor.MiddleLeft };
+            tileName = new GUIStyle(small) { fontSize = 15, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
+            tilePrice = new GUIStyle(small) { fontSize = 18, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
+            coreIcon = MakeCore(64);
             tinyRight = new GUIStyle(tiny) { fontSize = 12, alignment = TextAnchor.MiddleRight };
             tinyCentered = new GUIStyle(tiny) { fontSize = 12, alignment = TextAnchor.MiddleCenter };
             warningIcon = MakeWarning(48);
