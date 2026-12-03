@@ -10,8 +10,8 @@ namespace RogueAI
     ///   - The flash offer: now and then a button slides in at the left edge of the screen
     ///     for a short while, wherever the robot is.
     ///
-    /// Rewards differ so a drop is worth a look every time: scrap worth five full tanks,
-    /// a golden crate worth ten, or a power surge. Scrap from a
+    /// Rewards differ so a drop is worth a look every time: scrap worth about two minutes
+    /// of play, a golden crate worth twice that, or a power surge. Scrap from a
     /// drop goes straight to the wallet, so it cannot be lost on the way home.
     /// </summary>
     public class SupplyDrop : MonoBehaviour
@@ -25,25 +25,30 @@ namespace RogueAI
         const float PadRadius = 1.7f;
         const float FirstDropAfter = 60f;
         const float PadCooldown = 240f;
-        /// <summary>A scrap crate is worth this many full tanks; a golden one twice that.</summary>
-        const float PadShare = 5f;
+        /// <summary>A scrap crate is worth this many full tanks, set per form in the balance file; a golden one twice that.</summary>
+        static float PadShare
+        {
+            get
+            {
+                float[] tanks = Balance.Data.economy.dropTanks;
+                if (tanks == null || tanks.Length == 0) return 1f;
+                int form = PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0;
+                return tanks[Mathf.Min(form, tanks.Length - 1)];
+            }
+        }
         const int GoldenTimes = 2;
         const float GoldenChance = 0.2f;
         const float SurgeChance = 0.3f;
 
         const float FlashMinGap = 150f, FlashMaxGap = 270f;
         const float FlashSeconds = 20f;
-        const float FlashShare = 3.5f; // full tanks
+        /// <summary>The flash offer comes to the player, so it pays less than the walk to the pad.</summary>
+        static float FlashShare => PadShare * 0.7f;
         const float FlashSurgeChance = 0.35f;
 
         const float SurgeSeconds = 60f;
         const float SurgeDamage = 3f;
         const int MinScrap = 25;
-        /// <summary>
-        /// A drop gets this share of the player's scrap multiplier (ad boost times the shop
-        /// double), never less than x1: at a x5 boost a crate is worth three times as much.
-        /// </summary>
-        const float BoostShare = 0.6f;
 
         static readonly Color ScrapColor = new Color(0.25f, 0.75f, 1f);
         static readonly Color GoldenColor = new Color(1f, 0.8f, 0.15f);
@@ -219,8 +224,8 @@ namespace RogueAI
         {
             PlayerStats stats = PlayerStats.Instance;
             int cargo = stats != null ? stats.FullCargoValue : 0;
-            float boost = Ads.Instance != null ? Mathf.Max(1f, Ads.Instance.BankMultiplier * BoostShare) : 1f;
-            int amount = Mathf.Max(MinScrap, Mathf.RoundToInt(cargo * share * boost));
+            // The scrap multiplier (ad boost, shop double) does not apply: a crate is a fixed gift.
+            int amount = Mathf.Max(MinScrap, Mathf.RoundToInt(cargo * share));
             return reward == Reward.Golden ? amount * GoldenTimes : amount;
         }
 

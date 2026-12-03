@@ -324,3 +324,33 @@ state, visits, seconds), `rogueai.consent.region` and, outside App Store builds,
 save loads with its scrap, form, levels and arms. Purchases and ad code are untouched
 apart from one new rewarded placement name, `mission`, passed to the existing
 `Ads.Watch`.
+
+## 6f. Build 12: Evolve keeps levels, dearer Speed and Damage, smaller supply drops
+
+**Evolve no longer raises any level.** Before, evolving at 80% lifted every stat below the
+old cap up to it for free, which a player read as upgrades changing on their own. Now each
+level stays as bought. What was skipped stays for sale at its old price, and the next
+Evolve target is a total level (old cap x 4, plus 80% of the new form), so skipped upgrades
+are owed before the next Evolve and the robot is as strong at each Evolve as before. The
+HUD counter starts at 0 after an Evolve and counts every purchase. New save key
+`rogueai.formbase` (total level at the last Evolve); older saves have none and behave as before.
+
+**Prices** (same targets: 5 min, 30 min, 90 min, 4 h, 10 h; `economy/retune12.py 1.5`):
+
+| | Build 11 | Build 12 |
+|---|---|---|
+| Capacity, Range growth | 1.18, 1.18, 1.18, 1.16, 1.06 | 1.18, 1.18, 1.18, 1.131, 1.06 |
+| Speed, Damage growth | 1.08 in every form | 1.11, 1.11, 1.11, 1.11, 1.06 |
+| Form multiplier | 0.28, 1.6, 4, 4, 1.37 | 0.28, 1.6, 4, 4, 1.5 |
+| Evolve | 120, 8,900, 404,000, 1,210,000 | 120, 7,500, 324,500, 500,000 |
+
+Price of the last level in each form (Capacity / Range / Speed / Damage): Vacuum 9 / 11 / 3 / 4,
+Hacked 595 / 765 / 78 / 117, Quadruped 40,735 / 52,373 / 1,579 / 2,368,
+Humanoid 269,354 / 346,313 / 7,554 / 11,331, War Machine 345,644 / 444,400 / 9,514 / 14,270.
+
+**Supply drops.** A crate was five full tanks in every form, times 0.6 of the scrap multiplier.
+A tank is 20 seconds of play for a Vacuum Unit and five minutes for a Humanoid, so late crates
+paid about 25 minutes of scrap (75 at x5). Now `economy.dropTanks` sets tanks per pad crate by
+form (5, 2, 0.5, 0.4, 0.4: about two minutes of play each), golden is twice that, the flash
+offer 0.7 of it, and the scrap multiplier does not apply. The Frenzy Room's golden crate also
+no longer scales with the multiplier.

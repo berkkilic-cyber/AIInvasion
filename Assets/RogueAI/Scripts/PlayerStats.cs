@@ -72,10 +72,13 @@ namespace RogueAI
 
         const string FormKey = "rogueai.form";
         const string ArmsKey = "rogueai.arms";
+        /// <summary>Total of the four levels at the last Evolve. Absent in older saves, where evolving lifted every stat to the old cap.</summary>
+        const string FormBaseKey = "rogueai.formbase";
 
         readonly int[] levels = new int[StatCount];
         int form;
         int extraArms;
+        int formBase; // total level when this form began
 
         /// <summary>Index of the "upgrade" that is an extra arm, for LastUpgrade.</summary>
         public const int ArmUpgrade = StatCount;
@@ -94,7 +97,8 @@ namespace RogueAI
             Instance = this;
             form = Mathf.Clamp(PlayerPrefs.GetInt(FormKey, 0), 0, FormNames.Length - 1);
             for (int i = 0; i < StatCount; i++)
-                levels[i] = Mathf.Clamp(PlayerPrefs.GetInt(Key(i), 0), LevelFloor, LevelCap);
+                levels[i] = Mathf.Clamp(PlayerPrefs.GetInt(Key(i), 0), 0, LevelCap);
+            formBase = Mathf.Clamp(PlayerPrefs.GetInt(FormBaseKey, LevelFloor * StatCount), 0, Mathf.Min(LevelFloor * StatCount, TotalLevel));
             extraArms = Mathf.Clamp(PlayerPrefs.GetInt(ArmsKey, 0), 0, ArmCosts.Length);
         }
 
@@ -133,20 +137,27 @@ namespace RogueAI
         /// <summary>Highest level any stat can reach in the current form.</summary>
         public int LevelCap => FormLevelCap[form];
 
-        /// <summary>Lowest level a stat can have in the current form: the cap it evolved from.</summary>
+        /// <summary>
+        /// The cap of the form the robot evolved from. A stat can still be below it: Evolve
+        /// leaves every level as it was bought, and what was skipped stays for sale at its old price.
+        /// </summary>
         public int LevelFloor => form > 0 ? FormLevelCap[form - 1] : 0;
 
         public bool IsMaxed(StatType t) => Level(t) >= LevelCap;
 
         /// <summary>
         /// Share of a form's upgrades needed to evolve. Below 1 the player chooses which
-        /// stats to favour instead of maxing all four; evolving fills in the rest.
+        /// stats to favour instead of maxing all four; the rest can be bought later.
         /// </summary>
         public const float EvolveShare = 0.8f;
 
-        /// <summary>Upgrades bought since the last evolution, and how many this form needs, in any mix.</summary>
-        public int UpgradesDoneInForm => TotalLevel - LevelFloor * StatCount;
-        public int UpgradesNeededInForm => Mathf.CeilToInt((LevelCap - LevelFloor) * StatCount * EvolveShare);
+        /// <summary>
+        /// Upgrades bought since the last evolution, and how many this form needs, in any mix.
+        /// The target is a total level, so upgrades skipped in an earlier form are owed here:
+        /// the robot is as strong at each Evolve as it always was.
+        /// </summary>
+        public int UpgradesDoneInForm => TotalLevel - formBase;
+        public int UpgradesNeededInForm => LevelFloor * StatCount + Mathf.CeilToInt((LevelCap - LevelFloor) * StatCount * EvolveShare) - formBase;
 
         public bool EvolveReady => UpgradesDoneInForm >= UpgradesNeededInForm;
 
@@ -285,8 +296,8 @@ namespace RogueAI
             if (Wallet.Instance == null || !Wallet.Instance.TrySpend(EvolveCost)) return false;
 
             form++;
-            // The new body comes fully fitted: any stat left behind is lifted to the old cap.
-            for (int i = 0; i < StatCount; i++) levels[i] = Mathf.Max(levels[i], LevelFloor);
+            // Levels stay exactly as bought: nothing is raised for free.
+            formBase = TotalLevel;
             Save();
             Telemetry.FormReached(form, FormName);
             Rating.HighPoint("evolution");
@@ -300,6 +311,7 @@ namespace RogueAI
         {
             form = 0;
             extraArms = 0;
+            formBase = 0;
             for (int i = 0; i < StatCount; i++) levels[i] = 0;
             Save();
             Changed?.Invoke();
@@ -309,6 +321,7 @@ namespace RogueAI
         {
             PlayerPrefs.SetInt(FormKey, form);
             PlayerPrefs.SetInt(ArmsKey, extraArms);
+            PlayerPrefs.SetInt(FormBaseKey, formBase);
             for (int i = 0; i < StatCount; i++) PlayerPrefs.SetInt(Key(i), levels[i]);
             PlayerPrefs.Save();
         }
