@@ -251,7 +251,7 @@ namespace RogueAI
             DrawTargetProgress(scale);
             DrawStatus(stats, wallet, collector, left, right, top, width);
             if (boss != null) DrawBossBar(boss, left, top + 92f, width);
-            if (ads != null && ads.BoostActive)
+            if (ads != null && ads.Multiplier > 1f)
             {
                 DrawBoostPill(ads, right, pillY);
                 pillY += 28f;
@@ -615,28 +615,31 @@ namespace RogueAI
         /// <summary>One line above the upgrades: double the load just banked, or start / climb the boost.</summary>
         void DrawAdBanner(Ads ads, Rect r)
         {
-            const float buttonWidth = 118f;
             Fill(r, PanelColor);
 
             int haul = ads.HaulOffer;
             string text;
-            string button = Ads.Skipped ? "CLAIM" : "WATCH AD";
+            string verb = Ads.Skipped ? "CLAIM" : "WATCH AD";
+            string button = verb;
+            // The button says what the ad does to the player's own total: "x2.5 > x3".
+            string step = "x" + ads.Multiplier.ToString("0.#") + " > x" + ads.NextMultiplier.ToString("0.#");
             if (haul > 0)
             {
                 // The offer runs out: its backing shrinks away.
                 Fill(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * ads.HaulOfferFraction), r.height), GoalColor * 0.45f);
-                text = "DOUBLE THIS HAUL   +" + Short(haul);
+                text = "BONUS HAUL  +" + Short(haul);
             }
             else if (ads.BoostActive)
             {
-                text = "BOOST x" + ads.Multiplier.ToString("0.#") + "   " + Clock(ads.BoostSecondsLeft);
-                if (ads.BoostAtTop) button = "REFILL";
-                else text += "   NEXT x" + ads.NextMultiplier.ToString("0.#");
+                text = "BOOST  " + Clock(ads.BoostSecondsLeft);
+                button = ads.BoostAtTop ? "REFILL" : verb + ": " + step;
             }
             else
             {
-                text = "SCRAP x" + ads.NextMultiplier.ToString("0.#") + " FOR 5:00";
+                text = "BOOST  5:00";
+                button = verb + ": " + step;
             }
+            float buttonWidth = Mathf.Max(118f, buy.CalcSize(new GUIContent(button)).x + 22f);
 
             GUI.contentColor = Tint(GoalColor);
             GUI.Label(new Rect(r.x + 14f, r.y, r.width - buttonWidth - 24f, r.height), text, bannerText);
@@ -667,19 +670,21 @@ namespace RogueAI
         /// <summary>One colour per rung of the boost ladder, cool to hot, so a climb is seen at a glance.</summary>
         static readonly Color[] BoostColors =
         {
-            new Color(0.25f, 0.7f, 0.4f),   // x2: green
-            new Color(0.2f, 0.55f, 0.95f),  // x2.5: blue
-            new Color(0.6f, 0.4f, 0.95f),   // x3: violet
-            new Color(1f, 0.55f, 0.1f),     // x4: orange
-            new Color(1f, 0.2f, 0.4f)       // x5: hot red
+            new Color(0.25f, 0.7f, 0.4f),   // +0.5: green
+            new Color(0.2f, 0.55f, 0.95f),  // +1: blue
+            new Color(0.6f, 0.4f, 0.95f),   // +1.5: violet
+            new Color(1f, 0.45f, 0.15f)     // +2: hot orange
         };
 
         /// <summary>Under the status rows at the right while a boost runs.</summary>
         void DrawBoostPill(Ads ads, float right, float y)
         {
-            Rect r = new Rect(right - 104f, y, 104f, 24f);
-            Fill(r, BoostColors[Mathf.Clamp(ads.BoostLevel, 0, BoostColors.Length - 1)]);
-            Shadowed(r, "SCRAP x" + ads.Multiplier.ToString("0.#") + "  " + Clock(ads.BoostSecondsLeft), pillText);
+            // The player's live total. With a boost running it carries the timer.
+            string text = "SCRAP x" + ads.Multiplier.ToString("0.#") + (ads.BoostActive ? "  " + Clock(ads.BoostSecondsLeft) : "");
+            float w = ads.BoostActive ? 112f : 76f;
+            Rect r = new Rect(right - w, y, w, 24f);
+            Fill(r, ads.BoostActive ? BoostColors[Mathf.Clamp(ads.BoostLevel, 0, BoostColors.Length - 1)] : new Color(0.3f, 0.36f, 0.46f));
+            Shadowed(r, text, pillText);
         }
 
         /// <summary>The same place, or under the boost when both run.</summary>

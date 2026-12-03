@@ -51,8 +51,8 @@ namespace RogueAI
         /// <summary>True while a purchase or a restore is with the store.</summary>
         public bool Busy { get; private set; }
 
-        /// <summary>What every banked load is multiplied by, on top of any ad boost.</summary>
-        public float Multiplier => DoubleScrap ? 2f : 1f;
+        /// <summary>What Double Scrap adds to the scrap multiplier: 1 when owned. It adds to the ad boost, never multiplies it.</summary>
+        public float Bonus => DoubleScrap ? 1f : 0f;
 
         StoreController store;
         readonly string[] prices = new string[ProductCount];
@@ -190,8 +190,8 @@ namespace RogueAI
             switch (product)
             {
                 case NoAdsPass: return "Every ad reward at once, no video";
-                case Double: return "Everything you bank is worth x2, forever";
-                case Starter: return "Double scrap forever  +" + Hud.Short(Scrap(product)) + " scrap";
+                case Double: return "Scrap x1 > x2 forever, before boosts";
+                case Starter: return "Scrap x1 > x2 forever  +" + Hud.Short(Scrap(product)) + " scrap";
                 default: return "+" + Hud.Short(Scrap(product)) + " scrap, right now";
             }
         }

@@ -17,13 +17,13 @@
   ],
 
   "economy": {
-    "capacityGrowth": [1.18, 1.18, 1.18, 1.131, 1.06],
-    "rangeGrowth": [1.18, 1.18, 1.18, 1.131, 1.06],
+    "capacityGrowth": [1.18, 1.18, 1.18, 1.05, 1.03],
+    "rangeGrowth": [1.18, 1.18, 1.18, 1.05, 1.03],
     "speedGrowth": [1.11, 1.11, 1.11, 1.11, 1.06],
     "damageGrowth": [1.11, 1.11, 1.11, 1.11, 1.06],
-    "formCostMultiplier": [0.28, 1.6, 4.0, 4.0, 1.5],
-    "evolveCosts": [120, 7500, 324500, 1420000],
-    "dropTanks": [5.0, 2.0, 0.5, 0.4, 0.4]
+    "formCostMultiplier": [0.28, 2.24, 8.0, 17.75, 11.42],
+    "evolveCosts": [120, 12600, 781000, 1420000],
+    "dropTanks": [3.0, 0.8, 0.25, 0.2, 0.2]
   },
 
   "density": {
@@ -54,12 +54,12 @@
       { "def": "Scuttler", "role": "", "count": 12, "levelBelow": 3, "seconds": 0.6, "hitShare": 0.0125, "rewardTanks": 0 },
       { "def": "Enforcer", "role": "", "count": 6, "levelBelow": 1, "seconds": 4.2, "hitShare": 0.05, "rewardTanks": 0 },
       { "def": "Turret Mk2", "role": "", "count": 3, "levelBelow": 0, "seconds": 6.0, "hitShare": 0.055, "rewardTanks": 0 },
-      { "def": "Data Vault", "role": "vault", "count": 2, "levelBelow": 0, "seconds": 36.0, "hitShare": 0.075, "rewardTanks": 0.5 },
-      { "def": "", "role": "boss", "count": 1, "levelBelow": 0, "seconds": 34.0, "hitShare": 0.0375, "rewardTanks": 1.0 }
+      { "def": "Data Vault", "role": "vault", "count": 2, "levelBelow": 0, "seconds": 36.0, "hitShare": 0.075, "rewardTanks": 0.1 },
+      { "def": "", "role": "boss", "count": 1, "levelBelow": 0, "seconds": 34.0, "hitShare": 0.0375, "rewardTanks": 0.2 }
     ],
     "bosses": ["Foreman", "Forklift", "Gatekeeper", "Mainframe", "Chiller", "Prototype Zero", "Core Guardian"],
-    "clearTanks": 2.0,
-    "crateTanks": 1.0
+    "clearTanks": 0.5,
+    "crateTanks": 0.15
   },
 
   "bossRepeatShare": 0.25,

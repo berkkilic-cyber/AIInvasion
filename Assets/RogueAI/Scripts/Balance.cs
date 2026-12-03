@@ -93,7 +93,7 @@ namespace RogueAI
             /// <summary>
             /// Full tanks of scrap in a supply pad crate, per form. A tank is seconds of play
             /// for a Vacuum Unit and minutes for a Humanoid, so one share for all forms paid
-            /// the late forms half an hour of scrap per crate. These are about two minutes each.
+            /// the late forms half an hour of scrap per crate. These are about one minute of unboosted play each.
             /// </summary>
             public float[] dropTanks = { 5f, 2f, 0.5f, 0.4f, 0.4f };
         }

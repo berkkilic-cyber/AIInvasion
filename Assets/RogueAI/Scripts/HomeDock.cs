@@ -46,9 +46,10 @@ namespace RogueAI
             if (PlayerInRange && collector.Carried > 0 && Wallet.Instance != null)
             {
                 int pieces = collector.Carried;
-                int amount = collector.Unload();
+                int plain = collector.Unload();
+                int amount = plain;
                 Ads ads = Ads.Instance;
-                if (ads != null) amount = Mathf.RoundToInt(amount * ads.BankMultiplier); // the ad boost and the shop double pay out here
+                if (ads != null) amount = Mathf.RoundToInt(amount * ads.BankMultiplier); // the player's live multiplier pays out here
                 Wallet.Instance.Add(amount);
                 Telemetry.ScrapBanked(amount);
                 Missions.Count("banks");
@@ -56,7 +57,7 @@ namespace RogueAI
                 Haptics.Medium();
                 StartCoroutine(Pour(collector.transform, pieces));
                 Hud.Log("Banked " + amount + " scrap.");
-                if (ads != null && PlayerStats.Instance != null) ads.OfferHaul(amount, pieces, PlayerStats.Instance.Capacity);
+                if (ads != null && PlayerStats.Instance != null) ads.OfferHaul(plain, pieces, PlayerStats.Instance.Capacity);
             }
         }
 

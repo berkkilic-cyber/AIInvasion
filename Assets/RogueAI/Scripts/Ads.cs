@@ -4,11 +4,13 @@ namespace RogueAI
 {
     /// <summary>
     /// The three rewarded-ad offers, all of them the player's own choice:
-    ///   - Boost: at the dock, multiplies every load banked for five minutes. Each ad
-    ///     climbs one step up the ladder and refills the timer. A boost left to run out
+    ///   - Boost: at the dock, raises the scrap multiplier for five minutes. Each ad
+    ///     climbs one step up the ladder and refills the timer. Multipliers add, they never
+    ///     multiply: the total is 1, plus 1 with Double Scrap, plus the step of the ladder. A boost left to run out
     ///     starts the ladder again at the first step.
     ///     When the timer runs out, a five-second popup offers the same multiplier back for one ad.
-    ///   - Double the haul: for a few seconds after banking a big load.
+    ///   - Bonus haul: for a few seconds after banking a big load, the same load once more
+    ///     at its plain value. Not more often than every few minutes.
     ///   - Revive: on destruction, get up on the spot with the load, once per outing.
     ///
     /// The ads themselves come from AdNetwork (Google AdMob). In the editor "watching" is
@@ -21,7 +23,9 @@ namespace RogueAI
         public static Ads Instance { get; private set; }
 
         // ---- Balance ----
-        static readonly float[] BoostSteps = { 2f, 2.5f, 3f, 4f, 5f };
+        /// <summary>What each rung of the ladder adds to the scrap multiplier.</summary>
+        static readonly float[] BoostSteps = { 0.5f, 1f, 1.5f, 2f };
+        const float HaulOfferEvery = 240f;     // at most one bonus haul offer in this long
         public const float BoostDuration = 300f;
         const float KeepPromptSeconds = 5f;    // how long the "don't lose your multiplier" popup stays up
         const float KeepPendingSeconds = 30f;  // how long it waits for a free screen before giving up
@@ -40,6 +44,7 @@ namespace RogueAI
 
         int haulOffer;
         float haulOfferUntil;
+        float nextHaulOffer;
 
         bool reviveUsed;
         System.Action onRevive, onDecline;
@@ -54,9 +59,17 @@ namespace RogueAI
 
         // ---- Boost ----
         public bool BoostActive => Time.time < boostUntil;
-        public float Multiplier => BoostActive ? BoostSteps[boostStep] : 1f;
-        /// <summary>What a banked load is multiplied by in all: the ad boost times anything bought in the shop.</summary>
-        public float BankMultiplier => Multiplier * (Shop.Instance != null ? Shop.Instance.Multiplier : 1f);
+        /// <summary>What the ad boost adds right now: 0 with no boost running.</summary>
+        public float AdBonus => BoostActive ? BoostSteps[boostStep] : 0f;
+        static float Base => 1f + (Shop.Instance != null ? Shop.Instance.Bonus : 0f);
+        /// <summary>
+        /// The player's live scrap multiplier, as shown on the HUD and paid at the dock:
+        /// 1, plus Double Scrap, plus the ad boost. Never a product of the parts.
+        /// </summary>
+        public float Multiplier => Base + AdBonus;
+        public float BankMultiplier => Multiplier;
+        /// <summary>The total with no ad boost, for a HUD that has no Ads to ask.</summary>
+        public static float Standing => Base;
         /// <summary>True once the no-ads pass is owned: offers pay out at once.</summary>
         public static bool Skipped => Instance == null || (Shop.Instance != null && Shop.Instance.NoAds);
         /// <summary>
@@ -69,8 +82,8 @@ namespace RogueAI
         /// <summary>Which rung of the ladder the running boost is on, from 0.</summary>
         public int BoostLevel => boostStep;
         public float BoostSecondsLeft => Mathf.Max(0f, boostUntil - Time.time);
-        /// <summary>The multiplier the next ad gives.</summary>
-        public float NextMultiplier => BoostSteps[Mathf.Min(boostsWatched, BoostSteps.Length - 1)];
+        /// <summary>The total the next ad gives.</summary>
+        public float NextMultiplier => Base + BoostSteps[Mathf.Min(boostsWatched, BoostSteps.Length - 1)];
         public bool BoostAtTop => BoostActive && boostStep >= BoostSteps.Length - 1;
 
         // ---- Keep the multiplier ----
@@ -79,7 +92,7 @@ namespace RogueAI
         public float KeepPromptFraction => Mathf.Clamp01((keepPromptUntil - Time.unscaledTime) / KeepPromptSeconds);
         public float KeepPromptSecondsLeft => Mathf.Max(0f, keepPromptUntil - Time.unscaledTime);
         /// <summary>The multiplier that just ran out, and that the popup restores.</summary>
-        public float KeepMultiplier => BoostSteps[boostStep];
+        public float KeepMultiplier => Base + BoostSteps[boostStep];
 
         // ---- Double the haul ----
         /// <summary>Scrap on offer for doubling the last load banked, or 0.</summary>
@@ -168,7 +181,7 @@ namespace RogueAI
                 boostsWatched++;
                 boostUntil = Time.time + BoostDuration;
                 keepPendingUntil = -1f;
-                Hud.Log("Overclock engaged. Scrap value x" + Multiplier.ToString("0.#") + " for five minutes.");
+                Hud.Log("Overclock engaged. Scrap x" + Multiplier.ToString("0.#") + " for five minutes.");
             }, "boost");
         }
 
@@ -182,7 +195,7 @@ namespace RogueAI
             {
                 boostUntil = Time.time + BoostDuration;
                 boostsWatched = keepWatched; // the climb carries on from where it was
-                Hud.Log("Multiplier kept. Scrap value x" + Multiplier.ToString("0.#") + " for five minutes.");
+                Hud.Log("Multiplier kept. Scrap x" + Multiplier.ToString("0.#") + " for five minutes.");
             }, "boost_keep", null, true);
         }
 
@@ -195,10 +208,11 @@ namespace RogueAI
             if (!Skipped) Telemetry.AdSkipped("boost_keep", reason);
         }
 
-        /// <summary>Called by the dock after a load is banked.</summary>
+        /// <summary>Called by the dock after a load is banked, with the load's plain value (no multiplier).</summary>
         public void OfferHaul(int amount, int pieces, int capacity)
         {
-            if (amount <= 0 || pieces < capacity * HaulOfferMinFill) return;
+            if (amount <= 0 || pieces < capacity * HaulOfferMinFill || Time.time < nextHaulOffer) return;
+            nextHaulOffer = Time.time + HaulOfferEvery;
             haulOffer = amount;
             haulOfferUntil = Time.time + HaulOfferSeconds;
             if (!Skipped) Telemetry.AdOffered("haul");
@@ -212,7 +226,7 @@ namespace RogueAI
             Show(() =>
             {
                 if (Wallet.Instance != null) Wallet.Instance.Add(amount);
-                Hud.Log("Haul duplicated. +" + amount + " scrap.");
+                Hud.Log("Bonus haul. +" + amount.ToString("N0") + " scrap.");
             }, "haul");
         }
 

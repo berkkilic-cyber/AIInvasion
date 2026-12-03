@@ -10,7 +10,7 @@ namespace RogueAI
     ///   - The flash offer: now and then a button slides in at the left edge of the screen
     ///     for a short while, wherever the robot is.
     ///
-    /// Rewards differ so a drop is worth a look every time: scrap worth about two minutes
+    /// Rewards differ so a drop is worth a look every time: scrap worth about one minute
     /// of play, a golden crate worth twice that, or a power surge. Scrap from a
     /// drop goes straight to the wallet, so it cannot be lost on the way home.
     /// </summary>
