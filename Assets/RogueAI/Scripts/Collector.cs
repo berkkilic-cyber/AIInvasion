@@ -116,6 +116,16 @@ namespace RogueAI
             return amount;
         }
 
+        /// <summary>The load is gone for good (destroyed in the Frenzy Room). Returns what it was worth.</summary>
+        public int LoseLoad()
+        {
+            List<Pickup> list = Pickup.Active;
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].IsClaimedBy(this)) list[i].Release();
+            pending = 0;
+            return Unload();
+        }
+
         /// <summary>Leaves the whole load on the floor at a position (on death). Returns what it was worth.</summary>
         public int DropLoad(Vector3 where)
         {

@@ -190,6 +190,7 @@ namespace RogueAI
             if (Ads.Instance != null && Ads.Instance.Modal) return true;
             if (Shop.Instance != null && Shop.Instance.Open) return true;
             if (Instance.settingsOpen || Instance.missionsOpen || Rating.Showing != Rating.Stage.Hidden) return true;
+            if (FrenzyRoom.Instance != null && FrenzyRoom.Instance.CardUp) return true;
             if (Instance.resetRect.Contains(p) || Instance.shopRect.Contains(p) || Instance.missionsRect.Contains(p)) return true;
             if (Instance.claimRect.Contains(p) || Instance.flashRect.Contains(p)) return true;
             if (!HomeDock.PlayerInRange) return false;
@@ -234,7 +235,9 @@ namespace RogueAI
             Missions.Sync();
             Rating.Tick(modal || settingsOpen || shopOpen || missionsOpen);
             bool rating = Rating.Showing != Rating.Stage.Hidden && !modal;
-            bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating;
+            FrenzyRoom frenzy = FrenzyRoom.Instance;
+            bool frenzyCard = frenzy != null && frenzy.CardUp && !modal && !rating;
+            bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating || frenzyCard;
             shownBoss = boss;
             float pillY = top + 92f + bossShift; // the row under the status: log line at the left, timers at the right
             hudBottom = pillY + 30f;
@@ -250,11 +253,17 @@ namespace RogueAI
                 DrawBoostPill(ads, right, pillY);
                 pillY += 28f;
             }
-            if (SupplyDrop.SurgeActive) DrawSurgePill(right, pillY);
+            if (SupplyDrop.SurgeActive)
+            {
+                DrawSurgePill(right, pillY);
+                pillY += 28f;
+            }
+            if (frenzy != null && frenzy.Inside) DrawFrenzyPill(frenzy, right, pillY);
             if (SupplyDrop.Instance != null && !modal && !panelOpen) DrawSupply(SupplyDrop.Instance, scale, left, width, top, bottom);
 
             if (modal) DrawModal(ads, collector, Screen.width / scale, Screen.height / scale);
             else if (rating) DrawRating(Screen.width / scale, Screen.height / scale); // alone: nothing under it to tap by mistake
+            else if (frenzyCard) DrawFrenzyCard(frenzy, stats, collector, Screen.width / scale, Screen.height / scale);
             else if (settingsOpen) DrawSettings(stats, wallet, Screen.width / scale, Screen.height / scale);
             else if (shopOpen) DrawShop(shop, Screen.width / scale, Screen.height / scale);
             else if (missionsOpen) DrawMissions(Screen.width / scale, Screen.height / scale);
@@ -274,7 +283,7 @@ namespace RogueAI
             // Top row: scrap at the left, the three buttons small at the right.
             const float buttonHeight = 26f;
             bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen && !missionsOpen
-                && Rating.Showing == Rating.Stage.Hidden;
+                && Rating.Showing == Rating.Stage.Hidden && (FrenzyRoom.Instance == null || !FrenzyRoom.Instance.CardUp);
             resetRect = new Rect(right - 78f, top + 2f, 78f, buttonHeight);
             GUI.backgroundColor = Tint(PillColor);
             if (Press(resetRect, "SETTINGS", topButton) && free)
@@ -678,6 +687,69 @@ namespace RogueAI
             Shadowed(r, "DMG x3  " + Clock(SupplyDrop.SurgeSecondsLeft), pillText);
         }
 
+        /// <summary>While the robot is in the Frenzy Room: its level and how many machines are left.</summary>
+        void DrawFrenzyPill(FrenzyRoom frenzy, float right, float y)
+        {
+            Rect r = new Rect(right - 148f, y, 148f, 24f);
+            Fill(r, BossColor);
+            Shadowed(r, frenzy.Cleared ? "FRENZY ROOM CLEARED" : "FRENZY LV " + frenzy.Level + "   " + frenzy.Left + " LEFT", pillText);
+        }
+
+        /// <summary>
+        /// At the Frenzy Room's door: the room's level against the robot's, what is inside and
+        /// what is at stake. The game waits while it is up.
+        /// </summary>
+        void DrawFrenzyCard(FrenzyRoom frenzy, PlayerStats stats, Collector collector, float screenWidth, float screenHeight)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0f, 0f, screenWidth, screenHeight), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            float w = Mathf.Min(screenWidth - 40f, 360f);
+            Rect card = new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 178f, w, 356f);
+            Fill(card, new Color(PanelColor.r, PanelColor.g, PanelColor.b, 1f));
+            Fill(new Rect(card.x, card.y, w, 46f), BossColor);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), "FRENZY ROOM", header);
+
+            // The two levels side by side, the room's in the colour its tags will wear.
+            int gap = frenzy.Level - stats.RobotLevel;
+            Balance.LevelGap rule = Balance.Data.levelGap;
+            Color roomColor = gap >= rule.dangerGap ? new Color(1f, 0.35f, 0.3f) : gap >= rule.stretchGap ? GoalColor : TextColor;
+            float half = (w - 52f) * 0.5f;
+            Rect roomBox = new Rect(card.x + 20f, card.y + 58f, half, 64f);
+            Rect youBox = new Rect(roomBox.xMax + 12f, roomBox.y, half, 64f);
+            Fill(roomBox, CardColor);
+            Fill(youBox, CardColor);
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(roomBox.x, roomBox.y + 4f, half, 20f), FrenzyRoom.Best > 0 ? "ROOM   BEST " + FrenzyRoom.Best : "ROOM", centered);
+            GUI.Label(new Rect(youBox.x, youBox.y + 4f, half, 20f), "YOU", centered);
+            GUI.contentColor = Tint(roomColor);
+            GUI.Label(new Rect(roomBox.x, roomBox.y + 22f, half, 38f), "LEVEL " + frenzy.Level, header);
+            GUI.contentColor = Tint(TextColor);
+            GUI.Label(new Rect(youBox.x, youBox.y + 22f, half, 38f), "LEVEL " + stats.RobotLevel, header);
+
+            string verdict = gap >= rule.dangerGap ? "Far too strong for now" : gap >= rule.stretchGap ? "A hard fight" : "A fair fight";
+            GUI.contentColor = Tint(roomColor);
+            GUI.Label(new Rect(card.x, card.y + 128f, w, 22f), verdict, centered);
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(card.x, card.y + 152f, w, 22f), frenzy.Left + " MACHINES LEFT   " + (frenzy.BossLeft ? "BOSS: " + frenzy.BossName.ToUpper() : "BOSS DESTROYED"), centered);
+
+            // The stake, in the colour of a warning, with what is in the tank right now.
+            GUI.contentColor = Tint(new Color(1f, 0.45f, 0.4f));
+            GUI.Label(new Rect(card.x + 12f, card.y + 180f, w - 24f, 22f), "Destroyed inside, the scrap you carry is lost.", centered);
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(card.x, card.y + 202f, w, 22f),
+                collector.Carried > 0 ? "You carry " + collector.CarriedValue.ToString("N0") + " scrap. You can leave at any time." : "Your tank is empty. You can leave at any time.", centered);
+            GUI.contentColor = Color.white;
+
+            GUI.backgroundColor = Tint(BuyColor);
+            if (Press(new Rect(card.x + 20f, card.y + 236f, w - 40f, 50f), "ENTER", buy)) frenzy.Accept();
+            GUI.backgroundColor = Tint(CardColor);
+            if (Press(new Rect(card.x + 20f, card.y + 294f, w - 40f, 46f), "NOT NOW", buy)) frenzy.Decline();
+            GUI.backgroundColor = Color.white;
+        }
+
         /// <summary>
         /// The offers that turn up in the field: the timer or reward over the supply pad, the
         /// one button that appears while the robot stands on a loaded pad, and the flash
@@ -771,7 +843,9 @@ namespace RogueAI
             bool testing = Application.isEditor || Debug.isDebugBuild;
             bool store = Shop.Instance != null;
             bool choices = Privacy.CanReopen;
-            float h = 46f + 12f + rowHeight * (5 + (Rating.CanEmail ? 1 : 0) + (store ? 1 : 0) + (choices ? 1 : 0) + (testing ? 1 : 0)) + 30f + 64f;
+            // Switching the enemy density is for test builds: the editor, development builds and TestFlight.
+            bool debug = !Privacy.StoreBuild;
+            float h = 46f + 12f + rowHeight * (5 + (Rating.CanEmail ? 1 : 0) + (store ? 1 : 0) + (choices ? 1 : 0) + (testing ? 1 : 0) + (debug ? 1 : 0)) + 30f + 64f;
             Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
             Fill(card, PanelColor);
             Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
@@ -828,6 +902,18 @@ namespace RogueAI
             {
                 if (SettingsRow(card, y, "SEND FEEDBACK", "Email us what to fix", "EMAIL", HeaderColor))
                     Rating.SendFeedback();
+                y += rowHeight;
+            }
+
+            if (debug)
+            {
+                string density = Balance.ActiveDensity.name;
+                int hostile = EnemySpawner.Instance != null ? EnemySpawner.Instance.HostileCount : 0;
+                if (SettingsRow(card, y, "TEST: ENEMY DENSITY", hostile + " hostile machines in the rooms", density.ToUpper(), new Color(0.8f, 0.5f, 0.2f)))
+                {
+                    Balance.NextDensity();
+                    if (EnemySpawner.Instance != null) EnemySpawner.Instance.Rebuild();
+                }
                 y += rowHeight;
             }
 

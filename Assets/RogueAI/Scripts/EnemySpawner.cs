@@ -28,10 +28,44 @@ namespace RogueAI
         bool loggedFirstKill;
         bool loggedFirstObject;
 
+        public static EnemySpawner Instance { get; private set; }
+
+        void Awake() { Instance = this; }
+
         void Start()
         {
             Physics.SyncTransforms(); // obstacles were created this frame
+            Populate();
+        }
 
+        /// <summary>
+        /// Test builds: clear the rooms and fill them again, after the density preset changed.
+        /// The Frenzy Room keeps its own machines (see FrenzyRoom).
+        /// </summary>
+        public void Rebuild()
+        {
+            foreach (Slot slot in slots)
+                if (slot.enemy != null) Destroy(slot.enemy.gameObject);
+            slots.Clear();
+            foreach (GuardedCache cache in new List<GuardedCache>(GuardedCache.Active)) Destroy(cache.gameObject);
+            Populate();
+            Debug.Log("Enemy density: " + Balance.ActiveDensity.name + ", " + HostileCount + " hostile machines in " + slots.Count + " places.");
+        }
+
+        /// <summary>How many hostile machines the ordinary rooms hold when all are alive.</summary>
+        public int HostileCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (Slot slot in slots)
+                    if (!slot.def.passive) n++;
+                return n;
+            }
+        }
+
+        void Populate()
+        {
             // Placed equipment first, so the roaming kinds fit in around it.
             var placed = new List<string>();
             foreach (Territory.Placement place in Territory.Placements)
@@ -44,12 +78,17 @@ namespace RogueAI
                 SpawnInto(slot);
             }
 
-            // Bosses, vaults, wardens and the other 1.1 machines with a set spot. Unlike the
-            // equipment above, a kind placed here still gets its random homes as well.
+            // Wardens and the other 1.1 machines with a set spot. Unlike the equipment above, a
+            // kind placed here still gets its random homes as well. The density preset says how
+            // many of a kind's spots are used.
+            var used = new Dictionary<string, int>();
             foreach (Balance.Place place in Balance.Data.places)
             {
                 EnemyDef def = EnemyDef.Find(place.def);
                 if (def == null || !HasRoom(def.rank)) continue;
+                used.TryGetValue(def.name, out int already);
+                if (already >= Balance.PlacedLimit(def.name)) continue;
+                used[def.name] = already + 1;
                 var slot = new Slot { def = def, home = new Vector3(place.x, 0f, place.z), yaw = place.yaw, fixedPlace = true };
                 slots.Add(slot);
                 SpawnInto(slot);
@@ -60,7 +99,8 @@ namespace RogueAI
             foreach (EnemyDef def in EnemyDef.All)
             {
                 if (placed.Contains(def.name) || !HasRoom(def.rank)) continue;
-                for (int i = 0; i < def.count; i++)
+                int count = def.passive ? def.count : Balance.RoamingCount(def);
+                for (int i = 0; i < count; i++)
                 {
                     if (!TryFindHome(def, out Vector3 home)) continue;
                     var slot = new Slot { def = def, home = home };

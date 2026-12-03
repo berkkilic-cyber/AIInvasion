@@ -29,7 +29,8 @@ namespace RogueAI
         // The Humanoid's price and everything bought as a Humanoid are first guesses, not measured.
         // The War Machine is the far goal that keeps a Humanoid working: it is meant to take
         // many sessions, boosts and all. Its price is a first guess too.
-        static readonly int[] EvolveCosts = { 430, 7600, 90000, 5000000 };
+        // 1.1: the prices are in balance.json ("economy"), tuned to a target time per form.
+        static int[] EvolveCosts => Balance.Data.economy.evolveCosts;
         /// <summary>Health multiplier per form.</summary>
         static readonly float[] FormHealth = { 1f, 2f, 4f, 7f, 12f };
 
@@ -42,10 +43,22 @@ namespace RogueAI
         /// How much more each level costs than the one before, per stat. Speed and Damage
         /// are drip stats that stay cheap; Capacity and Range pull away and become the
         /// things to save for.
+        /// 1.1: the growth is set per form in balance.json ("economy"), so the late forms can
+        /// grow more gently than the early ones.
         /// </summary>
-        static readonly float[] CostGrowth = { 1.18f, 1.18f, 1.08f, 1.08f };
+        static float[] Growth(StatType t)
+        {
+            Balance.Economy e = Balance.Data.economy;
+            switch (t)
+            {
+                case StatType.Capacity: return e.capacityGrowth;
+                case StatType.Range: return e.rangeGrowth;
+                case StatType.Speed: return e.speedGrowth;
+                default: return e.damageGrowth;
+            }
+        }
         /// <summary>Extra multiplier on the levels bought in each form, to keep pace with richer scrap ranks.</summary>
-        static readonly float[] FormCostMultiplier = { 1f, 1.6f, 4f, 4f, 4f };
+        static float[] FormCostMultiplier => Balance.Data.economy.formCostMultiplier;
 
         // ---- Balance: arms ----
         /// <summary>
@@ -139,7 +152,7 @@ namespace RogueAI
 
         public bool CanEvolve => !IsFinalForm && EvolveReady;
 
-        public int EvolveCost => IsFinalForm ? 0 : EvolveCosts[form];
+        public int EvolveCost => IsFinalForm ? 0 : EvolveCosts[Mathf.Min(form, EvolveCosts.Length - 1)];
 
         /// <summary>What a full tank of the best scrap the robot can collect is worth. Ad drops are sized against it.</summary>
         public int FullCargoValue => Capacity * Pickup.ValueOf(Rank, false);
@@ -217,7 +230,36 @@ namespace RogueAI
         {
             int band = 0; // the form in which this level is bought
             while (band < FormLevelCap.Length - 1 && level >= FormLevelCap[band]) band++;
-            return Mathf.RoundToInt(BaseCost[(int)t] * Mathf.Pow(CostGrowth[(int)t], level) * FormCostMultiplier[band]);
+
+            // Each level below this one multiplies the price by the growth of the form it belongs to.
+            float[] growth = Growth(t);
+            float factor = 1f;
+            int from = 0;
+            for (int b = 0; b <= band; b++)
+            {
+                int upTo = Mathf.Min(level, FormLevelCap[b]);
+                factor *= Mathf.Pow(At(growth, b, 1.08f), upTo - from);
+                from = upTo;
+            }
+            return Mathf.RoundToInt(BaseCost[(int)t] * factor * At(FormCostMultiplier, band, 1f));
+        }
+
+        static float At(float[] values, int i, float otherwise)
+        {
+            return values != null && values.Length > 0 ? values[Mathf.Min(i, values.Length - 1)] : otherwise;
+        }
+
+        /// <summary>The form a robot of this level is in, and the health it has with all four stats at that level.</summary>
+        public static int FormAtLevel(int level)
+        {
+            int f = 0;
+            while (f < FormLevelCap.Length - 1 && level >= FormLevelCap[f]) f++;
+            return f;
+        }
+
+        public static int HealthAtLevel(int level)
+        {
+            return Mathf.RoundToInt((60 + 3 * StatCount * Mathf.Max(0, level)) * FormHealth[FormAtLevel(level)]);
         }
 
         public bool TryUpgrade(StatType t)

@@ -280,3 +280,65 @@ goes to 0 and the load lies at the crash site, as in 1.0. While the prompt was u
 robot went on claiming scrap that could not arrive (time stands still there), so the bar
 climbed from 5 to 15 with 4 on board. A destroyed robot now claims nothing until the
 choice is made; in the re-test the bar stayed at 5 and went to 0 after declining.
+
+**Build 11 (1.1.0): consent fallback, density presets, economy, Frenzy Room.**
+
+*Consent.* `Privacy.Decide` checked in the editor with 11 cases (known region in and
+out of the EEA, unknown region with a device region inside, outside and missing, with
+and without consent). Not seen on a device: the retry timing, the native region call
+(`RobovoreRegion`) and the path line in the device log.
+
+*Custom events.* They pass the same gate as the SDK's own (`Telemetry.Send`, then
+`AnalyticsService.RecordEvent`); nothing on the client drops them. They are only recorded
+when a player buys, evolves or is destroyed, are held for up to 60 s and are only uploaded
+while the app is open. The three sessions after 19:40 sent no `gameRunning` (every 60 s),
+so they were most likely under a minute long. 1.1 sends snake_case names
+(`upgrade_bought`...), which all need a schema in the dashboard.
+
+*Density.* Counted in Play mode: `1.0` 35 hostile machines, `medium` 38, `night` 45, with
+no boss or vault in any normal room and 4 caches. The Settings row steps through them and
+rebuilds the map. 1.0 itself had about 26; the `1.0` preset keeps the four wardens and
+the Foundry's machines, which 1.0 did not have.
+
+*Frenzy Room.* Played in the editor as the owner's Quadruped (level 38), moved by script:
+- Walking up to the gate: card up, game waiting, room level 36 against 38 ("A fair
+  fight"), 24 machines, boss Foreman. `frenzy-card.png`.
+- ENTER, in: `frenzy_entered`. Out and in again: the 17 destroyed machines stayed
+  destroyed and the damage to the vaults and the boss stayed (95%, 90%, 61%), also after
+  the machines had been taken out of the scene and brought back.
+- Destroyed in front of a vault with 54 pieces (7,088) on board: revive prompt, declined,
+  back at the dock with an empty tank and no load at the crash site. `frenzy_left` with
+  `destroyed`.
+- Last machine destroyed: +25,920, a golden crate worth +25,920, best level 36, the room
+  now level 37 with the Forklift, and full again (24) once the robot was outside.
+- After "a little harder" (room one level under the robot instead of two, health +20%,
+  hits +25%): level 37 for the same robot, Enforcer 882 health and 98 a hit (was 735 and
+  79), boss 7,344 and 76 (was 6,048 and 60). `frenzy-inside.png`.
+- Frame rate in the editor with all 24 awake: 57-60. The slowest-second figure in the
+  editor (14-16) came from the test script stalling the frame, not from the room. Phone
+  numbers will come with `frenzy_left` and `frenzy_cleared` (`fps`, `fps_low`).
+- One oddity not explained: the first visit of the session was logged as left after 13 s
+  while the robot stood inside, and was entered again at once. It did not happen in the
+  five visits after it, all of which were placed with the physics synced after the
+  scripted move, so it is most likely the move and not the room. The log line now says why
+  a visit ended.
+
+*Economy.* Gathering rate of a scripted robot (perfect route, never hurt, banking on the
+spot), scrap per minute over 150 game seconds: Vacuum in the rank 1 rooms 84 (level 2)
+and 129 (level 8); Hacked Vacuum in the Server Hall 467 (12) and 1,276 (22); Quadruped in
+the Hangar 3,886 (28) and 13,677 (42); Humanoid in the Hangar 14,686 (47) and 14,830 to
+22,896 (58, three runs); War Machine in the Hangar 26,594 to 29,891 (70, three runs). The
+same room gave up to 50% more or less from run to run, depending on what was standing.
+The model (`economy/econ2.py`, `economy/tune.py`, `economy/meas.json`) takes 60% of those
+rates for an average player, adds the walk to the dock, buys the cheapest upgrade first
+and evolves at 80%. Prices in the game were compared with the model's at 13 levels: equal
+to within 1 scrap.
+
+*Foundry.* With the Smelter at 1,800 health and 5 pieces the Foundry paid 18,719 a minute
+at level 58 and 30,429 at 70: about 1.0 to 1.1 times the Hangar. At 1,100 and 9 pieces:
+27,456 and 41,567, which is 1.45 times the Hangar's average at both levels. A Humanoid
+that has just arrived (level 50) still earns less there than in the Hangar (12,669 against
+16,698, measured at 1,200 and 8), because the Foundry's machines out-level it.
+
+*Save.* The editor's save was put back as it was before these tests (Quadruped, 11,693
+scrap) and the test keys removed.

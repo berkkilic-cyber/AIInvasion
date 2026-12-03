@@ -200,6 +200,8 @@ namespace RogueAI
             {
                 Enemy e = Enemy.Active[i];
                 if (e.IsDead || targets.Contains(e)) continue;
+                // The Frenzy Room's machines can only be fought from inside it, where they fight back.
+                if (e.Def.frenzy && !FrenzyRoom.Contains(pos)) continue;
 
                 Vector3 d = e.transform.position - pos;
                 d.y = 0f;

@@ -26,10 +26,12 @@ The code that reads it is `Assets/RogueAI/Scripts/Balance.cs`.
 
 ## 2. Bosses
 
-One per room except the Assembly Lab (the start room stays calm). A boss shows a health
-bar under the status rows during the fight (and no floating name tag), pays straight into the wallet,
-repairs itself after 10 s out of combat (25% of its health per second), and comes back
-5 minutes after it is destroyed. The first defeat pays in full, later ones 25%.
+Bosses no longer stand in the normal rooms. They are fought one at a time in the Frenzy
+Room (section 6b), in the order of the table, which then starts again. A boss shows a
+health bar under the status rows during the fight (and no floating name tag) and pays
+straight into the wallet. In the Frenzy Room its level, health, hit and reward are set by
+the room's level; the table below is what each boss was built as and is still what the
+`places`-free definitions in balance.json hold (attack style, size, model).
 
 | Boss | Room | Lv | Health | Hit | Attack | Reward |
 |---|---|---|---|---|---|---|
@@ -52,7 +54,9 @@ A vault does not move. It is armoured, turns slowly (45 degrees a second) and st
 inside a red wedge on the floor in front of it (100 degrees wide). A hit from behind
 (the rear 90 degrees) does four times the damage and ignores the level gap, so a vault can
 be beaten two ways: by gear (out-level it and hit it from anywhere) or by skill (keep
-behind it as it turns). It pays into the wallet and returns after 4 minutes.
+behind it as it turns). It pays into the wallet. Vaults too have left the normal rooms:
+two stand in the Frenzy Room (section 6b), scaled to the room's level. The table is what
+each was built as.
 
 | Vault | Room | Lv | Health | Hit | Reward |
 |---|---|---|---|---|---|
@@ -99,16 +103,116 @@ wallets keep their worth.
 |---|---|---|---|---|
 | Slagger | 52 | 5,000 | 160 | melee, 3 of them |
 | Arc Caster | 57 | 9,000 | 240 | ranged 6.5 m, 2 of them |
-| Smelter | - | 1,800 | - | equipment, 8 along the walls, drops 5 pieces |
+| Smelter | - | 1,100 | - | equipment, 8 along the walls, drops 9 pieces |
 | Ore Cart | - | 1,400 | - | runs away, 5 of them, drops 4 pieces |
-| Core Guardian | 60 | 20,000 | 110 | the boss |
-| Slag Vault | 60 | 90,000 | 320 | the vault |
 | Warden Mk4 | 60 | 30,000 | 600 | guards the cache |
 
 Foundry machines ignore a robot standing behind the shut gate. No hostile machine of any
 zone makes its home within 12 m (`entryClear`) of a doorway that leads in from a lower
 zone, and Slaggers and Arc Casters are leashed to 9 m, so a robot that has just reached
 rank 4 can stand at the gate, look in and walk out again.
+
+## 6b. The Frenzy Room
+
+One room north of the Server Hall, behind a red gate in its north wall. It holds the
+dense fights that used to be spread over the map: every boss and every vault now lives
+here, so the normal rooms keep at most one guarded cache each and no bosses or vaults.
+
+- Walking up to the shut gate brings up a card and the game waits: the room's level beside
+  the robot's (white when fair, yellow from a gap of 3, red from 10), how many machines
+  are left, which boss is in, the best level cleared so far ("BEST 36"), and in red "Destroyed
+  inside, the scrap you carry is lost." with what the tank holds. ENTER opens the gate;
+  NOT NOW leaves it shut until the robot has stepped away.
+- The room's level is set the first time the robot comes near: one below the robot's
+  level, and never under 12 (`startBelowRobot`, `startLevel`).
+- What is in it (`frenzy.units`): 12 Scuttlers, 6 Enforcers, 3 Turrets, 2 vaults and the
+  boss. Each is built from the existing machine of that name but sized to the room's
+  level: health is `seconds` of an even-levelled robot's fire, a hit is `hitShare` of an
+  even-levelled robot's health, the vaults and the boss pay `rewardTanks` of a full tank.
+
+| Unit | Count | Level | Seconds to destroy | Hit, share of health | Pays |
+|---|---|---|---|---|---|
+| Scuttler | 12 | room - 3 | 0.6 | 1.25% | its scrap |
+| Enforcer | 6 | room - 1 | 4.2 | 5% | its scrap |
+| Turret Mk2 | 3 | room | 6 | 5.5% | its scrap |
+| Vault | 2 | room | 36 | 7.5% | half a tank |
+| Boss | 1 | room | 34 | 3.75% | a tank |
+
+- Nothing comes back until the room is cleared. Destroyed machines stay destroyed and the
+  damage done to the vaults and the boss stays done, between visits and between sessions
+  (`rogueai.frenzy.state`). The robot can walk out at any time; the gate shuts behind it.
+- The machines only fight a robot that is inside, and cannot be shot from outside.
+- Destroyed inside: the load is gone, not left at the crash site. Reviving for an ad keeps
+  it, as everywhere.
+- On clear: two tanks of scrap and a golden crate worth one more (`clearTanks`,
+  `crateTanks`). The room then goes up one level (`levelStep`), takes the next boss in
+  `frenzy.bosses` and fills again once the robot is 10 m outside.
+- The highest level cleared is kept in `rogueai.frenzy.best`.
+- The machines exist only while the robot is within 24 m of the gate, so the rest of the
+  map pays nothing for them. Frame rate inside is measured and sent with `frenzy_left` and
+  `frenzy_cleared` (average, and the slowest second).
+
+## 6c. How many hostile machines
+
+`density.preset` in balance.json picks one of three sets; "medium" is the default.
+
+| Preset | Hostile machines on the map | What changes |
+|---|---|---|
+| `1.0` | 35 | no Bulwarks, no Scuttler packs, no dock Sweeper |
+| `medium` | 38 | 5 Enforcers (8), 2 Bulwarks (3), 5 Crushers (6), 2 Slaggers (3), one Scuttler pack |
+| `night` | 45 | everything the first 1.1 builds had |
+
+The Frenzy Room's own 24 are not counted; they are only there while the robot is near.
+In the editor, development builds and TestFlight, Settings has TEST: ENEMY DENSITY, which
+steps through the three and rebuilds the map at once. App Store builds do not show it and
+ignore the saved choice (`rogueai.debug.density`).
+
+## 6d. Consent, when Google's check fails
+
+One failed check used to leave ads and statistics off for the whole session. Now the
+check is tried again 3 times, 4 s apart, and again at every launch. While the answer is
+unknown the device's region decides: outside the EEA, the UK and Switzerland statistics
+and ad loading start; inside, they wait for the consent form. A region saved from an
+earlier successful check is used first. The path taken is logged once
+("Privacy: ... Ads on, analytics on.").
+
+## 6e. Prices and time per form
+
+The upgrade and Evolve prices are in balance.json under `economy`: the growth of each
+stat's price per level, per form (`capacityGrowth`, `rangeGrowth`, `speedGrowth`,
+`damageGrowth`), a multiplier on everything bought in a form (`formCostMultiplier`) and
+the four Evolve prices (`evolveCosts`). With the 1.0 values in it the prices are the 1.0
+prices to the scrap.
+
+Target time per form for an average player: 5 min, 30 min, 90 min, 4 h, 10 h.
+
+| | Build 10 | 1.1.0 |
+|---|---|---|
+| Capacity and Range growth per level | 1.18 in every form | 1.18, 1.18, 1.18, 1.16 (Humanoid), 1.06 (War Machine) |
+| Form multiplier | 1, 1.6, 4, 4, 4 | 0.28, 1.6, 4, 4, 1.37 |
+| Evolve | 430 / 7,600 / 90,000 / 5,000,000 | 120 / 8,900 / 404,000 / 1,210,000 |
+
+| Form | Scrap to get through it, before | Time, before | Scrap, after | Time, after |
+|---|---|---|---|---|
+| Vacuum Unit | 725 | 18 min | 202 | 5 min |
+| Hacked Vacuum | 12,271 | 28 min | 13,571 | 30 min |
+| Quadruped | 256,494 | 44 min | 570,494 | 90 min |
+| Humanoid | 7,112,489 | 12.2 h | 3,149,576 | 4.0 h |
+| War Machine (to the last level) | 193,078,694 | 189 h | 12,889,105 | 9.9 h |
+
+The times are modelled, not played. The gathering rate behind them was measured in the
+editor with a scripted robot (perfect route, never hurt) at two levels per form, in the
+room that form works in; an average player is taken to gather at 60% of that, and the
+walk to the dock and back is added per tank. Scrap packs, supply crates and missions are
+not counted, so a player who uses them is faster. The script and the measurements are in
+docs/night-1.1/REPORT.md.
+
+Two prices went up, to reach the target from below: the Hacked Vacuum's Evolve (7,600 to
+8,900) and the Quadruped's (90,000 to 404,000). The War Machine's first levels are
+cheaper than the Humanoid's last ones; that is the multiplier dropping from 4 to 1.37.
+
+The Foundry: a Smelter has 1,100 health and drops 9 pieces (was 1,800 and 5), so that
+the room pays about 1.5 times the Hangar per minute to a robot that can work it.
 
 ## 7. Missions
 
@@ -202,11 +306,21 @@ All through the existing `Telemetry.Send`, so the same consent switch applies.
 
 `mission_completed` is sent when the reward is claimed, not when the counter fills.
 
+| Event | Parameters |
+|---|---|
+| `frenzy_entered` | `level` int, `robot_level` int, `form` int, `boss` string, `visit` int, `machines_left` int |
+| `frenzy_left` | `level` int, `robot_level` int, `reason` string (`walked_out` or `destroyed`), `kills` int, `machines_left` int, `seconds` int, `scrap_lost` int, `fps` int, `fps_low` int |
+| `frenzy_cleared` | `level` int, `robot_level` int, `form` int, `boss` string, `visits` int, `seconds` int, `reward` int, `best_level` int, `fps` int, `fps_low` int |
+
+`frenzy_left` is not sent for the visit that clears the room; `frenzy_cleared` stands for it.
+
 ## 9. Saves
 
 Nothing existing is renamed or removed. New keys only: `rogueai.boss.<name>` (times
 defeated), `rogueai.count.<counter>` (mission counters), `rogueai.mission.*`,
-`rogueai.rating.shown` and `rogueai.sessions`. A 1.0
+`rogueai.rating.shown`, `rogueai.sessions`, `rogueai.frenzy.*` (level, best, clears,
+state, visits, seconds), `rogueai.consent.region` and, outside App Store builds,
+`rogueai.debug.density`. A 1.0
 save loads with its scrap, form, levels and arms. Purchases and ad code are untouched
 apart from one new rewarded placement name, `mission`, passed to the existing
 `Ads.Watch`.

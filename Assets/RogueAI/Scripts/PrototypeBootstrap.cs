@@ -64,6 +64,7 @@ namespace RogueAI
             game.AddComponent<Hud>();
             game.AddComponent<PickupSpawner>();
             game.AddComponent<EnemySpawner>();
+            game.AddComponent<FrenzyRoom>();
 
             BuildDock();
             // Gates open and shut, so they stay out of the merged building.
@@ -89,7 +90,7 @@ namespace RogueAI
         /// <summary>Each step it yields is one notch on the loading bar.</summary>
         IEnumerator BuildArena()
         {
-            const float steps = 12f;
+            const float steps = 13f;
             int step = 0;
 
             var root = new GameObject("Arena").transform;
@@ -122,6 +123,8 @@ namespace RogueAI
             DressHangar(root);
             loading.Progress = ++step / steps; yield return null;
             DressFoundry(root);
+            loading.Progress = ++step / steps; yield return null;
+            DressFrenzyRoom(root);
             loading.Progress = ++step / steps; yield return null;
 
             // Nothing above moves, so draw it as a few meshes per room instead of hundreds of pieces.
@@ -496,6 +499,39 @@ namespace RogueAI
             Solid(root, "Barrier", 31.6f, 41f, 90f, 2f, 0.3f, 0.9f);
             foreach (float z in new[] { 44f, 54.5f }) Solid(root, "FloorLamp", 13.5f, z, 90f, 0.45f, 0.4f, 1.6f);
             foreach (float z in new[] { 44f, 48f }) Solid(root, "FloorLamp", 42.5f, z, 270f, 0.45f, 0.4f, 1.6f);
+        }
+
+        /// <summary>
+        /// The Frenzy Room: an arena. Hazard stripes round the floor, a ring where the boss
+        /// stands, a pad under each vault, and little else to hide behind.
+        /// </summary>
+        void DressFrenzyRoom(Transform root)
+        {
+            Territory.Room room = Territory.FrenzyRoom;
+            Territory.Door door = Territory.FrenzyDoor;
+            if (room == null || door == null) return;
+            Color accent = Territory.ZoneOf(room.rank).accent;
+            Vector3 c = room.Center;
+
+            Frame(root, c.x, c.z, room.Width - 1.2f, room.Depth - 1.2f, 0.3f, HazardColor);
+            Frame(root, c.x, c.z, room.Width - 2.2f, room.Depth - 2.2f, 0.12f, accent);
+            Frame(root, c.x, room.zMax - 5f, 9f, 7f, 0.3f, accent);                 // the boss's ring
+            Frame(root, c.x, room.zMax - 5f, 7.6f, 5.6f, 0.12f, HazardColor);
+            Paint(root, room.xMin + 4.5f, room.zMin + 7f, 4f, 4f, SootColor);       // under the vaults
+            Paint(root, room.xMax - 4.5f, room.zMax - 6f, 4f, 4f, SootColor);
+
+            // The way in: a lane from the door, and a warning stripe across the Server Hall side.
+            float doorX = door.Center.x;
+            Paint(root, doorX - 2.2f, room.zMin + 3f, 0.25f, 5f, HazardColor);
+            Paint(root, doorX + 2.2f, room.zMin + 3f, 0.25f, 5f, HazardColor);
+            Paint(root, doorX, door.zMin - 1.2f, 5f, 0.5f, accent);
+            Paint(root, doorX, door.zMin - 2f, 5f, 0.2f, HazardColor);
+
+            foreach (float x in new[] { room.xMin + 0.6f, room.xMax - 0.6f })
+                foreach (float z in new[] { room.zMin + 4f, room.zMax - 4f })
+                    Solid(root, "FloorLamp", x, z, x < c.x ? 90f : 270f, 0.45f, 0.4f, 1.6f);
+            foreach (float x in new[] { room.xMin + 1f, room.xMin + 1.8f, room.xMax - 1f, room.xMax - 1.8f })
+                Solid(root, "Barrel", x, room.zMax - 0.8f, 0f, 0.6f, 0.6f, 0.9f);
         }
 
         /// <summary>

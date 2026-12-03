@@ -242,6 +242,14 @@ namespace RogueAI
             return reward == Reward.Golden ? GoldenColor : (reward == Reward.Surge ? SurgeColor : ScrapColor);
         }
 
+        /// <summary>A golden crate handed over on the spot, worth this many full tanks before it is doubled. Returns the scrap paid.</summary>
+        public static int GrantGolden(float share)
+        {
+            int amount = Amount(Reward.Golden, share);
+            Pay(Reward.Golden, share);
+            return amount;
+        }
+
         static void Pay(Reward reward, float share)
         {
             Sfx.Play(Sfx.Id.Supply);

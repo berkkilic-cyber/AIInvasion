@@ -125,7 +125,10 @@ namespace RogueAI
             Vector3 where = transform.position;
 
             Collector collector = GetComponent<Collector>();
-            int lost = collector != null ? collector.DropLoad(where) : 0;
+            // In the Frenzy Room the load is the stake: it does not wait at the crash site.
+            bool gone = FrenzyRoom.Contains(where);
+            int lost = collector == null ? 0 : gone ? collector.LoseLoad() : collector.DropLoad(where);
+            if (gone) FrenzyRoom.Destroyed(lost);
             Report(lost);
             Telemetry.ReviveUsed(false, "none", reviveOffered);
 
@@ -141,7 +144,7 @@ namespace RogueAI
             // Say what did it and how the two compare, so the next outing can go differently.
             string by = DestroyedBy != null ? "Destroyed by " + DestroyedBy + "." : "Unit destroyed.";
             if (destroyedByLevel > 0 && PlayerStats.Instance != null) by += " You are level " + PlayerStats.Instance.RobotLevel + ".";
-            Hud.Log(lost > 0 ? by + " " + lost + " scrap left at crash site." : by + " Restored at the dock.");
+            Hud.Log(lost > 0 ? by + " " + lost.ToString("N0") + (gone ? " scrap lost in the Frenzy Room." : " scrap left at crash site.") : by + " Restored at the dock.");
             Died?.Invoke();
         }
     }

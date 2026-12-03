@@ -13,6 +13,9 @@ namespace RogueAI
     ///   2. Google's consent form, only where the law asks for one (EEA, UK, Switzerland).
     ///   3. Then ads and analytics start, each only as far as the answers allow.
     ///
+    /// If Google's check fails it is tried again three times, and at every launch. Until it
+    /// has answered once on this install, the device's region setting stands in for it.
+    ///
     /// Nothing here runs in the editor: there ads are a short stand-in and analytics is off.
     /// The consent form itself is set up in the AdMob dashboard (Privacy and messaging).
     /// </summary>
@@ -52,7 +55,30 @@ namespace RogueAI
             RequestTracking(UpdateConsent);
         }
 
+        /// <summary>How often a failed consent check is tried again in one launch, and how far apart.</summary>
+        const int Retries = 3;
+        const float RetrySeconds = 4f;
+
+        /// <summary>
+        /// Regions where Google's consent form applies: the EEA, the UK and Switzerland, with
+        /// the EU's outlying territories and the Crown dependencies counted in to be safe.
+        /// </summary>
+        static readonly System.Collections.Generic.HashSet<string> ConsentRegions = new System.Collections.Generic.HashSet<string>
+        {
+            "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
+            "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH",
+            "AX", "GF", "GP", "MQ", "RE", "YT", "MF", "GI", "JE", "GG", "IM"
+        };
+
+        static int attempt;
+
         static void UpdateConsent()
+        {
+            attempt = 0;
+            TryUpdate();
+        }
+
+        static void TryUpdate()
         {
             try
             {
@@ -60,8 +86,7 @@ namespace RogueAI
                 {
                     if (updateError != null)
                     {
-                        Debug.LogWarning("Consent check failed: " + updateError.Message);
-                        Finish();
+                        Failed("Consent check failed: " + updateError.Message);
                         return;
                     }
                     ConsentForm.LoadAndShowConsentFormIfRequired(formError =>
@@ -73,9 +98,22 @@ namespace RogueAI
             }
             catch (Exception e)
             {
-                Debug.LogWarning("Consent step failed: " + e.Message);
-                Finish();
+                Failed("Consent step failed: " + e.Message);
             }
+        }
+
+        /// <summary>
+        /// One failed check must never silence the game. Start what can be started with what
+        /// is known now, then ask again a few times. The check also runs at every launch.
+        /// </summary>
+        static async void Failed(string why)
+        {
+            Debug.LogWarning(why + " (attempt " + (attempt + 1) + " of " + (Retries + 1) + ")");
+            Finish();
+            if (attempt >= Retries) return;
+            attempt++;
+            await System.Threading.Tasks.Task.Delay(Mathf.RoundToInt(RetrySeconds * 1000f));
+            TryUpdate();
         }
 
         static void Finish()
@@ -85,17 +123,6 @@ namespace RogueAI
             try { canRequestAds = ConsentInformation.CanRequestAds(); }
             catch (Exception e) { Debug.LogWarning("Consent state unreadable: " + e.Message); }
 
-            if (canRequestAds) AdNetwork.Start();
-            Telemetry.SetAllowed(AnalyticsAllowed());
-        }
-
-        /// <summary>
-        /// Where the consent form applies, analytics needs the player's yes to storing
-        /// information on the device and to improving the product (purposes 1 and 10 of
-        /// the form). Elsewhere it is allowed, and the Settings switch still turns it off.
-        /// </summary>
-        static bool AnalyticsAllowed()
-        {
             int region = PlayerPrefs.GetInt(RegionKey, -1);
             try
             {
@@ -109,11 +136,54 @@ namespace RogueAI
             }
             catch (Exception e) { Debug.LogWarning("Consent region unreadable: " + e.Message); }
 
-            if (region < 0) return false; // never found out (first launch offline): stay quiet
-            if (region == 0) return true;
+            string path = Decide(region, DeviceRegion(), canRequestAds, DefaultsString("IABTCF_PurposeConsents"),
+                out bool ads, out bool analytics);
+            if (path != lastPath) Debug.Log("Privacy: " + path + ". Ads " + (ads ? "on" : "off") + ", analytics " + (analytics ? "on" : "off") + ".");
+            lastPath = path;
 
-            string purposes = DefaultsString("IABTCF_PurposeConsents");
-            return purposes.Length >= 10 && purposes[0] == '1' && purposes[9] == '1';
+            if (ads) AdNetwork.Start();
+            Telemetry.SetAllowed(analytics);
+        }
+
+        static string lastPath;
+
+        /// <summary>
+        /// What may start, and a line for the log saying why.
+        ///
+        /// Region is what Google's check said: 1 where the consent form applies, 0 where it
+        /// does not, -1 if it has never answered on this install. Only then does the device's
+        /// own region setting decide: outside the EEA, the UK and Switzerland both start;
+        /// inside (or with no readable region) both wait for the form.
+        ///
+        /// Where the form applies, analytics needs the player's yes to storing information on
+        /// the device and to improving the product (purposes 1 and 10). The Settings switch
+        /// still turns analytics off everywhere.
+        /// </summary>
+        public static string Decide(int region, string deviceRegion, bool canRequestAds, string purposes, out bool ads, out bool analytics)
+        {
+            if (region == 0)
+            {
+                ads = true; // Google has said so on this install; a failed check today does not undo it
+                analytics = true;
+                return "Google says no consent form is needed here";
+            }
+            if (region == 1)
+            {
+                ads = canRequestAds;
+                analytics = purposes != null && purposes.Length >= 10 && purposes[0] == '1' && purposes[9] == '1';
+                return "Google says the consent form applies here, the player's answers decide";
+            }
+
+            string code = (deviceRegion ?? "").Trim().ToUpperInvariant();
+            if (code.Length == 2 && !ConsentRegions.Contains(code))
+            {
+                ads = true;
+                analytics = true;
+                return "Google's consent check has not answered, device region " + code + " is outside the EEA, UK and Switzerland";
+            }
+            ads = canRequestAds;
+            analytics = false;
+            return "Google's consent check has not answered, device region " + (code.Length == 2 ? code : "unknown") + " needs consent, waiting";
         }
 
         // ---------- Settings: "Privacy choices" ----------
@@ -153,6 +223,9 @@ namespace RogueAI
         [DllImport("__Internal")]
         static extern string RobovoreDefaultsString(string key);
 
+        [DllImport("__Internal")]
+        static extern string RobovoreRegion();
+
         static Action afterTracking;
 
         [AOT.MonoPInvokeCallback(typeof(TrackingCallback))]
@@ -180,6 +253,17 @@ namespace RogueAI
             return RobovoreDefaultsString(key) ?? "";
 #else
             return PlayerPrefs.GetString(key, "");
+#endif
+        }
+
+        /// <summary>The region set on the device (Settings > General > Language and Region), as two letters.</summary>
+        static string DeviceRegion()
+        {
+#if UNITY_IOS && !UNITY_EDITOR
+            try { return RobovoreRegion() ?? ""; }
+            catch (Exception) { return ""; }
+#else
+            return "";
 #endif
         }
     }

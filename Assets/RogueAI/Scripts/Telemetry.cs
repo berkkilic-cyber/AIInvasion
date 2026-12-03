@@ -295,6 +295,34 @@ namespace RogueAI
             Send(new CustomEvent("feedback_opened"));
         }
 
+        // ---------- 1.1: the Frenzy Room ----------
+
+        /// <summary>Visit counts the times the robot has gone in at this level, from 1.</summary>
+        public static void FrenzyEntered(int level, int robotLevel, int form, string boss, int visit, int machinesLeft)
+        {
+            Send(new CustomEvent("frenzy_entered") { { "level", level }, { "robot_level", robotLevel }, { "form", form },
+                { "boss", boss }, { "visit", visit }, { "machines_left", machinesLeft } });
+        }
+
+        /// <summary>
+        /// Reason is "walked_out" or "destroyed". Seconds is this visit; fps is the average
+        /// frame rate while inside and fps_low the average over its slowest second.
+        /// </summary>
+        public static void FrenzyLeft(int level, int robotLevel, string reason, int kills, int machinesLeft, int seconds, int scrapLost, int fps, int fpsLow)
+        {
+            Send(new CustomEvent("frenzy_left") { { "level", level }, { "robot_level", robotLevel }, { "reason", reason },
+                { "kills", kills }, { "machines_left", machinesLeft }, { "seconds", seconds }, { "scrap_lost", scrapLost },
+                { "fps", fps }, { "fps_low", fpsLow } });
+        }
+
+        /// <summary>Seconds is all the time spent inside at this level, over every visit. Best is the highest level cleared so far.</summary>
+        public static void FrenzyCleared(int level, int robotLevel, int form, string boss, int visits, int seconds, int reward, int best, int fps, int fpsLow)
+        {
+            Send(new CustomEvent("frenzy_cleared") { { "level", level }, { "robot_level", robotLevel }, { "form", form },
+                { "boss", boss }, { "visits", visits }, { "seconds", seconds }, { "reward", reward }, { "best_level", best },
+                { "fps", fps }, { "fps_low", fpsLow } });
+        }
+
         /// <summary>
         /// A first-session step, reported once per install. A player who already had
         /// progress when these events arrived (an update from 1.0) is not a first session.

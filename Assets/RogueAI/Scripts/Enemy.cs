@@ -67,6 +67,11 @@ namespace RogueAI
         public float regenDelay;
         public float regenPerSecond;
 
+        /// <summary>Set on the copies the Frenzy Room makes: they fight only inside it, never mend, and pay in full every time.</summary>
+        [System.NonSerialized] public bool frenzy;
+
+        public EnemyDef Clone() => (EnemyDef)MemberwiseClone();
+
         public bool IsBoss => kind == "boss";
         public bool IsVault => kind == "vault";
         public bool IsWarden => kind == "warden";
@@ -270,6 +275,7 @@ namespace RogueAI
             get
             {
                 if (Def == null || Def.reward <= 0) return 0;
+                if (Def.frenzy) return Def.reward;
                 if (Def.IsBoss && Balance.BossDefeats(Def.name) > 0) return Mathf.RoundToInt(Def.reward * Balance.Data.bossRepeatShare);
                 return Def.reward;
             }
@@ -318,6 +324,16 @@ namespace RogueAI
 
         void OnEnable() { Active.Add(this); }
         void OnDisable() { Active.Remove(this); }
+
+        /// <summary>Frenzy Room: start at a share of full health, as it was left on the last visit.</summary>
+        public void SetHealthShare(float share)
+        {
+            if (Def == null) return;
+            Health = Mathf.Clamp(Def.maxHealth * share, 1f, Def.maxHealth);
+            UpdateBar();
+        }
+
+        public float HealthShare => Def == null || Def.maxHealth <= 0f ? 0f : Mathf.Clamp01(Health / Def.maxHealth);
 
         public static Enemy Spawn(EnemyDef def, Vector3 home, float yaw = 0f)
         {
@@ -374,6 +390,8 @@ namespace RogueAI
                 toPlayer.y = 0f;
                 dist = toPlayer.magnitude;
                 playerSafe = player.Invulnerable || HomeDock.IsSafe(player.transform.position);
+                // The Frenzy Room's machines stay in it: a robot outside the door is left alone.
+                if (Def.frenzy && !FrenzyRoom.Contains(player.transform.position)) playerSafe = true;
             }
 
             Vector3 fromHome = pos - home;
@@ -421,7 +439,7 @@ namespace RogueAI
                 }
 
                 float delay = Def.regenDelay > 0f ? Def.regenDelay : RegenDelay;
-                if (Health < Def.maxHealth && Time.time - lastCombatTime > delay)
+                if (!Def.frenzy && Health < Def.maxHealth && Time.time - lastCombatTime > delay)
                 {
                     float rate = Def.regenPerSecond > 0f ? Def.regenPerSecond : RegenPerSecond;
                     Health = Mathf.Min(Def.maxHealth, Health + Def.maxHealth * rate * Time.deltaTime);
@@ -703,7 +721,8 @@ namespace RogueAI
 
             // Being shot always gets its attention, even from outside the aggro radius.
             PlayerHealth player = PlayerHealth.Instance;
-            if (!Def.passive && player != null && !HomeDock.IsSafe(player.transform.position) && Time.time >= ignoreUntil)
+            if (!Def.passive && player != null && !HomeDock.IsSafe(player.transform.position) && Time.time >= ignoreUntil
+                && !(Def.frenzy && !FrenzyRoom.Contains(player.transform.position)))
                 StartChase();
 
             // A passive object visibly shrinks as it is consumed.

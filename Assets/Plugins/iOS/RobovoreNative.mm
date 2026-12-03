@@ -36,4 +36,14 @@ char *RobovoreDefaultsString(const char *key)
     return copy;
 }
 
+// The region set on the device, as two letters ("TR"), or "" if there is none. Unity frees the result.
+char *RobovoreRegion(void)
+{
+    NSString *value = [[NSLocale currentLocale] countryCode];
+    const char *text = value ? [value UTF8String] : "";
+    char *copy = (char *)malloc(strlen(text) + 1);
+    strcpy(copy, text);
+    return copy;
+}
+
 }

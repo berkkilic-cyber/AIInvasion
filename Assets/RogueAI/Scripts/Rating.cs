@@ -12,7 +12,7 @@ namespace RogueAI
     public static class Rating
     {
         /// <summary>Where feedback goes. While it is empty the email buttons are left out.</summary>
-        public static readonly string SupportEmail = "";
+        public static readonly string SupportEmail = "bk.personal.projects@gmail.com";
         const string ReviewPage = "https://apps.apple.com/app/id6840931589?action=write-review";
 
         const string ShownKey = "rogueai.rating.shown";   // the app version the card was last shown in

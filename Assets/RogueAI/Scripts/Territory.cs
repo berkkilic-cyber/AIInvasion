@@ -54,6 +54,8 @@ namespace RogueAI
             public int rank;
             /// <summary>True: a gate keeps it shut until the robot has the rank (see RankGate).</summary>
             public bool gated;
+            /// <summary>True: the way into the Frenzy Room, shut until the player chooses to go in (see FrenzyRoom).</summary>
+            public bool frenzy;
             /// <summary>Set by its gate while it is shut: it then counts as wall.</summary>
             public bool locked;
 
@@ -77,8 +79,13 @@ namespace RogueAI
             new Zone { name = "Robotics Lab", rank = 1, accent = new Color(0.62f, 0.64f, 0.68f) },
             new Zone { name = "Server Wing", rank = 2, accent = new Color(0.25f, 0.5f, 0.95f) },
             new Zone { name = "Prototype Hangar", rank = 3, accent = new Color(0.95f, 0.35f, 0.7f) },
-            new Zone { name = "Foundry", rank = 4, accent = new Color(1f, 0.5f, 0.1f) }
+            new Zone { name = "Foundry", rank = 4, accent = new Color(1f, 0.5f, 0.1f) },
+            // Not a rank of scrap: the Frenzy Room is a zone of its own, so nothing else makes its home there.
+            new Zone { name = "Frenzy Room", rank = FrenzyRank, accent = new Color(0.95f, 0.15f, 0.2f) }
         };
+
+        /// <summary>The Frenzy Room's own zone number. Its machines and scrap take the robot's rank (see FrenzyRoom).</summary>
+        public const int FrenzyRank = 9;
 
         // ---- The floor plan. The dock is at the origin, in the Assembly Lab. ----
         public static readonly Room[] Rooms =
@@ -99,7 +106,10 @@ namespace RogueAI
                 floor = new Color(0.6f, 0.56f, 0.6f), tile = 3f },
             // Added in 1.1, north of the Hangar behind a gate.
             new Room { name = "Foundry", rank = 4, xMin = 13, xMax = 43, zMin = 39, zMax = 59,
-                floor = new Color(0.47f, 0.38f, 0.33f), tile = 2f }
+                floor = new Color(0.47f, 0.38f, 0.33f), tile = 2f },
+            // Added in 1.1, north of the Server Hall behind its own door (see FrenzyRoom).
+            new Room { name = "Frenzy Room", rank = FrenzyRank, xMin = -30, xMax = -4, zMin = 39, zMax = 57,
+                floor = new Color(0.4f, 0.27f, 0.3f), tile = 2f }
         };
 
         public static readonly Door[] Doors =
@@ -112,8 +122,12 @@ namespace RogueAI
             new Door { rank = 2, xMin = -2, xMax = -1, zMin = 25, zMax = 29 },    // Server Hall - Cooling Plant
             new Door { rank = 3, xMin = 12, xMax = 13, zMin = 10, zMax = 15 },    // Corridor - Hangar
             new Door { rank = 3, xMin = 12, xMax = 13, zMin = 25, zMax = 29 },    // Cooling Plant - Hangar
-            new Door { rank = 4, xMin = 26, xMax = 30, zMin = 38, zMax = 39, gated = true } // Hangar - Foundry
+            new Door { rank = 4, xMin = 26, xMax = 30, zMin = 38, zMax = 39, gated = true }, // Hangar - Foundry
+            new Door { rank = FrenzyRank, xMin = -15, xMax = -11, zMin = 38, zMax = 39, frenzy = true } // Server Hall - Frenzy Room
         };
+
+        public static Room FrenzyRoom => System.Array.Find(Rooms, r => r.rank == FrenzyRank);
+        public static Door FrenzyDoor => System.Array.Find(Doors, d => d.frenzy);
 
         public static readonly List<Placement> Placements = new List<Placement>();
 
@@ -226,7 +240,7 @@ namespace RogueAI
             return false;
         }
 
-        static readonly Door[] GatedDoors = System.Array.FindAll(Doors, d => d.gated);
+        static readonly Door[] GatedDoors = System.Array.FindAll(Doors, d => d.gated || d.frenzy);
 
         /// <summary>True while the zone of this rank is shut behind its gate: its machines then leave the robot alone.</summary>
         public static bool Sealed(int rank)

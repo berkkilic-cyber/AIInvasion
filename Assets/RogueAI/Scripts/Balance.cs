@@ -73,9 +73,95 @@ namespace RogueAI
             public RoomZoom[] rooms = new RoomZoom[0];
         }
 
+        /// <summary>
+        /// What upgrades and evolving cost. Every array has one entry per form, vacuum first.
+        /// A level's price is the stat's first price, times the form's multiplier, times the
+        /// growth of every level below it, each at the rate of the form it was bought in.
+        /// </summary>
+        [Serializable]
+        public class Economy
+        {
+            /// <summary>How much more each Capacity level costs than the one before, while in each form.</summary>
+            public float[] capacityGrowth = { 1.18f, 1.18f, 1.18f, 1.18f, 1.18f };
+            public float[] rangeGrowth = { 1.18f, 1.18f, 1.18f, 1.18f, 1.18f };
+            public float[] speedGrowth = { 1.08f, 1.08f, 1.08f, 1.08f, 1.08f };
+            public float[] damageGrowth = { 1.08f, 1.08f, 1.08f, 1.08f, 1.08f };
+            /// <summary>Extra multiplier on the levels bought in each form.</summary>
+            public float[] formCostMultiplier = { 1f, 1.6f, 4f, 4f, 4f };
+            /// <summary>Scrap price of evolving out of each form (one fewer entry than forms).</summary>
+            public int[] evolveCosts = { 430, 7600, 90000, 5000000 };
+        }
+
+        [Serializable]
+        public class KindCount
+        {
+            public string def;
+            public int count;
+        }
+
+        /// <summary>
+        /// How many hostile machines the ordinary rooms hold. A kind that is not listed keeps
+        /// its usual number.
+        /// </summary>
+        [Serializable]
+        public class DensityPreset
+        {
+            public string name;
+            /// <summary>Kinds with random homes: how many of each.</summary>
+            public KindCount[] roaming = new KindCount[0];
+            /// <summary>Kinds with set spots in "places": how many of those spots are used, in the order listed.</summary>
+            public KindCount[] placed = new KindCount[0];
+        }
+
+        [Serializable]
+        public class Density
+        {
+            /// <summary>The preset every player gets. Test builds can switch in Settings.</summary>
+            public string preset = "medium";
+            public DensityPreset[] presets = new DensityPreset[0];
+        }
+
+        /// <summary>One kind of machine in the Frenzy Room, built from an existing kind at the room's level.</summary>
+        [Serializable]
+        public class FrenzyUnit
+        {
+            /// <summary>The kind it looks and behaves like. For "boss" this is ignored: the rotation decides.</summary>
+            public string def;
+            /// <summary>"", "vault" or "boss".</summary>
+            public string role = "";
+            public int count = 1;
+            /// <summary>How many levels under the room's level it is.</summary>
+            public int levelBelow;
+            /// <summary>Seconds one arm of a robot of its level needs to destroy it (from the front, for a vault).</summary>
+            public float seconds = 3f;
+            /// <summary>Share of the health of a robot of its level that one of its hits takes.</summary>
+            public float hitShare = 0.03f;
+            /// <summary>Paid into the wallet when it is destroyed, in full tanks. 0: nothing.</summary>
+            public float rewardTanks;
+        }
+
+        [Serializable]
+        public class Frenzy
+        {
+            /// <summary>The room's first level is the robot's level less this, when the robot first reaches the door, and never below startLevel.</summary>
+            public int startLevel = 12;
+            public int startBelowRobot = 2;
+            /// <summary>Levels added each time the room is cleared.</summary>
+            public int levelStep = 1;
+            public FrenzyUnit[] units = new FrenzyUnit[0];
+            /// <summary>The bosses, in the order they take their turn.</summary>
+            public string[] bosses = new string[0];
+            /// <summary>Paid on clearing the room, in full tanks, and the golden crate that comes with it.</summary>
+            public float clearTanks = 2f;
+            public float crateTanks = 1f;
+        }
+
         [Serializable]
         public class Root
         {
+            public Economy economy = new Economy();
+            public Density density = new Density();
+            public Frenzy frenzy = new Frenzy();
             public CameraView camera = new CameraView();
             public LevelGap levelGap = new LevelGap();
             public NamedLevel[] levels = new NamedLevel[0];
@@ -135,6 +221,12 @@ namespace RogueAI
             if (data.caches == null) data.caches = new Cache[0];
             if (data.dailies == null) data.dailies = new Missions.Def[0];
             if (data.goals == null) data.goals = new Missions.Def[0];
+            if (data.economy == null) data.economy = new Economy();
+            if (data.density == null) data.density = new Density();
+            if (data.density.presets == null) data.density.presets = new DensityPreset[0];
+            if (data.frenzy == null) data.frenzy = new Frenzy();
+            if (data.frenzy.units == null) data.frenzy.units = new FrenzyUnit[0];
+            if (data.frenzy.bosses == null) data.frenzy.bosses = new string[0];
 
             foreach (EnemyDef def in data.enemies)
             {
@@ -174,6 +266,56 @@ namespace RogueAI
             return name.ToLowerInvariant().Replace(' ', '_');
         }
 
+        // ---- How full the ordinary rooms are ----
+
+        const string DensityKey = "rogueai.debug.density";
+
+        /// <summary>
+        /// The density in use. Players always get the one named in balance.json; a test build
+        /// (editor, development, TestFlight) can pick another in Settings, and keeps it.
+        /// </summary>
+        public static DensityPreset ActiveDensity
+        {
+            get
+            {
+                string wanted = Data.density.preset;
+                if (!Privacy.StoreBuild) wanted = PlayerPrefs.GetString(DensityKey, wanted);
+                DensityPreset fallback = null;
+                foreach (DensityPreset p in Data.density.presets)
+                {
+                    if (p.name == wanted) return p;
+                    if (p.name == Data.density.preset) fallback = p;
+                }
+                return fallback ?? new DensityPreset { name = "night" };
+            }
+        }
+
+        /// <summary>Test builds only: switch to the next preset and remember it.</summary>
+        public static DensityPreset NextDensity()
+        {
+            DensityPreset[] all = Data.density.presets;
+            if (all.Length == 0 || Privacy.StoreBuild) return ActiveDensity;
+            int at = Array.IndexOf(all, ActiveDensity);
+            DensityPreset next = all[(at + 1) % all.Length];
+            PlayerPrefs.SetString(DensityKey, next.name);
+            PlayerPrefs.Save();
+            return next;
+        }
+
+        static int CountIn(KindCount[] list, string def, int otherwise)
+        {
+            if (list != null)
+                foreach (KindCount k in list)
+                    if (k.def == def) return k.count;
+            return otherwise;
+        }
+
+        /// <summary>How many random homes a kind gets under the active preset.</summary>
+        public static int RoamingCount(EnemyDef def) => CountIn(ActiveDensity.roaming, def.name, def.count);
+
+        /// <summary>How many of a kind's set spots are used under the active preset.</summary>
+        public static int PlacedLimit(string def) => CountIn(ActiveDensity.placed, def, int.MaxValue);
+
         // ---- What has been beaten, kept between runs ----
 
         const string BossKey = "rogueai.boss.";
@@ -192,6 +334,7 @@ namespace RogueAI
             foreach (EnemyDef def in Data.enemies)
                 if (def.IsBoss) PlayerPrefs.DeleteKey(BossKey + Id(def.name));
             Missions.ResetAll();
+            FrenzyRoom.ResetProgress();
             PlayerPrefs.Save();
         }
     }
