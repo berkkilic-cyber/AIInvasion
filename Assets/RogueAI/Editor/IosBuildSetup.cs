@@ -23,6 +23,14 @@ namespace RogueAI.EditorTools
             project.ReadFromString(File.ReadAllText(projectPath));
             project.AddFrameworkToProject(project.GetUnityFrameworkTargetGuid(), "AppTrackingTransparency.framework", false);
             File.WriteAllText(projectPath, project.WriteToString());
+
+            // The game uses no encryption of its own (only Apple's, for https), so each
+            // upload need not be asked about export compliance in App Store Connect.
+            string plistPath = Path.Combine(path, "Info.plist");
+            var plist = new PlistDocument();
+            plist.ReadFromFile(plistPath);
+            plist.root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
+            plist.WriteToFile(plistPath);
         }
     }
 }
