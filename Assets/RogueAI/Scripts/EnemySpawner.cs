@@ -38,20 +38,6 @@ namespace RogueAI
             Populate();
         }
 
-        /// <summary>
-        /// Test builds: clear the rooms and fill them again, after the density preset changed.
-        /// The Frenzy Room keeps its own machines (see FrenzyRoom).
-        /// </summary>
-        public void Rebuild()
-        {
-            foreach (Slot slot in slots)
-                if (slot.enemy != null) Destroy(slot.enemy.gameObject);
-            slots.Clear();
-            foreach (GuardedCache cache in new List<GuardedCache>(GuardedCache.Active)) Destroy(cache.gameObject);
-            Populate();
-            Debug.Log("Enemy density: " + Balance.ActiveDensity.name + ", " + HostileCount + " hostile machines in " + slots.Count + " places.");
-        }
-
         /// <summary>How many hostile machines the ordinary rooms hold when all are alive.</summary>
         public int HostileCount
         {

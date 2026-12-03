@@ -53,6 +53,12 @@ namespace RogueAI
             Telemetry.Tick(transform.position, Time.deltaTime);
         }
 
+        /// <summary>Leaving the app: send what the session has recorded now, not at the next launch.</summary>
+        void OnApplicationPause(bool paused)
+        {
+            if (paused) Telemetry.Flush();
+        }
+
         /// <param name="source">What dealt the damage: an enemy's name, for the statistics and the "destroyed by" line.</param>
         /// <param name="level">That enemy's level, or 0.</param>
         public void TakeDamage(float amount, string source = null, int level = 0)

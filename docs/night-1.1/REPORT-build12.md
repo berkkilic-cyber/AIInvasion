@@ -182,3 +182,98 @@ Decisions made for you in Part F:
 New files: `Assets/RogueAI/Models/Props/ExitDoor.fbx`, `Resources/Models/Props/ExitDoor.prefab`, `Resources/Signs/ExitSign.png`, the builder in `docs/night-1.1/blender/rai_b12.py` (also saved in the project's .blend), preview `Art/Previews/ExitDoor.png`.
 
 Screenshots: `b12-exit-door.png`, `b12-exit-door-warmachine.png`, `b12-escape-row.png`.
+
+## Part G: submission items
+
+Done, with one thing only you can check (item 23 on a real phone).
+
+22. **TEST: ENEMY DENSITY is gone**: the row in SETTINGS, the saved test choice and the code that rebuilt the machines for it. The density is whatever `balance.json` names, which is "medium". Counted in play: 38 hostile machines. Screenshot: `b12-settings.png`.
+
+23. **The 1.0.0 session with no gameRunning and no custom events.** I read the Analytics SDK (6.3.0) and the 1.0.0 code rather than guess:
+   - Mid-session upload works. The SDK uploads what it has every 60 seconds while the game is on screen. The `transactionFailed` you saw at 16:52 is itself an event uploaded twelve minutes into that session.
+   - `gameRunning` is not a steady heartbeat. The SDK records it once a minute **only if nothing else was recorded in that minute**. A player who buys an upgrade or is destroyed at least once a minute never produces one.
+   - 1.0.0 sends four custom events, in camelCase: `upgradeBought` (stat, level, form), `armBought` (arms, form), `evolved` (form, formName), `unitDestroyed` (form, room, carried). An event that is not defined in Event Manager under exactly that name, with exactly those parameters, is thrown away by the service and never shows. If those four were not defined (or were defined under other names), the session looks exactly like yours: `sdkStart`, then nothing until the store's own `transactionFailed`, because the discarded events still silenced `gameRunning`.
+   - So the most likely cause is on the dashboard, not in the app. **To do: define the events below in Event Manager before 1.1.0 goes out.** If you also want the players still on 1.0.0, define those four camelCase names as well.
+   - Two real gaps I did find and fixed for 1.1:
+     1. When the app goes to the background the SDK only writes the last events to disk and sends them at the next launch. A player who never comes back loses the end of the session. The game now uploads at once when it is put away (`Telemetry.Flush`, called from `PlayerHealth.OnApplicationPause`).
+     2. If the service failed to start at launch (no network in that second), nothing was recorded for the whole session. It is now tried again every 30 seconds until it is up.
+   - **Not verified:** nothing is ever sent from the editor, so I could not watch an upload happen. On your phone: play two minutes, put the app away, and look in the dashboard's Event Browser; the custom events should be there within a few minutes without reopening the game.
+
+24. **Events.** Every name below is sent by build 12. Types are Event Manager's: String, Integer, Float, Boolean. All parameters optional = off (they are always sent), except `error_code`.
+
+New in build 12:
+
+| Event | Parameters |
+|---|---|
+| `core_earned` | `source` String (evolution, boss, frenzy_stage, daily_ad, purchase, offer), `amount` Integer, `total` Integer |
+| `memory_upgrade_bought` | `upgrade` String (scrap_sense, deep_tank, magnet, overclock, plating, weak_point, head_start, fast_boot, salvage, second_chance, pod_size, pickup_speed, away_hours), `level` Integer, `cores_spent` Integer |
+| `drone_bought` | `drones` Integer (1 or 2), `cores_spent` Integer |
+| `away_collected` | `amount` Integer (scrap paid, after doubling), `hours` Float (one decimal), `doubled` Boolean |
+| `offer_shown` | `product_id` String, `form` Integer |
+| `offer_bought` | `product_id` String, `form` Integer |
+| `vault_opened` | `amount` Integer |
+
+Purchases, for all ten products (the two old and the eight new), told apart by `product_id`:
+
+| Event | Parameters |
+|---|---|
+| `shop_opened` | none |
+| `purchase_started` | `product_id` String |
+| `purchase_completed` | `product_id` String |
+
+`product_id` is one of: `com.bullgrinder.rogueai.removeads`, `.starterpack`, `.doublescrap`, `.cores_small`, `.cores_medium`, `.cores_large`, `.offer_hackedvacuum`, `.offer_quadruped`, `.offer_humanoid`, `.vault`. Real money is also reported by Unity IAP itself as the standard `transaction` and `transactionFailed` events; those need no definition.
+
+Already in 1.1 before tonight (define these too if they are not there yet):
+
+| Event | Parameters |
+|---|---|
+| `first_scrap_collected` | `seconds_played` Integer |
+| `first_bank` | `seconds_played` Integer |
+| `first_upgrade` | `seconds_played` Integer |
+| `room_entered` | `room` String, `form` Integer |
+| `upgrade_bought` | `stat` String, `level` Integer, `scrap_spent` Integer, `form` Integer |
+| `arm_bought` | `arms` Integer, `scrap_spent` Integer, `form` Integer |
+| `form_reached` | `form` Integer, `form_name` String, `minutes_played` Integer |
+| `scrap_banked` | `amount` Integer, `run_seconds` Integer |
+| `robot_destroyed` | `room` String, `destroyed_by` String, `scrap_lost` Integer, `form` Integer |
+| `revive_used` | `used` Boolean, `method` String (ad, free, none), `offered` Boolean |
+| `ad_offered` | `placement` String |
+| `ad_watched` | `placement` String |
+| `ad_skipped` | `placement` String, `reason` String (declined, expired, closed_early, load_failed), `error_code` Integer (optional: only with load_failed) |
+| `reward_claimed` | `placement` String, `method` String (ad, free) |
+| `boss_started` | `boss` String, `room` String, `robot_level` Integer, `form` Integer |
+| `boss_defeated` | `boss` String, `room` String, `robot_level` Integer, `fight_seconds` Integer, `first` Boolean, `reward` Integer |
+| `tough_target_destroyed` | `target` String, `room` String, `robot_level` Integer, `method` String (weak_point, damage), `reward` Integer |
+| `guarded_scrap_taken` | `room` String, `robot_level` Integer, `guard_level` Integer, `guard_alive` Boolean |
+| `mission_completed` | `mission` String, `kind` String (daily, goal), `reward` String |
+| `mission_reward_doubled` | `mission` String, `method` String (ad, free) |
+| `rating_card_shown` | `trigger` String (evolution, boss_defeat, mission_reward) |
+| `rating_card_answer` | `answer` String (yes, not_really) |
+| `rating_prompt_requested` | none |
+| `rate_link_tapped` | none |
+| `feedback_opened` | none |
+| `frenzy_entered` | `level` Integer, `stage` Integer, `robot_level` Integer, `form` Integer, `boss` String, `visit` Integer, `machines_left` Integer |
+| `frenzy_left` | `level` Integer, `stage` Integer, `robot_level` Integer, `reason` String (walked_out, destroyed), `kills` Integer, `machines_left` Integer, `seconds` Integer, `scrap_lost` Integer, `fps` Integer, `fps_low` Integer |
+| `frenzy_cleared` | `level` Integer, `stage` Integer, `robot_level` Integer, `form` Integer, `boss` String, `visits` Integer, `seconds` Integer, `reward` Integer, `best_level` Integer, `fps` Integer, `fps_low` Integer |
+
+`placement` is one of: boost, boost_keep, haul, revive, supply_flash, mission, away_collect, daily_core, frenzy_keep_load, frenzy_clear (and "preload" on `ad_skipped` when the ad kept ready in the background failed to load).
+
+That is 38 custom events: 7 new tonight, 3 for purchases, 28 others. Sent by the SDK on its own, nothing to define: `sdkStart`, `clientDevice`, `gameStarted`, `newPlayer`, `gameRunning`, `gameEnded`, `transaction`, `transactionFailed`.
+
+25. **Six screenshots**, 1284 x 2778, no debug UI, in `StoreScreenshots/1.1.0/`:
+
+| File | Shows |
+|---|---|
+| `01-frenzy-boss.png` | the Frenzy Room boss fight: the Foreman with its health bar, two Enforcers, the War Machine and both drones |
+| `02-vault.png` | a Data Vault under the beam, with its weak-point marker |
+| `03-drones.png` | the Quadruped in the Server Hall with both drones' hoppers full ("+ 36 / 40") and scrap flying in |
+| `04-memory.png` | the MEMORY tab at the dock |
+| `05-missions.png` | the missions card |
+| `06-foundry.png` | the War Machine in the Foundry, the sealed exit door behind the fight |
+
+Decisions made for you in Part G:
+- The shots were staged in the editor (time slowed, levels and hoppers set by hand) so each one shows its subject clearly; nothing was drawn on them afterwards. `05-missions.png` reads "WAR MACHINE LV 38", a level a real War Machine is past; say if you want it retaken.
+- No texts or frames were added to the shots; they are plain game screens at the size you asked for.
+- A small safety change in the Frenzy Room: a room with no level on record now always takes the robot's level, even if a stale state says a fight is under way (this could only come from an interrupted save; I hit it in my own test state).
+
+Small-phone check (640 x 1136, the smallest iPhone screen): UPGRADES with the ESCAPE row, MEMORY with all fourteen tiles, missions, shop and settings all fit with nothing clipped or overlapping. Large phone (1284 x 2778): the six shots above.

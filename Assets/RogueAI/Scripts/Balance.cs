@@ -300,38 +300,18 @@ namespace RogueAI
 
         // ---- How full the ordinary rooms are ----
 
-        const string DensityKey = "rogueai.debug.density";
-
         /// <summary>
-        /// The density in use. Players always get the one named in balance.json; a test build
-        /// (editor, development, TestFlight) can pick another in Settings, and keeps it.
+        /// The density in use: the one named in balance.json, for everyone. (Builds before
+        /// 1.1.0 (12) let a test build pick another in Settings; that switch is gone.)
         /// </summary>
         public static DensityPreset ActiveDensity
         {
             get
             {
-                string wanted = Data.density.preset;
-                if (!Privacy.StoreBuild) wanted = PlayerPrefs.GetString(DensityKey, wanted);
-                DensityPreset fallback = null;
                 foreach (DensityPreset p in Data.density.presets)
-                {
-                    if (p.name == wanted) return p;
-                    if (p.name == Data.density.preset) fallback = p;
-                }
-                return fallback ?? new DensityPreset { name = "night" };
+                    if (p.name == Data.density.preset) return p;
+                return new DensityPreset { name = "night" };
             }
-        }
-
-        /// <summary>Test builds only: switch to the next preset and remember it.</summary>
-        public static DensityPreset NextDensity()
-        {
-            DensityPreset[] all = Data.density.presets;
-            if (all.Length == 0 || Privacy.StoreBuild) return ActiveDensity;
-            int at = Array.IndexOf(all, ActiveDensity);
-            DensityPreset next = all[(at + 1) % all.Length];
-            PlayerPrefs.SetString(DensityKey, next.name);
-            PlayerPrefs.Save();
-            return next;
         }
 
         static int CountIn(KindCount[] list, string def, int otherwise)

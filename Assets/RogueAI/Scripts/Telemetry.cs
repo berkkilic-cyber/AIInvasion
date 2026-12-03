@@ -64,6 +64,41 @@ namespace RogueAI
             ApplyConsent();
         }
 
+        const float StartRetrySeconds = 30f;
+        static float nextStartTry;
+
+        /// <summary>
+        /// If the service did not start at launch (no network at that moment), nothing would
+        /// be recorded for the whole session. Tried again every half minute until it is up.
+        /// </summary>
+        static void StartIfNeeded()
+        {
+            if (!allowed || starting || Application.isEditor) return;
+            if (UnityServices.State != ServicesInitializationState.Uninitialized) return;
+            if (Time.unscaledTime < nextStartTry) return;
+            nextStartTry = Time.unscaledTime + StartRetrySeconds;
+            SetAllowed(true);
+        }
+
+        /// <summary>
+        /// Uploads what has been recorded so far. The SDK uploads once a minute while the
+        /// game is on screen, but when the app goes to the background it only writes the
+        /// last events to disk, to be sent at the next launch: a player who never comes back
+        /// would lose the end of their session. Called when the app is paused.
+        /// </summary>
+        public static void Flush()
+        {
+            if (!Live || !Enabled || !allowed) return;
+            try
+            {
+                AnalyticsService.Instance.Flush();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Analytics upload not started: " + e.Message);
+            }
+        }
+
         static void ApplyConsent()
         {
             if (!Live) return;
@@ -110,6 +145,7 @@ namespace RogueAI
         /// </summary>
         public static void Tick(Vector3 position, float deltaTime)
         {
+            StartIfNeeded();
             playSeconds = PlaySeconds + deltaTime;
             if (playSeconds - savedAt >= SaveEvery)
             {

@@ -359,7 +359,9 @@ namespace RogueAI
         /// </summary>
         bool SettleLevel(PlayerStats stats)
         {
-            if (inside || cleared || !Untouched) return false;
+            if (inside || cleared) return false;
+            // A room with no level on record cannot have a fight under way, whatever its state says.
+            if (Level > 0 && !Untouched) return false;
             int wanted = Mathf.Max(1, stats.RobotLevel - Mathf.Max(0, Balance.Data.frenzy.startBelowRobot));
             if (wanted == Level) return false;
             PlayerPrefs.SetInt(LevelKey, wanted);
