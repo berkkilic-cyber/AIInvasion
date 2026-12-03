@@ -342,11 +342,15 @@ HUD counter starts at 0 after an Evolve and counts every purchase. New save key
 | Capacity, Range growth | 1.18, 1.18, 1.18, 1.16, 1.06 | 1.18, 1.18, 1.18, 1.131, 1.06 |
 | Speed, Damage growth | 1.08 in every form | 1.11, 1.11, 1.11, 1.11, 1.06 |
 | Form multiplier | 0.28, 1.6, 4, 4, 1.37 | 0.28, 1.6, 4, 4, 1.5 |
-| Evolve | 120, 8,900, 404,000, 1,210,000 | 120, 7,500, 324,500, 500,000 |
+| Evolve | 120, 8,900, 404,000, 1,210,000 | 120, 7,500, 324,500, 1,800,000 |
 
 Price of the last level in each form (Capacity / Range / Speed / Damage): Vacuum 9 / 11 / 3 / 4,
 Hacked 595 / 765 / 78 / 117, Quadruped 40,735 / 52,373 / 1,579 / 2,368,
 Humanoid 269,354 / 346,313 / 7,554 / 11,331, War Machine 345,644 / 444,400 / 9,514 / 14,270.
+
+The Evolve to War Machine is the owner's figure (1,800,000). The model solved 500,000 for a
+four-hour Humanoid; at 1,800,000 the Humanoid form is modelled at about 5.5 hours, and no
+Capacity or Range growth brings it back to four.
 
 **Supply drops.** A crate was five full tanks in every form, times 0.6 of the scrap multiplier.
 A tank is 20 seconds of play for a Vacuum Unit and five minutes for a Humanoid, so late crates
