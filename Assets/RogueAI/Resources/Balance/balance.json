@@ -20,11 +20,11 @@
   "entryClear": 12.0,
   "goalCatchUpShare": 0.1,
   "camera": {
-    "zoom": 1.05,
-    "formZoom": [1.0, 1.02, 1.05, 1.08, 1.1],
-    "belowCentre": 0.12,
+    "zoom": 1.0,
+    "formZoom": [1.0, 1.0, 1.0, 1.0, 1.0],
+    "belowCentre": 0.0,
     "smoothSeconds": 0.5,
-    "rooms": [ { "room": "Frenzy Room", "zoom": 1.1 } ]
+    "rooms": []
   },
   "guardedColor": { "r": 0.2, "g": 0.95, "b": 0.6, "a": 1.0 },
 

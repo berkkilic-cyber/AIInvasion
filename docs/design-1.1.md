@@ -144,13 +144,14 @@ screen; everything else is smaller. Every label is clamped to the safe area.
 
 ## 7c. The camera
 
-`"camera"` in balance.json: `zoom` 1.05 (5% further out than 1.0), `formZoom` (a further
-step per form: 1, 1.02, 1.05, 1.08, 1.1), `belowCentre` 0.12 (the robot sits 6% of the
-screen height below the middle), `smoothSeconds` 0.5 (any change of zoom is 95% done in
-that time), and `rooms` (extra zoom for named rooms; the one entry is "Frenzy Room" x1.1,
-which does nothing until a room of that name exists). Health bars over machines and the
-dropped-load beacon grow by the same factor, so they keep their size on screen; level
-tags and labels are drawn in screen space and never change size.
+The field camera is the 1.0 camera. The settings added for 1.1 stay in balance.json
+under `"camera"` but are all set to do nothing: `zoom` 1 (1.05 would be 5% further out),
+`formZoom` 1 for every form (a further step per form), `belowCentre` 0 (how far below the
+middle the robot sits, as a share of half the screen height), `rooms` empty (extra zoom
+for named rooms), and `smoothSeconds` 0.5, which is the easing 1.0 already had. If any of
+them is raised again, health bars over machines and the dropped-load beacon grow by the
+same factor so they keep their size on screen; level tags and labels are drawn in screen
+space and never change size.
 
 ## 7d. Rating and ads
 

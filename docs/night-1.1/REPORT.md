@@ -1,6 +1,6 @@
 # Night report: Robovore 1.0.1 and 1.1
 
-> **Superseded in part.** The section "Before TestFlight (1.1.0, builds 7 and 8)" at the end of
+> **Superseded in part.** The section "Before TestFlight (1.1.0, builds 7 to 9)" at the end of
 > this file records what changed after this report: rank 4 scrap is 240 (not 600), the
 > Core Guardian pays 160,000, the Slag Vault 30,000, the gate rule is 12 m, and the HUD,
 > camera, rating flow and ad loading are new. Where the two disagree, that section and
@@ -203,7 +203,7 @@ from 31.9 MB to 33.4 MB (the new models) and the stripped code is the same size
 - `Builds/iOS-1.1` and `Builds/dd-1.1` are throwaway folders from the size build
   (git-ignored); delete them when you like. `Builds/iOS` still holds the 1.0.1 project.
 
-## Before TestFlight (1.1.0, builds 7 and 8)
+## Before TestFlight (1.1.0, builds 7 to 9)
 
 All checks below were run in Play mode in the editor, not on a phone.
 
@@ -268,3 +268,9 @@ prompt (two hits in one frame), checked by landing two lethal hits in the same f
 robot stayed where it fell with the prompt up. Measured on the way: a fresh level 0
 vacuum standing next to a level 8 Sentry lasted 2.9 s and 4.9 s in two runs (60 health,
 10 a hit). Not changed, as asked.
+
+**Build 9: camera back to 1.0.** The zoom-out, the per-form step, the room step and the
+below-centre offset are all switched off in balance.json (the code and the settings
+stay). Checked in Play mode as a Quadruped in the field: the camera stood exactly where
+the 1.0 formula puts it (difference 0.0000 m), the robot at the middle of the screen. The
+`camera-after-*` screenshots above therefore show a view that did not ship.

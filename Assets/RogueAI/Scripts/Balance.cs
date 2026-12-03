@@ -61,12 +61,12 @@ namespace RogueAI
         [Serializable]
         public class CameraView
         {
-            /// <summary>How far back the camera stands, as a multiple of the 1.0 view. 1.05 is 5% further out.</summary>
-            public float zoom = 1.05f;
+            /// <summary>How far back the camera stands, as a multiple of the 1.0 view. 1 is the 1.0 view; 1.05 would be 5% further out.</summary>
+            public float zoom = 1f;
             /// <summary>Further out again for each form, vacuum first, so a bigger body leaves as much floor in view.</summary>
-            public float[] formZoom = { 1f, 1.02f, 1.05f, 1.08f, 1.1f };
+            public float[] formZoom = { 1f, 1f, 1f, 1f, 1f };
             /// <summary>How far below the middle of the screen the robot sits, as a share of half the screen height.</summary>
-            public float belowCentre = 0.12f;
+            public float belowCentre = 0f;
             /// <summary>About how long any change of zoom takes.</summary>
             public float smoothSeconds = 0.5f;
             /// <summary>Rooms seen from further out (or closer in) than the rest.</summary>
