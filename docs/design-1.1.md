@@ -165,6 +165,20 @@ tags and labels are drawn in screen space and never change size.
   when one arrives. The next ad starts loading as soon as one is shown; failed loads are
   retried after 5, 15, 30 and then every 60 seconds.
 
+## 7e. Being hit, and why the robot was destroyed
+
+- Every hit flashes the screen edges red and floats the damage (`-10`) up from the robot.
+- Under 35% health away from the dock the edges keep pulsing, the health bar pulses, and
+  one log line says "Low health. Get back to the dock to recharge." (again only after
+  health has been back above half).
+- The revive prompt and the log say what did it and how the two compare: "BY SENTRY
+  (LEVEL 8)", "YOU ARE LEVEL 0".
+- The first time a yellow or red level tag is on screen, once per install
+  (`rogueai.hint.tags`), one log line says what the colours mean.
+- Fixed, present since 1.0.0: two hits landing in the same frame counted as two deaths, so
+  the robot was sent to the dock and its load dropped while the revive prompt was still
+  up. "Revive here" then revived it at the dock with an empty tank.
+
 ## 8. Statistics
 
 All through the existing `Telemetry.Send`, so the same consent switch applies.
