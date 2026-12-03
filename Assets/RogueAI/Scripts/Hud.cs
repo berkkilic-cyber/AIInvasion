@@ -72,6 +72,7 @@ namespace RogueAI
         bool settingsOpen;
         bool missionsOpen;
         float hudBottom;  // level tags keep out of the status rows above this line
+        float pillReserve = 120f; // room kept free at the right of the log line for the widest pill showing
         float safeLeft, safeRight; // labels that follow things in the world stay between these
         Enemy shownBoss;  // the boss or vault whose bar is up: it wears no tag of its own
         Rect lowRect;     // and off the load bar
@@ -249,6 +250,7 @@ namespace RogueAI
             if (!modal && !panelOpen) DrawHitNumbers(scale);
             lowRect = new Rect();
             DrawTargetProgress(scale);
+            pillReserve = frenzy != null && frenzy.Inside ? 140f : 120f;
             DrawStatus(stats, wallet, collector, left, right, top, width);
             if (boss != null) DrawBossBar(boss, left, top + 92f, width);
             if (ads != null && ads.Multiplier > 1f)
@@ -381,7 +383,7 @@ namespace RogueAI
             Flat(new Rect(strip.x, strip.y, strip.width * Mathf.Clamp01(goalFrac), strip.height), GoalColor * 0.9f);
 
             if (Time.time < logUntil && !string.IsNullOrEmpty(logLine))
-                Shadowed(new Rect(left, top + 94f + bossShift, width - 112f, 44f), "> " + logLine, logText);
+                Shadowed(new Rect(left, top + 94f + bossShift, width - pillReserve, 44f), "> " + logLine, logText); // clear of the pills at the right
         }
 
         // ---------- Low on the screen, near the thumb: the load ----------
@@ -698,9 +700,9 @@ namespace RogueAI
         /// <summary>While the robot is in the Frenzy Room: its level and how many machines are left.</summary>
         void DrawFrenzyPill(FrenzyRoom frenzy, float right, float y)
         {
-            Rect r = new Rect(right - 148f, y, 148f, 24f);
+            Rect r = new Rect(right - 132f, y, 132f, 24f);
             Fill(r, BossColor);
-            Shadowed(r, frenzy.Cleared ? "FRENZY ROOM CLEARED" : "FRENZY LV " + frenzy.Level + "   " + frenzy.Left + " LEFT", pillText);
+            Shadowed(r, frenzy.Cleared ? "STAGE CLEARED" : "STAGE " + FrenzyRoom.Stage + "   " + frenzy.Left + " LEFT", pillText);
         }
 
         /// <summary>
@@ -715,10 +717,15 @@ namespace RogueAI
             GUI.color = old;
 
             float w = Mathf.Min(screenWidth - 40f, 360f);
-            Rect card = new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 178f, w, 356f);
+            if (frenzy.ClearCardUp)
+            {
+                DrawFrenzyClear(frenzy, new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 150f, w, 300f));
+                return;
+            }
+            Rect card = new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 200f, w, 400f);
             Fill(card, new Color(PanelColor.r, PanelColor.g, PanelColor.b, 1f));
             Fill(new Rect(card.x, card.y, w, 46f), BossColor);
-            GUI.Label(new Rect(card.x, card.y, w, 46f), "FRENZY ROOM", header);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), "FRENZY ROOM   STAGE " + FrenzyRoom.Stage, header);
 
             // The two levels side by side, the room's in the colour its tags will wear.
             int gap = frenzy.Level - stats.RobotLevel;
@@ -730,7 +737,7 @@ namespace RogueAI
             Fill(roomBox, CardColor);
             Fill(youBox, CardColor);
             GUI.contentColor = Tint(DimText);
-            GUI.Label(new Rect(roomBox.x, roomBox.y + 4f, half, 20f), FrenzyRoom.Best > 0 ? "ROOM   BEST " + FrenzyRoom.Best : "ROOM", centered);
+            GUI.Label(new Rect(roomBox.x, roomBox.y + 4f, half, 20f), "MACHINES", centered);
             GUI.Label(new Rect(youBox.x, youBox.y + 4f, half, 20f), "YOU", centered);
             GUI.contentColor = Tint(roomColor);
             GUI.Label(new Rect(roomBox.x, roomBox.y + 22f, half, 38f), "LEVEL " + frenzy.Level, header);
@@ -743,18 +750,54 @@ namespace RogueAI
             GUI.contentColor = Tint(DimText);
             GUI.Label(new Rect(card.x, card.y + 152f, w, 22f), frenzy.Left + " MACHINES LEFT   " + (frenzy.BossLeft ? "BOSS: " + frenzy.BossName.ToUpper() : "BOSS DESTROYED"), centered);
 
+            // What a clear pays, and what comes back after it.
+            GUI.contentColor = Tint(GoalColor);
+            GUI.Label(new Rect(card.x, card.y + 178f, w, 22f), "CLEAR REWARD  +" + Short(FrenzyRoom.RewardOnOffer) + " SCRAP", centered);
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(card.x + 12f, card.y + 200f, w - 24f, 22f), "Clear it and it comes back one level stronger.", centered);
+            if (FrenzyRoom.BestStage > 0)
+                GUI.Label(new Rect(card.x, card.y + 222f, w, 20f), "BEST: STAGE " + FrenzyRoom.BestStage + " CLEARED", tinyCentered);
+
             // The stake, in the colour of a warning, with what is in the tank right now.
             GUI.contentColor = Tint(new Color(1f, 0.45f, 0.4f));
-            GUI.Label(new Rect(card.x + 12f, card.y + 180f, w - 24f, 22f), "Destroyed inside, the scrap you carry is lost.", centered);
+            GUI.Label(new Rect(card.x + 12f, card.y + 246f, w - 24f, 22f), "Destroyed inside, the scrap you carry is lost.", centered);
             GUI.contentColor = Tint(DimText);
-            GUI.Label(new Rect(card.x, card.y + 202f, w, 22f),
+            GUI.Label(new Rect(card.x, card.y + 268f, w, 22f),
                 collector.Carried > 0 ? "You carry " + collector.CarriedValue.ToString("N0") + " scrap. You can leave at any time." : "Your tank is empty. You can leave at any time.", centered);
             GUI.contentColor = Color.white;
 
             GUI.backgroundColor = Tint(BuyColor);
-            if (Press(new Rect(card.x + 20f, card.y + 236f, w - 40f, 50f), "ENTER", buy)) frenzy.Accept();
+            if (Press(new Rect(card.x + 20f, card.y + 298f, w - 40f, 44f), "ENTER", buy)) frenzy.Accept();
             GUI.backgroundColor = Tint(CardColor);
-            if (Press(new Rect(card.x + 20f, card.y + 294f, w - 40f, 46f), "NOT NOW", buy)) frenzy.Decline();
+            if (Press(new Rect(card.x + 20f, card.y + 348f, w - 40f, 40f), "NOT NOW", buy)) frenzy.Decline();
+            GUI.backgroundColor = Color.white;
+        }
+
+        /// <summary>The room is cleared: what it paid, the offer to take it again for an ad, and the stage that comes back.</summary>
+        void DrawFrenzyClear(FrenzyRoom frenzy, Rect card)
+        {
+            float w = card.width;
+            Fill(card, new Color(PanelColor.r, PanelColor.g, PanelColor.b, 1f));
+            Fill(new Rect(card.x, card.y, w, 46f), BossColor);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), "STAGE " + frenzy.ClearedStage + " CLEARED", header);
+
+            GUI.contentColor = Tint(GoalColor);
+            GUI.Label(new Rect(card.x, card.y + 58f, w, 38f), "+" + frenzy.ClearReward.ToString("N0") + " SCRAP", header);
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(card.x, card.y + 96f, w, 22f), "Scrap and a golden crate, paid into your wallet.", centered);
+            GUI.contentColor = Tint(TextColor);
+            GUI.Label(new Rect(card.x, card.y + 128f, w, 24f), "NEXT: STAGE " + FrenzyRoom.Stage + "   MACHINES LEVEL " + frenzy.NextLevel, centered);
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(card.x, card.y + 152f, w, 20f), "It moves in when you have left the room.", tinyCentered);
+            GUI.contentColor = Color.white;
+
+            bool canDouble = Ads.Instance != null && Ads.Available && !frenzy.ClearDoubled;
+            GUI.backgroundColor = Tint(canDouble ? BuyColor : CannotBuyColor);
+            GUI.enabled = canDouble;
+            if (Press(new Rect(card.x + 20f, card.y + 182f, w - 40f, 52f), (Ads.Skipped ? "CLAIM: x2 REWARD" : "WATCH AD: x2 REWARD"), buy)) frenzy.DoubleClear();
+            GUI.enabled = true;
+            GUI.backgroundColor = Tint(CardColor);
+            if (Press(new Rect(card.x + 20f, card.y + 242f, w - 40f, 44f), "CONTINUE", buy)) frenzy.CloseClearCard();
             GUI.backgroundColor = Color.white;
         }
 

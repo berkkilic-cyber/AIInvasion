@@ -53,3 +53,14 @@ Decisions made for you in Part A:
 - The Evolve to War Machine stays at your 1,420,000; the Humanoid upgrades carry the rest of the time.
 - The War Machine form is 20 h unboosted so that prices do not fall below the Humanoid's. The first War Machine levels are still about a third cheaper than the last Humanoid ones, then pass them.
 - All times are from the model (bot gather rates x 0.6 for an average player). See "Measured runs" for the scripted games.
+
+## Part B: Frenzy Room
+
+Done.
+
+6. **Why level 12 in the final form.** The room's level was fixed the first time the robot came within 24 m of the door, and never looked at again until a clear. You walked past it early (a robot below level 14 gets the floor of 12) and it stayed there. New rule, in `FrenzyRoom.SettleLevel`: while nothing in the room has been destroyed, the level is set to one below the robot's every time the card comes up or the robot walks in; a room with a kill in it keeps its level; after a clear the next is the higher of (last + 1) and (robot - 1). Existing saves are put right by the same rule, with no migration step. Tested: a save with the room at 12 and a level 38 robot showed level 37 at the card.
+7. Rewards are in full tanks of the robot's present form, so a clear is worth the same number of tanks at any level: clear 0.5 + golden crate 0.3 + boss 0.2 + two vaults 0.1 each = about 1.2 tanks.
+8. "STAGE n" counts clears (stage 1 is the first room). Machines keep "LV n" on their tags. The pill reads "STAGE 2   14 LEFT". A save from before stages has cleared as many stages as it has clears.
+9. Entry card: stage in the title, machines' level against yours, the verdict, machines left and boss, clear reward, "Clear it and it comes back one level stronger.", best stage cleared, the lost-scrap warning. New clear screen: "STAGE n CLEARED", what it paid, "NEXT: STAGE n+1  MACHINES LEVEL m", WATCH AD: x2 REWARD and CONTINUE. The pill no longer overlaps the log line (the log line now stops short of the widest pill). The old "BEST" label that overflowed is gone; best is its own line on the card.
+
+Decisions: the x2 clear ad (Part E item 19) was built here with the clear screen, placement `frenzy_clear`. The frenzy events gained a `stage` parameter. Screenshots: `b12-frenzy-card.png`, `b12-frenzy-clear.png`, `b12-frenzy-inside.png`.

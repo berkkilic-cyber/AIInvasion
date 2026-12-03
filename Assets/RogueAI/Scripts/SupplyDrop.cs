@@ -248,6 +248,9 @@ namespace RogueAI
         }
 
         /// <summary>A golden crate handed over on the spot, worth this many full tanks before it is doubled. Returns the scrap paid.</summary>
+        /// <summary>What a golden crate of this many tanks would pay right now.</summary>
+        public static int GoldenAmount(float share) => Amount(Reward.Golden, share);
+
         public static int GrantGolden(float share)
         {
             int amount = Amount(Reward.Golden, share);

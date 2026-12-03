@@ -15,6 +15,12 @@ namespace RogueAI
     /// visits and between launches. Clearing it pays scrap and a golden crate, then the room
     /// fills again one level higher with the next boss in the rotation.
     ///
+    /// Two numbers, never both called "level": the STAGE counts clears (stage 1 is the first
+    /// room), and the machines' LEVEL is what their tags show. The level follows the robot:
+    /// while nothing in the room has been destroyed it is one below the robot's, set again at
+    /// every entry; once a fight is under way it stays; after a clear the next room is the
+    /// higher of one more than the last and one below the robot's.
+    ///
     /// The numbers are in Resources/Balance/balance.json ("frenzy").
     /// </summary>
     public class FrenzyRoom : MonoBehaviour
@@ -22,7 +28,8 @@ namespace RogueAI
         public static FrenzyRoom Instance { get; private set; }
 
         const string LevelKey = "rogueai.frenzy.level";     // the room's level; 0 until the robot first comes near
-        const string BestKey = "rogueai.frenzy.best";       // the highest level cleared
+        const string BestKey = "rogueai.frenzy.best";       // the highest level cleared (statistics only)
+        const string BestStageKey = "rogueai.frenzy.beststage"; // the highest stage cleared
         const string ClearsKey = "rogueai.frenzy.clears";   // times cleared: picks the boss
         const string StateKey = "rogueai.frenzy.state";     // each machine's share of health left, in order
         const string VisitsKey = "rogueai.frenzy.visits";   // times entered at this level
@@ -82,6 +89,51 @@ namespace RogueAI
         public bool Cleared => cleared;
         public int Level => PlayerPrefs.GetInt(LevelKey, 0);
         public static int Best => PlayerPrefs.GetInt(BestKey, 0);
+        /// <summary>The stage on offer: 1 for a room never cleared, one more after each clear.</summary>
+        public static int Stage => PlayerPrefs.GetInt(ClearsKey, 0) + 1;
+        /// <summary>The highest stage cleared. A save from before stages has cleared as many as its clears.</summary>
+        public static int BestStage => Mathf.Max(PlayerPrefs.GetInt(BestStageKey, 0), PlayerPrefs.GetInt(ClearsKey, 0));
+
+        // ---- The card shown when the room is cleared ----
+        public bool ClearCardUp { get; private set; }
+        public int ClearedStage { get; private set; }
+        public int ClearReward { get; private set; }   // scrap and golden crate together, already paid
+        public int NextLevel { get; private set; }
+        public bool ClearDoubled { get; private set; }
+
+        /// <summary>What clearing the room pays right now: the scrap and the golden crate together.</summary>
+        public static int RewardOnOffer
+        {
+            get
+            {
+                PlayerStats stats = PlayerStats.Instance;
+                Balance.Frenzy cfg = Balance.Data.frenzy;
+                int tank = stats != null ? stats.FullCargoValue : 0;
+                return Mathf.Max(Balance.Data.missionMinScrap, Mathf.RoundToInt(tank * cfg.clearTanks)) + SupplyDrop.GoldenAmount(cfg.crateTanks);
+            }
+        }
+
+        public void CloseClearCard()
+        {
+            if (!ClearCardUp) return;
+            ClearCardUp = false;
+            HideCard();
+        }
+
+        /// <summary>The clear reward once more, for an ad (or at once with the no-ads pass).</summary>
+        public void DoubleClear()
+        {
+            if (!ClearCardUp || ClearDoubled || Ads.Instance == null || !Ads.Available) return;
+            int amount = ClearReward;
+            ClearCardUp = false;
+            HideCard();
+            Ads.Instance.Watch(() =>
+            {
+                ClearDoubled = true;
+                if (Wallet.Instance != null) Wallet.Instance.Add(amount);
+                Hud.Log("Frenzy reward doubled. +" + amount.ToString("N0") + " scrap.");
+            }, "frenzy_clear");
+        }
         public string BossName
         {
             get
@@ -136,7 +188,7 @@ namespace RogueAI
         /// <summary>Erase Progress (a testing tool): back to a room nobody has seen.</summary>
         public static void ResetProgress()
         {
-            foreach (string key in new[] { LevelKey, BestKey, ClearsKey, StateKey, VisitsKey, SecondsKey }) PlayerPrefs.DeleteKey(key);
+            foreach (string key in new[] { LevelKey, BestKey, BestStageKey, ClearsKey, StateKey, VisitsKey, SecondsKey }) PlayerPrefs.DeleteKey(key);
             if (Instance != null) Instance.Sleep(false);
         }
 
@@ -245,9 +297,16 @@ namespace RogueAI
             door.locked = !open;
             if (barrier.activeSelf != door.locked) barrier.SetActive(door.locked);
 
+            if (ClearCardUp) return; // the clear card is up: it closes itself by its buttons
+
             bool wanted = !open && !inside && !declined && awake && distance < CardDistance && p.z < door.zMin + 0.1f
                 && (Ads.Instance == null || !Ads.Instance.Modal) && PlayerHealth.Instance != null && !PlayerHealth.Instance.Down;
-            if (wanted && !CardUp) ShowCard();
+            if (wanted && !CardUp)
+            {
+                // An untouched room meets the robot as it is now, not as it was when it first passed the door.
+                if (SettleLevel(stats)) Wake(stats);
+                ShowCard();
+            }
             else if (!wanted && CardUp) HideCard();
         }
 
@@ -280,17 +339,43 @@ namespace RogueAI
             RemoveMachines();
             awake = true;
 
-            if (Level <= 0)
-            {
-                Balance.Frenzy cfg = Balance.Data.frenzy;
-                PlayerPrefs.SetInt(LevelKey, Mathf.Max(cfg.startLevel, stats.RobotLevel - cfg.startBelowRobot));
-                PlayerPrefs.Save();
-            }
-
+            SettleLevel(stats);
             BuildUnits(stats);
             LoadState();
             for (int i = 0; i < units.Count; i++)
                 if (units[i].share > 0f) SpawnUnit(units[i]);
+        }
+
+        /// <summary>
+        /// The level rule for a room where nothing has been destroyed yet: one below the
+        /// robot's. A room with a fight under way keeps its level. Returns true if it changed.
+        /// This also puts right a save whose room was fixed at a low level the first time
+        /// the robot walked past its door.
+        /// </summary>
+        bool SettleLevel(PlayerStats stats)
+        {
+            if (inside || cleared || !Untouched) return false;
+            int wanted = Mathf.Max(1, stats.RobotLevel - Mathf.Max(0, Balance.Data.frenzy.startBelowRobot));
+            if (wanted == Level) return false;
+            PlayerPrefs.SetInt(LevelKey, wanted);
+            PlayerPrefs.DeleteKey(StateKey); // any dents in a vault belong to the old level
+            PlayerPrefs.DeleteKey(VisitsKey);
+            PlayerPrefs.DeleteKey(SecondsKey);
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        /// <summary>True while every machine of this stage still stands.</summary>
+        bool Untouched
+        {
+            get
+            {
+                foreach (string part in PlayerPrefs.GetString(StateKey, "").Split(','))
+                    if (float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out float share) && share <= 0f) return false;
+                for (int i = 0; i < units.Count; i++)
+                    if (units[i].share <= 0f) return false;
+                return true;
+            }
         }
 
         /// <summary>Takes the machines out of the scene, remembering how each one stands.</summary>
@@ -444,10 +529,13 @@ namespace RogueAI
             slowestSecond = int.MaxValue;
             if (cleared) return; // wandered back into the empty room
 
+            // Walked in through a door left open: the same rule as at the card.
+            if (SettleLevel(stats)) Wake(stats);
+
             int visit = PlayerPrefs.GetInt(VisitsKey, 0) + 1;
             PlayerPrefs.SetInt(VisitsKey, visit);
-            Hud.Log("Frenzy Room, level " + Level + ". " + Left + " machines. Walk out whenever you like.");
-            Telemetry.FrenzyEntered(Level, stats.RobotLevel, stats.Form, Balance.Id(BossName), visit, Left);
+            Hud.Log("Frenzy Room, stage " + Stage + ". " + Left + " machines. Walk out whenever you like.");
+            Telemetry.FrenzyEntered(Level, Stage, stats.RobotLevel, stats.Form, Balance.Id(BossName), visit, Left);
         }
 
         void Leave(PlayerStats stats)
@@ -462,7 +550,7 @@ namespace RogueAI
             Save();
             Fps(out int fps, out int low);
             Debug.Log("Frenzy Room: left (" + (leaveReason ?? "walked_out") + ") after " + seconds + " s, " + visitKills + " destroyed, " + Left + " left. Frame rate " + fps + " average, " + low + " in the slowest second.");
-            Telemetry.FrenzyLeft(Level, stats.RobotLevel, leaveReason ?? "walked_out", visitKills, Left, seconds, scrapLost, fps, low);
+            Telemetry.FrenzyLeft(Level, Stage, stats.RobotLevel, leaveReason ?? "walked_out", visitKills, Left, seconds, scrapLost, fps, low);
             leaveReason = null;
         }
 
@@ -471,32 +559,58 @@ namespace RogueAI
             PlayerStats stats = PlayerStats.Instance;
             Balance.Frenzy cfg = Balance.Data.frenzy;
             int level = Level;
+            int stage = Stage;
             string boss = BossName;
             int best = Mathf.Max(Best, level);
+            bool newStage = stage > BestStage;
             int visits = Mathf.Max(1, PlayerPrefs.GetInt(VisitsKey, 0));
             int seconds = PlayerPrefs.GetInt(SecondsKey, 0) + (inside ? Mathf.RoundToInt(Time.time - visitStart) : 0);
 
+            // Always the same number of full tanks of the robot's present form, whatever the room's level.
             int reward = Mathf.Max(Balance.Data.missionMinScrap, Mathf.RoundToInt((stats != null ? stats.FullCargoValue : 0) * cfg.clearTanks));
             if (Wallet.Instance != null) Wallet.Instance.Add(reward);
             int crate = SupplyDrop.GrantGolden(cfg.crateTanks);
-            Hud.Log("Frenzy Room level " + level + " cleared. +" + reward.ToString("N0") + " scrap and a golden crate, +" + crate.ToString("N0") + ".");
+            Hud.Log("Frenzy Room stage " + stage + " cleared. +" + reward.ToString("N0") + " scrap and a golden crate, +" + crate.ToString("N0") + ".");
             Haptics.Success();
 
             Fps(out int fps, out int low);
             Debug.Log("Frenzy Room: level " + level + " cleared in " + seconds + " s over " + visits + " visits. Frame rate " + fps + " average, " + low + " in the slowest second.");
-            Telemetry.FrenzyCleared(level, stats != null ? stats.RobotLevel : 0, stats != null ? stats.Form : 0, Balance.Id(boss),
+            Telemetry.FrenzyCleared(level, stage, stats != null ? stats.RobotLevel : 0, stats != null ? stats.Form : 0, Balance.Id(boss),
                 visits, seconds, reward + crate, best, fps, low);
 
-            // One level up, the next boss, and a clean slate. The machines move in once the robot has left.
+            // The next stage: the next boss and a clean slate, at the higher of one level up and one
+            // below the robot's. The machines move in once the robot has left.
+            int next = Mathf.Max(level + Mathf.Max(1, cfg.levelStep), (stats != null ? stats.RobotLevel : 0) - Mathf.Max(0, cfg.startBelowRobot));
             PlayerPrefs.SetInt(BestKey, best);
-            PlayerPrefs.SetInt(LevelKey, level + Mathf.Max(1, cfg.levelStep));
+            PlayerPrefs.SetInt(BestStageKey, Mathf.Max(BestStage, stage));
+            PlayerPrefs.SetInt(LevelKey, next);
             PlayerPrefs.SetInt(ClearsKey, PlayerPrefs.GetInt(ClearsKey, 0) + 1);
             PlayerPrefs.DeleteKey(StateKey);
             PlayerPrefs.DeleteKey(VisitsKey);
             PlayerPrefs.DeleteKey(SecondsKey);
             PlayerPrefs.Save();
             cleared = true;
+            StageCleared?.Invoke(stage, newStage);
+
+            // The clear screen: what it paid, and what comes back.
+            ClearedStage = stage;
+            ClearReward = reward + crate;
+            NextLevel = next;
+            ClearDoubled = false;
+            StartCoroutine(ShowClearCard());
         }
+
+        /// <summary>A moment for the last machine to fall apart, then the clear screen.</summary>
+        System.Collections.IEnumerator ShowClearCard()
+        {
+            yield return new WaitForSeconds(1.2f);
+            while ((Ads.Instance != null && Ads.Instance.Modal) || (PlayerHealth.Instance != null && PlayerHealth.Instance.Down)) yield return null;
+            ClearCardUp = true;
+            ShowCard();
+        }
+
+        /// <summary>Raised when a stage is cleared: its number, and whether it is the first time this stage fell.</summary>
+        public static event System.Action<int, bool> StageCleared;
 
         // ---------- Frame rate, watched while the room is busy ----------
 
