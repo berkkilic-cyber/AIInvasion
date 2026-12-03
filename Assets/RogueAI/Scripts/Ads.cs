@@ -6,6 +6,7 @@ namespace RogueAI
     /// The three rewarded-ad offers, all of them the player's own choice:
     ///   - Boost: at the dock, multiplies every load banked for five minutes. Each ad
     ///     climbs one step up the ladder and refills the timer.
+    ///     When the timer runs out, one ad within a few seconds keeps the same multiplier.
     ///   - Double the haul: for a few seconds after banking a big load.
     ///   - Revive: on destruction, get up on the spot with the load, once per outing.
     ///
@@ -21,6 +22,7 @@ namespace RogueAI
         // ---- Balance ----
         static readonly float[] BoostSteps = { 2f, 2.5f, 3f, 4f, 5f };
         public const float BoostDuration = 300f;
+        const float KeepOfferSeconds = 20f;    // how long "don't lose your multiplier" stays up
         const float HaulOfferSeconds = 8f;
         const float HaulOfferMinFill = 0.7f;   // only a load at least this full is worth an ad
         const float ReviveInvulnerability = 3f;
@@ -29,6 +31,8 @@ namespace RogueAI
         int boostsWatched;
         int boostStep;
         float boostUntil = -1f;
+        bool boostWasActive;
+        float keepOfferUntil = -1f;
 
         int haulOffer;
         float haulOfferUntil;
@@ -65,6 +69,13 @@ namespace RogueAI
         public float NextMultiplier => BoostSteps[Mathf.Min(boostsWatched, BoostSteps.Length - 1)];
         public bool BoostAtTop => BoostActive && boostStep >= BoostSteps.Length - 1;
 
+        // ---- Keep the multiplier ----
+        /// <summary>True for a short while after a boost runs out: one ad brings the same multiplier back.</summary>
+        public bool KeepOffer => !BoostActive && Time.time < keepOfferUntil;
+        public float KeepOfferFraction => Mathf.Clamp01((keepOfferUntil - Time.time) / KeepOfferSeconds);
+        /// <summary>The multiplier that just ran out, and that the keep offer restores.</summary>
+        public float KeepMultiplier => BoostSteps[boostStep];
+
         // ---- Double the haul ----
         /// <summary>Scrap on offer for doubling the last load banked, or 0.</summary>
         public int HaulOffer => Time.time < haulOfferUntil && HomeDock.PlayerInRange ? haulOffer : 0;
@@ -92,6 +103,20 @@ namespace RogueAI
                 haulOffer = 0;
                 if (!Skipped) Telemetry.AdSkipped("haul", "expired");
             }
+
+            // The boost has just run out: offer it back, once, for a few seconds.
+            bool boostNow = BoostActive;
+            if (boostWasActive && !boostNow)
+            {
+                keepOfferUntil = Time.time + KeepOfferSeconds;
+                if (!Skipped) Telemetry.AdOffered("boost_keep");
+            }
+            else if (keepOfferUntil > 0f && !boostNow && Time.time >= keepOfferUntil)
+            {
+                keepOfferUntil = -1f;
+                if (!Skipped) Telemetry.AdSkipped("boost_keep", "expired");
+            }
+            boostWasActive = boostNow;
 
             AdNetwork.Tick();
             if (Playing && editorAd && Time.unscaledTime >= adEnds) Finish(true);
@@ -123,8 +148,21 @@ namespace RogueAI
                 boostStep = Mathf.Min(boostsWatched, BoostSteps.Length - 1);
                 boostsWatched++;
                 boostUntil = Time.time + BoostDuration;
+                keepOfferUntil = -1f;
                 Hud.Log("Overclock engaged. Scrap value x" + Multiplier.ToString("0.#") + " for five minutes.");
             }, "boost");
+        }
+
+        /// <summary>Takes the keep offer: the multiplier that just ran out is back for another five minutes.</summary>
+        public void WatchKeep()
+        {
+            if (!KeepOffer) return;
+            keepOfferUntil = -1f;
+            Show(() =>
+            {
+                boostUntil = Time.time + BoostDuration;
+                Hud.Log("Multiplier kept. Scrap value x" + Multiplier.ToString("0.#") + " for five minutes.");
+            }, "boost_keep");
         }
 
         /// <summary>Called by the dock after a load is banked.</summary>

@@ -354,3 +354,9 @@ paid about 25 minutes of scrap (75 at x5). Now `economy.dropTanks` sets tanks pe
 form (5, 2, 0.5, 0.4, 0.4: about two minutes of play each), golden is twice that, the flash
 offer 0.7 of it, and the scrap multiplier does not apply. The Frenzy Room's golden crate also
 no longer scales with the multiplier.
+
+**Keep the multiplier.** When a boost timer runs out, a card at the right edge says
+"DON'T LOSE YOUR MULTIPLIER" with one button (x3 WATCH AD) for 20 seconds; at the dock the ad
+banner carries the same offer. One ad brings the same multiplier back for five minutes. The
+ladder is not advanced, so the next dock ad still climbs a step. It reports through the
+existing ad events with placement `boost_keep`.
