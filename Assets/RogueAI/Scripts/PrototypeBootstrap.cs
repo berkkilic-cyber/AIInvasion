@@ -494,11 +494,64 @@ namespace RogueAI
             Solid(root, "ValveWheel", 32.6f, 39.6f, 0f, 0.5f, 0.5f, 0.9f);
             Solid(root, "CoolantTank", 14.3f, 47.3f, 90f, 1.4f, 1.4f, 1.7f);
             Solid(root, "CoolantTank", 41.7f, 53.6f, 270f, 1.4f, 1.4f, 1.7f);
-            foreach (float x in new[] { 25f, 26f, 30f, 31f }) Solid(root, "Barrel", x, 58.3f, 0f, 0.6f, 0.6f, 0.9f);
+            foreach (float x in new[] { 17.6f, 18.4f, 38f, 38.8f }) Solid(root, "Barrel", x, 58.3f, 0f, 0.6f, 0.6f, 0.9f);
+            BuildExit(root);
             Solid(root, "Barrier", 24.4f, 41f, 90f, 2f, 0.3f, 0.9f);
             Solid(root, "Barrier", 31.6f, 41f, 90f, 2f, 0.3f, 0.9f);
             foreach (float z in new[] { 44f, 54.5f }) Solid(root, "FloorLamp", 13.5f, z, 90f, 0.45f, 0.4f, 1.6f);
             foreach (float z in new[] { 44f, 48f }) Solid(root, "FloorLamp", 42.5f, z, 270f, 0.45f, 0.4f, 1.6f);
+        }
+
+        /// <summary>Where the sealed exit stands: the middle of the Foundry's north wall, the far end of the lab.</summary>
+        static readonly Vector3 ExitAt = new Vector3(28f, 0f, 58.6f);
+        /// <summary>The door model is 5.6 m wide; it stands half as big again, so it reads as the way out.</summary>
+        const float ExitScale = 1.5f;
+        const float ExitHintDistance = 6f;
+        const float ExitHintEvery = 12f;
+        float nextExitHint;
+
+        /// <summary>
+        /// The way out of the lab (1.1): a sealed blast door with its sign, "EXIT TO FACTORY.
+        /// Locked. Requires: War Machine." Nothing is behind it yet; it is there to be seen
+        /// from the day the Foundry opens.
+        /// </summary>
+        void BuildExit(Transform root)
+        {
+            Prop(root, "ExitDoor", ExitAt, 180f, ExitScale);
+            var solid = new GameObject("ExitDoor collider");
+            solid.transform.SetParent(root, false);
+            solid.transform.localPosition = new Vector3(ExitAt.x, 1.25f * ExitScale, ExitAt.z);
+            solid.AddComponent<BoxCollider>().size = new Vector3(5.6f, 2.5f, 0.9f) * ExitScale;
+
+            // The lettering, on the face of the board that leans back over the door.
+            Texture2D words = Resources.Load<Texture2D>("Signs/ExitSign");
+            if (words == null) return;
+            GameObject sign = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            sign.name = "Exit sign";
+            Collider col = sign.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+            sign.transform.SetParent(root, false);
+            sign.transform.localPosition = ExitAt + new Vector3(0f, 3.086f, -0.162f) * ExitScale;
+            sign.transform.localRotation = Quaternion.Euler(30f, 0f, 0f);
+            sign.transform.localScale = new Vector3(4.4f * ExitScale, 0.94f * ExitScale, 1f);
+            var paint = new Material(MaterialFactory.Get(Color.white));
+            paint.mainTexture = words;
+            if (paint.HasProperty("_Smoothness")) paint.SetFloat("_Smoothness", 0.1f);
+            sign.GetComponent<Renderer>().sharedMaterial = paint;
+        }
+
+        /// <summary>Says what the exit is when the robot comes up to it, the way a rank gate does.</summary>
+        void ExitHint(Collector robot)
+        {
+            if (Time.time < nextExitHint) return;
+            Vector3 d = robot.transform.position - ExitAt;
+            d.y = 0f;
+            if (d.magnitude > ExitHintDistance) return;
+            nextExitHint = Time.time + ExitHintEvery;
+            PlayerStats stats = PlayerStats.Instance;
+            Hud.Log(stats != null && stats.IsFinalForm
+                ? "Exit to the factory: sealed. Escape is coming soon."
+                : "Exit to the factory: locked. Requires: War Machine.");
         }
 
         /// <summary>
@@ -603,6 +656,7 @@ namespace RogueAI
             // Announce a new zone as the robot walks into it. The HUD names the room itself.
             Collector robot = Collector.Instance;
             if (robot == null) return;
+            ExitHint(robot);
 
             Territory.Room room = Territory.RoomAt(robot.transform.position);
             if (room == currentRoom) return;

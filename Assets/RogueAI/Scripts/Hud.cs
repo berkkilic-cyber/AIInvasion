@@ -1162,9 +1162,7 @@ namespace RogueAI
             bool testing = Application.isEditor || Debug.isDebugBuild;
             bool store = Shop.Instance != null;
             bool choices = Privacy.CanReopen;
-            // Switching the enemy density is for test builds: the editor, development builds and TestFlight.
-            bool debug = !Privacy.StoreBuild;
-            float h = 46f + 12f + rowHeight * (5 + (Rating.CanEmail ? 1 : 0) + (store ? 1 : 0) + (choices ? 1 : 0) + (testing ? 1 : 0) + (debug ? 1 : 0)) + 30f + 64f;
+            float h = 46f + 12f + rowHeight * (5 + (Rating.CanEmail ? 1 : 0) + (store ? 1 : 0) + (choices ? 1 : 0) + (testing ? 1 : 0)) + 30f + 64f;
             Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
             Fill(card, PanelColor);
             Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
@@ -1221,18 +1219,6 @@ namespace RogueAI
             {
                 if (SettingsRow(card, y, "SEND FEEDBACK", "Email us what to fix", "EMAIL", HeaderColor))
                     Rating.SendFeedback();
-                y += rowHeight;
-            }
-
-            if (debug)
-            {
-                string density = Balance.ActiveDensity.name;
-                int hostile = EnemySpawner.Instance != null ? EnemySpawner.Instance.HostileCount : 0;
-                if (SettingsRow(card, y, "TEST: ENEMY DENSITY", hostile + " hostile machines in the rooms", density.ToUpper(), new Color(0.8f, 0.5f, 0.2f)))
-                {
-                    Balance.NextDensity();
-                    if (EnemySpawner.Instance != null) EnemySpawner.Instance.Rebuild();
-                }
                 y += rowHeight;
             }
 
@@ -1738,9 +1724,10 @@ namespace RogueAI
 
             if (stats.IsFinalForm)
             {
-                name = "EVOLVE";
-                detail = "Fully evolved";
-                buttonText = "MAX";
+                // Nothing is left to evolve into: the row points at the sealed exit in the Foundry.
+                name = "ESCAPE: coming soon";
+                detail = "Factory exit sealed, for now";
+                buttonText = "SOON";
             }
             else if (!stats.EvolveReady)
             {
@@ -1778,7 +1765,7 @@ namespace RogueAI
 
             float textX = chipRect.xMax + 10f;
             float textWidth = card.xMax - buttonWidth - 14f - textX;
-            GUI.Label(new Rect(textX, card.y + 5f, textWidth, 24f), name, title);
+            GUI.Label(new Rect(textX, card.y + 5f, textWidth, 30f), name, title); // room for a descender
             if (!string.IsNullOrEmpty(level))
             {
                 // The level sits beside the name, quieter, so the name reads first.

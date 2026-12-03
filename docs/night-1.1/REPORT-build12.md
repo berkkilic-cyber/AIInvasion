@@ -163,3 +163,22 @@ Decisions made for you in Part E:
 - **Before you submit:** create the eight products in App Store Connect, or switch off the ones you do not create. A product that is on in the game and missing in the store shows "..." for ever.
 
 Screenshots: `b12-shop.png`, `b12-offer.png`, `b12-keep-load.png`.
+
+## Part F: the exit
+
+Done, played in the editor.
+
+21. **The door.** A sealed blast door stands in the middle of the Foundry's north wall, the far end of the lab, straight ahead of the Foundry gate behind the boss's ring. It is a new model built with the project's own Blender builder and materials (two pillars with hazard chevrons and red lamps, two ribbed leaves with interlocking teeth on the seam, a lock wheel with a bar out to each pillar, a status panel, the Foundry's orange on the lintel). 3,690 triangles, one static piece merged with the room like every other prop. A board leans back over it so the camera reads it: **EXIT TO FACTORY** in yellow, a red **LOCKED** plate, **REQUIRES: WAR MACHINE**, in the game's own font.
+   - Walking up to it logs "Exit to the factory: locked. Requires: War Machine." (as a rank gate does), or, as a War Machine, "Exit to the factory: sealed. Escape is coming soon."
+   - Nothing is behind it. It does not open for anyone yet.
+   - At the dock, when fully evolved, the EVOLVE row reads **ESCAPE: coming soon**, "Factory exit sealed, for now", with a grey SOON button. (It read "EVOLVE / Fully evolved / MAX".)
+
+Decisions made for you in Part F:
+- "The far end of the lab" is the Foundry's north wall: it is the last room a player opens, and the door is the first thing seen through the Foundry gate.
+- The model is 5.6 m wide and stands at 1.5 times that (8.4 m wide, 5.3 m to the top of the board) so it reads as the way out and the sign is legible on a phone. Four barrels that stood on that wall moved along it; nothing else in the Foundry changed.
+- The sign's lettering is a 1024 x 256 picture drawn with the game's font, not live text: live 3D text in Unity draws through everything in front of it.
+- The row keeps your exact wording, lower case and all. The title line got 6 points more height so the "g" is not cut (this helps every row).
+
+New files: `Assets/RogueAI/Models/Props/ExitDoor.fbx`, `Resources/Models/Props/ExitDoor.prefab`, `Resources/Signs/ExitSign.png`, the builder in `docs/night-1.1/blender/rai_b12.py` (also saved in the project's .blend), preview `Art/Previews/ExitDoor.png`.
+
+Screenshots: `b12-exit-door.png`, `b12-exit-door-warmachine.png`, `b12-escape-row.png`.
