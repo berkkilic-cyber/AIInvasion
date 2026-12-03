@@ -59,7 +59,9 @@ namespace RogueAI
         // Buttons on the upgrade panel that would act on a tap. Only these stop the joystick:
         // the rest of the panel sits where the thumb rests, so a drag from it steers.
         readonly System.Collections.Generic.List<Rect> panelButtons = new System.Collections.Generic.List<Rect>();
-        Rect resetRect, shopRect, claimRect, flashRect, keepRect;
+        Rect resetRect, shopRect, claimRect, flashRect;
+        /// <summary>True while settings, the shop, missions, the rating card or the Frenzy card is open.</summary>
+        public static bool PanelOpen { get; private set; }
         static readonly Color SurgeColor = new Color(0.9f, 0.25f, 0.2f);
         static readonly Color DangerColor = new Color(0.82f, 0.14f, 0.14f, 0.95f);
         const float BossBarReach = 14f; // metres from the robot within which a boss's bar shows
@@ -192,7 +194,7 @@ namespace RogueAI
             if (Instance.settingsOpen || Instance.missionsOpen || Rating.Showing != Rating.Stage.Hidden) return true;
             if (FrenzyRoom.Instance != null && FrenzyRoom.Instance.CardUp) return true;
             if (Instance.resetRect.Contains(p) || Instance.shopRect.Contains(p) || Instance.missionsRect.Contains(p)) return true;
-            if (Instance.claimRect.Contains(p) || Instance.flashRect.Contains(p) || Instance.keepRect.Contains(p)) return true;
+            if (Instance.claimRect.Contains(p) || Instance.flashRect.Contains(p)) return true;
             if (!HomeDock.PlayerInRange) return false;
             for (int i = 0; i < Instance.panelButtons.Count; i++)
                 if (Instance.panelButtons[i].Contains(p)) return true;
@@ -228,7 +230,7 @@ namespace RogueAI
             if (modal) settingsOpen = false;
             if (settingsOpen && shop != null) shop.Open = false;
             bool shopOpen = shop != null && shop.Open && !modal;
-            claimRect = flashRect = keepRect = new Rect();
+            claimRect = flashRect = new Rect();
 
             Enemy boss = EngagedBoss();
             bossShift = boss != null ? BossBarHeight : 0f;
@@ -238,6 +240,7 @@ namespace RogueAI
             FrenzyRoom frenzy = FrenzyRoom.Instance;
             bool frenzyCard = frenzy != null && frenzy.CardUp && !modal && !rating;
             bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating || frenzyCard;
+            PanelOpen = panelOpen;
             shownBoss = boss;
             float pillY = top + 92f + bossShift; // the row under the status: log line at the left, timers at the right
             hudBottom = pillY + 30f;
@@ -260,7 +263,6 @@ namespace RogueAI
             }
             if (frenzy != null && frenzy.Inside) DrawFrenzyPill(frenzy, right, pillY);
             if (SupplyDrop.Instance != null && !modal && !panelOpen) DrawSupply(SupplyDrop.Instance, scale, left, width, top, bottom);
-            if (ads != null && ads.KeepOffer && !modal && !panelOpen && !HomeDock.PlayerInRange && Ads.Available) DrawKeepOffer(ads, right, top, bottom);
 
             if (modal) DrawModal(ads, collector, Screen.width / scale, Screen.height / scale);
             else if (rating) DrawRating(Screen.width / scale, Screen.height / scale); // alone: nothing under it to tap by mistake
@@ -625,11 +627,6 @@ namespace RogueAI
                 Fill(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * ads.HaulOfferFraction), r.height), GoalColor * 0.45f);
                 text = "DOUBLE THIS HAUL   +" + Short(haul);
             }
-            else if (ads.KeepOffer)
-            {
-                Fill(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * ads.KeepOfferFraction), r.height), GoalColor * 0.45f);
-                text = "DON'T LOSE YOUR x" + ads.KeepMultiplier.ToString("0.#");
-            }
             else if (ads.BoostActive)
             {
                 text = "BOOST x" + ads.Multiplier.ToString("0.#") + "   " + Clock(ads.BoostSecondsLeft);
@@ -663,7 +660,6 @@ namespace RogueAI
             if (!pressed) return;
 
             if (haul > 0) ads.WatchHaul();
-            else if (ads.KeepOffer) ads.WatchKeep();
             else ads.WatchBoost();
         }
 
@@ -684,26 +680,6 @@ namespace RogueAI
             Rect r = new Rect(right - 104f, y, 104f, 24f);
             Fill(r, BoostColors[Mathf.Clamp(ads.BoostLevel, 0, BoostColors.Length - 1)]);
             Shadowed(r, "SCRAP x" + ads.Multiplier.ToString("0.#") + "  " + Clock(ads.BoostSecondsLeft), pillText);
-        }
-
-        /// <summary>
-        /// In the field, at the right edge, for a few seconds after a boost runs out: one
-        /// button that brings the same multiplier back, and a line that runs out.
-        /// </summary>
-        void DrawKeepOffer(Ads ads, float right, float top, float bottom)
-        {
-            const float w = 168f, h = 92f;
-            keepRect = new Rect(right - w, top + (bottom - top) * 0.36f, w, h);
-            Color colour = BoostColors[Mathf.Clamp(ads.BoostLevel, 0, BoostColors.Length - 1)];
-            Fill(keepRect, PanelColor);
-            Shadowed(new Rect(keepRect.x, keepRect.y + 4f, w, 16f), "DON'T LOSE YOUR", tinyCentered);
-            Shadowed(new Rect(keepRect.x, keepRect.y + 18f, w, 16f), "MULTIPLIER", tinyCentered);
-            float beat = 1f + 0.04f * Mathf.Sin(Time.unscaledTime * 6f);
-            Rect button = new Rect(keepRect.center.x - (w - 16f) * beat * 0.5f, keepRect.y + 38f, (w - 16f) * beat, 38f);
-            GUI.backgroundColor = Tint(colour);
-            if (Press(button, "x" + ads.KeepMultiplier.ToString("0.#") + "   " + (Ads.Skipped ? "CLAIM" : "WATCH AD"), buy)) ads.WatchKeep();
-            GUI.backgroundColor = Color.white;
-            Fill(new Rect(keepRect.x + 8f, keepRect.yMax - 8f, Mathf.Max(6f, (w - 16f) * ads.KeepOfferFraction), 4f), colour);
         }
 
         /// <summary>The same place, or under the boost when both run.</summary>
@@ -1207,6 +1183,11 @@ namespace RogueAI
             GUI.color = old;
 
             float w = Mathf.Min(screenWidth - 40f, 360f);
+            if (ads.KeepPrompt)
+            {
+                DrawKeepPrompt(ads, new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 118f, w, 236f));
+                return;
+            }
             PlayerHealth fallen = PlayerHealth.Instance;
             string by = !ads.Playing && fallen != null ? fallen.DestroyedBy : null;
             float extra = by != null ? 50f : 0f; // room for what did it
@@ -1249,6 +1230,32 @@ namespace RogueAI
             if (Press(new Rect(card.x + 20f, card.y + 96f + extra, w - 40f, 62f), (Ads.Skipped ? "REVIVE HERE" : "REVIVE HERE   (WATCH AD)"), buy)) ads.AcceptRevive();
             GUI.backgroundColor = Tint(CardColor);
             if (Press(new Rect(card.x + 20f, card.y + 172f + extra, w - 40f, 62f), "BACK TO THE DOCK", buy)) ads.DeclineRevive();
+            GUI.backgroundColor = Color.white;
+        }
+
+        /// <summary>
+        /// The boost has just run out: five seconds to take the same multiplier back for an
+        /// ad, or say no. Left alone it closes itself and play goes on.
+        /// </summary>
+        void DrawKeepPrompt(Ads ads, Rect card)
+        {
+            float w = card.width;
+            Color colour = BoostColors[Mathf.Clamp(ads.BoostLevel, 0, BoostColors.Length - 1)];
+            string times = "x" + ads.KeepMultiplier.ToString("0.#");
+            Fill(card, PanelColor);
+            Fill(new Rect(card.x, card.y, w, 46f), colour);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), "DON'T LOSE YOUR MULTIPLIER", header);
+
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(card.x, card.y + 52f, w, 24f), "YOUR SCRAP " + times + " HAS RUN OUT", centered);
+            GUI.contentColor = Color.white;
+            // The five seconds, running out.
+            DrawBar(new Rect(card.x + 20f, card.y + 80f, w - 40f, 10f), ads.KeepPromptFraction, colour, "");
+
+            GUI.backgroundColor = Tint(BuyColor);
+            if (Press(new Rect(card.x + 20f, card.y + 100f, w - 40f, 62f), "GET " + times + (Ads.Skipped ? "" : "   (WATCH AD)"), buy)) ads.AcceptKeep();
+            GUI.backgroundColor = Tint(CardColor);
+            if (Press(new Rect(card.x + 20f, card.y + 172f, w - 40f, 48f), "CANCEL   " + Mathf.CeilToInt(ads.KeepPromptSecondsLeft), buy)) ads.DeclineKeep();
             GUI.backgroundColor = Color.white;
         }
 

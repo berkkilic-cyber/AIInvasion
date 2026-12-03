@@ -355,8 +355,9 @@ form (5, 2, 0.5, 0.4, 0.4: about two minutes of play each), golden is twice that
 offer 0.7 of it, and the scrap multiplier does not apply. The Frenzy Room's golden crate also
 no longer scales with the multiplier.
 
-**Keep the multiplier.** When a boost timer runs out, a card at the right edge says
-"DON'T LOSE YOUR MULTIPLIER" with one button (x3 WATCH AD) for 20 seconds; at the dock the ad
-banner carries the same offer. One ad brings the same multiplier back for five minutes. The
-ladder is not advanced, so the next dock ad still climbs a step. It reports through the
-existing ad events with placement `boost_keep`.
+**Keep the multiplier.** When a boost timer runs out, a popup says "DON'T LOSE YOUR
+MULTIPLIER" with two buttons, GET x3 (WATCH AD) and CANCEL, for five seconds; the game is
+paused under it and it closes itself. One ad brings the same multiplier back for five minutes.
+It waits for a free screen (no other prompt, ad or open panel) for up to 30 seconds, then gives
+up. The ladder is not advanced, so the next dock ad still climbs a step. It reports through the
+existing ad events with placement `boost_keep` (skip reasons `declined` and `expired`).

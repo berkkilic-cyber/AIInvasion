@@ -6,7 +6,7 @@ namespace RogueAI
     /// The three rewarded-ad offers, all of them the player's own choice:
     ///   - Boost: at the dock, multiplies every load banked for five minutes. Each ad
     ///     climbs one step up the ladder and refills the timer.
-    ///     When the timer runs out, one ad within a few seconds keeps the same multiplier.
+    ///     When the timer runs out, a five-second popup offers the same multiplier back for one ad.
     ///   - Double the haul: for a few seconds after banking a big load.
     ///   - Revive: on destruction, get up on the spot with the load, once per outing.
     ///
@@ -22,7 +22,8 @@ namespace RogueAI
         // ---- Balance ----
         static readonly float[] BoostSteps = { 2f, 2.5f, 3f, 4f, 5f };
         public const float BoostDuration = 300f;
-        const float KeepOfferSeconds = 20f;    // how long "don't lose your multiplier" stays up
+        const float KeepPromptSeconds = 5f;    // how long the "don't lose your multiplier" popup stays up
+        const float KeepPendingSeconds = 30f;  // how long it waits for a free screen before giving up
         const float HaulOfferSeconds = 8f;
         const float HaulOfferMinFill = 0.7f;   // only a load at least this full is worth an ad
         const float ReviveInvulnerability = 3f;
@@ -32,7 +33,8 @@ namespace RogueAI
         int boostStep;
         float boostUntil = -1f;
         bool boostWasActive;
-        float keepOfferUntil = -1f;
+        float keepPendingUntil = -1f;
+        float keepPromptUntil;
 
         int haulOffer;
         float haulOfferUntil;
@@ -70,10 +72,11 @@ namespace RogueAI
         public bool BoostAtTop => BoostActive && boostStep >= BoostSteps.Length - 1;
 
         // ---- Keep the multiplier ----
-        /// <summary>True for a short while after a boost runs out: one ad brings the same multiplier back.</summary>
-        public bool KeepOffer => !BoostActive && Time.time < keepOfferUntil;
-        public float KeepOfferFraction => Mathf.Clamp01((keepOfferUntil - Time.time) / KeepOfferSeconds);
-        /// <summary>The multiplier that just ran out, and that the keep offer restores.</summary>
+        /// <summary>True while the "don't lose your multiplier" popup is up. The game is paused under it.</summary>
+        public bool KeepPrompt { get; private set; }
+        public float KeepPromptFraction => Mathf.Clamp01((keepPromptUntil - Time.unscaledTime) / KeepPromptSeconds);
+        public float KeepPromptSecondsLeft => Mathf.Max(0f, keepPromptUntil - Time.unscaledTime);
+        /// <summary>The multiplier that just ran out, and that the popup restores.</summary>
         public float KeepMultiplier => BoostSteps[boostStep];
 
         // ---- Double the haul ----
@@ -86,7 +89,7 @@ namespace RogueAI
         public bool Playing { get; private set; }
         public float PlayingFraction => 1f - Mathf.Clamp01((adEnds - Time.unscaledTime) / PlaceholderAdSeconds);
         /// <summary>True while a prompt or an ad covers the screen, so nothing else takes input.</summary>
-        public bool Modal => DeathPrompt || Playing;
+        public bool Modal => DeathPrompt || KeepPrompt || Playing;
 
         void Awake()
         {
@@ -104,19 +107,26 @@ namespace RogueAI
                 if (!Skipped) Telemetry.AdSkipped("haul", "expired");
             }
 
-            // The boost has just run out: offer it back, once, for a few seconds.
+            // The boost has just run out: ask once, in a popup that closes itself.
             bool boostNow = BoostActive;
-            if (boostWasActive && !boostNow)
-            {
-                keepOfferUntil = Time.time + KeepOfferSeconds;
-                if (!Skipped) Telemetry.AdOffered("boost_keep");
-            }
-            else if (keepOfferUntil > 0f && !boostNow && Time.time >= keepOfferUntil)
-            {
-                keepOfferUntil = -1f;
-                if (!Skipped) Telemetry.AdSkipped("boost_keep", "expired");
-            }
+            if (boostWasActive && !boostNow) keepPendingUntil = Time.time + KeepPendingSeconds;
             boostWasActive = boostNow;
+            if (boostNow) keepPendingUntil = -1f;
+            // It waits for a free screen: never over another prompt, an ad or an open panel.
+            if (keepPendingUntil > 0f && !Modal && !Hud.PanelOpen)
+            {
+                bool open = Time.time < keepPendingUntil && Available;
+                keepPendingUntil = -1f;
+                if (open)
+                {
+                    KeepPrompt = true;
+                    timeScaleBefore = Time.timeScale;
+                    Time.timeScale = 0f;
+                    keepPromptUntil = Time.unscaledTime + KeepPromptSeconds;
+                    if (!Skipped) Telemetry.AdOffered("boost_keep");
+                }
+            }
+            else if (KeepPrompt && Time.unscaledTime >= keepPromptUntil) DeclineKeep("expired");
 
             AdNetwork.Tick();
             if (Playing && editorAd && Time.unscaledTime >= adEnds) Finish(true);
@@ -148,21 +158,31 @@ namespace RogueAI
                 boostStep = Mathf.Min(boostsWatched, BoostSteps.Length - 1);
                 boostsWatched++;
                 boostUntil = Time.time + BoostDuration;
-                keepOfferUntil = -1f;
+                keepPendingUntil = -1f;
                 Hud.Log("Overclock engaged. Scrap value x" + Multiplier.ToString("0.#") + " for five minutes.");
             }, "boost");
         }
 
-        /// <summary>Takes the keep offer: the multiplier that just ran out is back for another five minutes.</summary>
-        public void WatchKeep()
+        /// <summary>The popup's yes: the multiplier that just ran out is back for another five minutes.</summary>
+        public void AcceptKeep()
         {
-            if (!KeepOffer) return;
-            keepOfferUntil = -1f;
+            if (!KeepPrompt) return;
+            KeepPrompt = false;
+            // The pause carries straight on into the ad, as with a revive.
             Show(() =>
             {
                 boostUntil = Time.time + BoostDuration;
                 Hud.Log("Multiplier kept. Scrap value x" + Multiplier.ToString("0.#") + " for five minutes.");
-            }, "boost_keep");
+            }, "boost_keep", null, true);
+        }
+
+        /// <summary>The popup's no, or its five seconds running out.</summary>
+        public void DeclineKeep(string reason = "declined")
+        {
+            if (!KeepPrompt) return;
+            KeepPrompt = false;
+            Time.timeScale = timeScaleBefore;
+            if (!Skipped) Telemetry.AdSkipped("boost_keep", reason);
         }
 
         /// <summary>Called by the dock after a load is banked.</summary>
