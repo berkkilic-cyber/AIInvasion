@@ -61,6 +61,7 @@ namespace RogueAI
         Rect resetRect, shopRect, claimRect, flashRect;
         static readonly Color SurgeColor = new Color(0.9f, 0.25f, 0.2f);
         static readonly Color DangerColor = new Color(0.82f, 0.14f, 0.14f, 0.95f);
+        const float BossBarReach = 14f; // metres from the robot within which a boss's bar shows
         static readonly Color BossColor = new Color(0.86f, 0.2f, 0.3f);
         GUIStyle tagText, smallRight, missionButton;
         Texture2D warningIcon;
@@ -318,6 +319,8 @@ namespace RogueAI
             {
                 Enemy e = Enemy.Active[i];
                 if (e.Def == null || !(e.Def.IsBoss || e.Def.IsVault) || !e.Engaged) continue;
+                // Walked away from it: the bar goes, though the machine may still be mending.
+                if (Collector.Instance != null && (e.transform.position - Collector.Instance.transform.position).sqrMagnitude > BossBarReach * BossBarReach) continue;
                 if (best == null || e.LastHitTime > best.LastHitTime) best = e;
             }
             return best;
