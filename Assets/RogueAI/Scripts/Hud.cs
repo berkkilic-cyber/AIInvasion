@@ -275,6 +275,9 @@ namespace RogueAI
                 if (e.LastHitWeak) text += "WEAK POINT x" + e.Def.rearTimes.ToString("0.#");
                 else if (e.LastHitShare < 0.99f) text += "DAMAGE " + Mathf.RoundToInt(e.LastHitShare * 100f) + "%";
                 else text += "+" + Short(e.Payout + e.RewardNow);
+                // Kept on the screen: a target at the edge would otherwise lose half its label.
+                float half = barText.CalcSize(new GUIContent(text)).x * 0.5f + 6f;
+                x = Mathf.Clamp(x, half, Mathf.Max(half, Screen.width / scale - half));
                 Shadowed(new Rect(x - 130f, y - 14f, 260f, 28f), text, barText);
             }
         }
@@ -285,6 +288,7 @@ namespace RogueAI
         static Enemy EngagedBoss()
         {
             Enemy best = null;
+            if (PlayerHealth.Instance != null && PlayerHealth.Instance.Current <= 0f) return null; // the fight is over
             for (int i = 0; i < Enemy.Active.Count; i++)
             {
                 Enemy e = Enemy.Active[i];
@@ -333,7 +337,7 @@ namespace RogueAI
                 string text = (named ? e.Def.name.ToUpper() + "  " : "") + "LV " + e.Level;
                 float iconRoom = danger ? 19f : 0f;
                 float w = tagText.CalcSize(new GUIContent(text)).x + 16f + iconRoom;
-                Rect r = new Rect(sp.x / scale - w * 0.5f, (Screen.height - sp.y) / scale - 11f, w, 22f);
+                Rect r = new Rect(Mathf.Clamp(sp.x / scale - w * 0.5f, 4f, Mathf.Max(4f, Screen.width / scale - w - 4f)), (Screen.height - sp.y) / scale - 11f, w, 22f);
                 Fill(r, danger ? DangerColor : PillColor);
                 if (danger) Picture(new Rect(r.x + 6f, r.y + 3f, 16f, 16f), warningIcon);
                 GUI.contentColor = Tint(danger ? Color.white : gap >= rule.stretchGap ? GoalColor : TextColor);
@@ -353,7 +357,7 @@ namespace RogueAI
                 bool full = cache.Left > 0;
                 string text = full ? "GUARDED SCRAP  x" + cache.Def.valueTimes.ToString("0.#") : "REFILL  " + Clock(cache.RefillSecondsLeft);
                 float w = tagText.CalcSize(new GUIContent(text)).x + 16f;
-                Rect r = new Rect(sp.x / scale - w * 0.5f, (Screen.height - sp.y) / scale - 11f, w, 22f);
+                Rect r = new Rect(Mathf.Clamp(sp.x / scale - w * 0.5f, 4f, Mathf.Max(4f, Screen.width / scale - w - 4f)), (Screen.height - sp.y) / scale - 11f, w, 22f);
                 Fill(r, PillColor);
                 GUI.contentColor = Tint(full ? Balance.Data.guardedColor : DimText);
                 GUI.Label(r, text, tagText);
