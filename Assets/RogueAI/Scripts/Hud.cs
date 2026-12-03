@@ -98,6 +98,82 @@ namespace RogueAI
             return (Mathf.Floor(amount / 100000000f) / 10f).ToString("0.#") + "B";
         }
 
+        // ---------- Being hit ----------
+
+        const float HurtFlashTime = 0.4f;
+        const float HitNumberTime = 0.8f;
+        const string TagHintKey = "rogueai.hint.tags";
+
+        bool tagHintGiven;
+        struct HitNumber { public float at; public float amount; }
+        readonly System.Collections.Generic.List<HitNumber> hitNumbers = new System.Collections.Generic.List<HitNumber>();
+        float lastRobotHit = -10f;
+        static Texture2D hurtEdges;
+
+        /// <summary>The robot took damage: the screen edges flash red and the number floats up from it.</summary>
+        public static void RobotHit(float amount)
+        {
+            if (Instance == null) return;
+            Instance.lastRobotHit = Time.unscaledTime;
+            if (Instance.hitNumbers.Count >= 8) Instance.hitNumbers.RemoveAt(0);
+            Instance.hitNumbers.Add(new HitNumber { at = Time.unscaledTime, amount = amount });
+        }
+
+        /// <summary>Clear in the middle, red towards the edges and corners.</summary>
+        static Texture2D HurtEdges()
+        {
+            if (hurtEdges != null) return hurtEdges;
+            const int size = 64;
+            hurtEdges = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Abs((x + 0.5f) / size - 0.5f) * 2f;
+                    float dy = Mathf.Abs((y + 0.5f) / size - 0.5f) * 2f;
+                    float edge = Mathf.Max(dx, dy, Mathf.Sqrt(dx * dx + dy * dy) * 0.78f);
+                    hurtEdges.SetPixel(x, y, new Color(1f, 0.12f, 0.1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.8f, 1.08f, edge))));
+                }
+            hurtEdges.Apply();
+            return hurtEdges;
+        }
+
+        /// <summary>
+        /// Red at the screen edges: a flash on every hit, and a slow pulse for as long as
+        /// health is low away from the dock. Drawn under everything else on the HUD.
+        /// </summary>
+        void DrawHurt(float scale)
+        {
+            PlayerHealth health = PlayerHealth.Instance;
+            float flash = Mathf.Clamp01(1f - (Time.unscaledTime - lastRobotHit) / HurtFlashTime) * 0.65f;
+            float low = health != null && health.Low && !HomeDock.PlayerInRange ? 0.3f + 0.15f * Mathf.Sin(Time.unscaledTime * 5f) : 0f;
+            float alpha = Mathf.Max(flash, low);
+            if (alpha <= 0.01f) return;
+            Color old = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width / scale, Screen.height / scale), HurtEdges(), ScaleMode.StretchToFill);
+            GUI.color = old;
+        }
+
+        /// <summary>What each hit took, floating up from the robot.</summary>
+        void DrawHitNumbers(float scale)
+        {
+            Camera cam = Camera.main;
+            Collector robot = Collector.Instance;
+            if (cam == null || robot == null) return;
+            Vector3 sp = cam.WorldToScreenPoint(robot.transform.position + Vector3.up * 1.4f);
+            for (int i = hitNumbers.Count - 1; i >= 0; i--)
+            {
+                float t = (Time.unscaledTime - hitNumbers[i].at) / HitNumberTime;
+                if (t >= 1f) { hitNumbers.RemoveAt(i); continue; }
+                if (sp.z <= 0f) continue;
+                float x = sp.x / scale + ((i % 3) - 1) * 16f;
+                float y = (Screen.height - sp.y) / scale - 18f - 34f * t;
+                GUI.contentColor = Tint(new Color(1f, 0.3f, 0.25f, 1f - t * t));
+                Shadowed(new Rect(x - 60f, y - 12f, 120f, 24f), "-" + Mathf.Max(1, Mathf.RoundToInt(hitNumbers[i].amount)), barText);
+                GUI.contentColor = Color.white;
+            }
+        }
+
         /// <summary>Shows a short system-log line, the game's storytelling voice.</summary>
         public static void Log(string line)
         {
@@ -162,7 +238,9 @@ namespace RogueAI
             shownBoss = boss;
             float pillY = top + 92f + bossShift; // the row under the status: log line at the left, timers at the right
             hudBottom = pillY + 30f;
+            DrawHurt(scale);
             if (!modal && !panelOpen) DrawLevelTags(scale);
+            if (!modal && !panelOpen) DrawHitNumbers(scale);
             lowRect = new Rect();
             DrawTargetProgress(scale);
             DrawStatus(stats, wallet, collector, left, right, top, width);
@@ -243,6 +321,9 @@ namespace RogueAI
             float frac = health != null ? Mathf.Clamp01(health.Current / health.Max) : 1f;
             Fill(bar, BarBack);
             if (frac > 0f) Fill(new Rect(bar.x, bar.y, Mathf.Max(bar.height, bar.width * frac), bar.height), Color.Lerp(new Color(1f, 0.25f, 0.2f), new Color(0.3f, 0.85f, 0.4f), frac));
+
+            if (health != null && health.Low) // in trouble: the bar itself pulses
+                Fill(bar, new Color(1f, 0.15f, 0.1f, 0.25f + 0.25f * Mathf.Sin(Time.unscaledTime * 8f)));
 
             string who = (stats.FormName + "  LV " + stats.RobotLevel).ToUpper();
             string where = Territory.RoomAt(collector.transform.position).name.ToUpper();
@@ -400,6 +481,16 @@ namespace RogueAI
 
                 int gap = e.Gap;
                 bool danger = gap >= rule.dangerGap;
+                if (!tagHintGiven && gap >= rule.stretchGap)
+                {
+                    // Once per install, the first time a coloured tag is on screen: what the colours mean.
+                    tagHintGiven = true;
+                    if (PlayerPrefs.GetInt(TagHintKey, 0) == 0)
+                    {
+                        PlayerPrefs.SetInt(TagHintKey, 1);
+                        Log(danger ? "Red level tag: too strong for now. Upgrade first." : "Yellow level tag: a tough fight. Red means too strong.");
+                    }
+                }
                 string text = "LV " + e.Level;
                 float iconRoom = danger ? 19f : 0f;
                 float w = tagText.CalcSize(new GUIContent(text)).x + 16f + iconRoom;
@@ -1003,7 +1094,10 @@ namespace RogueAI
             GUI.color = old;
 
             float w = Mathf.Min(screenWidth - 40f, 360f);
-            Rect card = new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 130f, w, 260f);
+            PlayerHealth fallen = PlayerHealth.Instance;
+            string by = !ads.Playing && fallen != null ? fallen.DestroyedBy : null;
+            float extra = by != null ? 50f : 0f; // room for what did it
+            Rect card = new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 130f - extra * 0.5f, w, 260f + extra);
             Fill(card, PanelColor);
 
             if (ads.Playing)
@@ -1026,14 +1120,22 @@ namespace RogueAI
             string loss = collector.Carried > 0
                 ? collector.CarriedValue.ToString("N0") + " SCRAP IN THE TANK"
                 : "THE TANK IS EMPTY";
+            if (by != null)
+            {
+                // What did it, and how the two compare: the answer to "why did I die?"
+                GUI.Label(new Rect(card.x, card.y + 54f, w, 24f), "BY " + by.ToUpper(), centered);
+                GUI.contentColor = Tint(GoalColor);
+                GUI.Label(new Rect(card.x, card.y + 78f, w, 22f), "YOU ARE LEVEL " + (PlayerStats.Instance != null ? PlayerStats.Instance.RobotLevel : 0), centered);
+                GUI.contentColor = Color.white;
+            }
             GUI.contentColor = Tint(DimText);
-            GUI.Label(new Rect(card.x, card.y + 56f, w, 26f), loss, centered);
+            GUI.Label(new Rect(card.x, card.y + 56f + extra, w, 26f), loss, centered);
             GUI.contentColor = Color.white;
 
             GUI.backgroundColor = Tint(BuyColor);
-            if (Press(new Rect(card.x + 20f, card.y + 96f, w - 40f, 62f), (Ads.Skipped ? "REVIVE HERE" : "REVIVE HERE   (WATCH AD)"), buy)) ads.AcceptRevive();
+            if (Press(new Rect(card.x + 20f, card.y + 96f + extra, w - 40f, 62f), (Ads.Skipped ? "REVIVE HERE" : "REVIVE HERE   (WATCH AD)"), buy)) ads.AcceptRevive();
             GUI.backgroundColor = Tint(CardColor);
-            if (Press(new Rect(card.x + 20f, card.y + 172f, w - 40f, 62f), "BACK TO THE DOCK", buy)) ads.DeclineRevive();
+            if (Press(new Rect(card.x + 20f, card.y + 172f + extra, w - 40f, 62f), "BACK TO THE DOCK", buy)) ads.DeclineRevive();
             GUI.backgroundColor = Color.white;
         }
 

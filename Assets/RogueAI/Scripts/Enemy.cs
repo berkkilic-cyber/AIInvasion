@@ -660,7 +660,7 @@ namespace RogueAI
                 coneFlashUntil = Time.time + 0.15f;
                 Fx.Burst(player.transform.position + Vector3.up * 0.4f, new Color(1f, 0.35f, 0.2f), 8);
             }
-            player.TakeDamage(Def.damage, Def.name);
+            player.TakeDamage(Def.damage, Def.name, Level);
         }
 
         /// <summary>

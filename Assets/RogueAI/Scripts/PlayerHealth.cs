@@ -21,9 +21,19 @@ namespace RogueAI
 
         public event System.Action Died;
 
+        /// <summary>Below this share of its health the robot is in trouble, and the HUD says so.</summary>
+        public const float LowShare = 0.35f;
+        public bool Low => Current > 0f && Current < Max * LowShare;
+
+        /// <summary>What landed the last hit, for the "destroyed by" line: "Sentry (level 8)", or null.</summary>
+        public string DestroyedBy => destroyedBy == "unknown" ? null : destroyedBy + (destroyedByLevel > 0 ? " (level " + destroyedByLevel + ")" : "");
+
         float invulnerableUntil;
         string destroyedBy = "unknown";
+        int destroyedByLevel;
         bool reviveOffered;
+        bool warnedLow;
+        bool down; // destroyed, and the revive prompt is up
 
         void Awake()
         {
@@ -37,17 +47,32 @@ namespace RogueAI
                 Current = Mathf.Min(Max, Current + Max * dockHealPerSecond * Time.deltaTime);
 
             if (Current > Max) Current = Max; // after a reset
+            if (Current > Max * 0.5f) warnedLow = false; // recovered: the next slide gets its warning again
 
             Telemetry.Tick(transform.position, Time.deltaTime);
         }
 
-        /// <param name="source">What dealt the damage, for the statistics: an enemy's name.</param>
-        public void TakeDamage(float amount, string source = null)
+        /// <param name="source">What dealt the damage: an enemy's name, for the statistics and the "destroyed by" line.</param>
+        /// <param name="level">That enemy's level, or 0.</param>
+        public void TakeDamage(float amount, string source = null, int level = 0)
         {
             if (Invulnerable || amount <= 0f) return;
-            if (source != null) destroyedBy = source;
+            // Down and waiting on the revive choice: a second hit in the same frame used to
+            // count as a second death and send the robot to the dock behind the prompt.
+            if (down) return;
+            if (source != null)
+            {
+                destroyedBy = source;
+                destroyedByLevel = level;
+            }
 
             Current -= amount;
+            Hud.RobotHit(amount);
+            if (Low && !warnedLow)
+            {
+                warnedLow = true;
+                Hud.Log("Low health. Get back to the dock to recharge.");
+            }
             if (Current <= 0f)
             {
                 Sfx.Play(Sfx.Id.Down);
@@ -68,6 +93,7 @@ namespace RogueAI
             if (reviveOffered)
             {
                 Current = 0f;
+                down = true;
                 return;
             }
             Respawn();
@@ -82,6 +108,7 @@ namespace RogueAI
 
         void Revive()
         {
+            down = false;
             Report(0);
             Telemetry.ReviveUsed(true, Ads.Skipped ? "free" : "ad", true);
             Current = Max;
@@ -91,6 +118,7 @@ namespace RogueAI
 
         void Respawn()
         {
+            down = false;
             Vector3 where = transform.position;
 
             Collector collector = GetComponent<Collector>();
@@ -107,9 +135,10 @@ namespace RogueAI
             Current = Max;
             invulnerableUntil = Time.time + respawnInvulnerability;
 
-            Hud.Log(lost > 0
-                ? "Unit destroyed. Restored from backup. " + lost + " scrap left at crash site."
-                : "Unit destroyed. Restored from backup.");
+            // Say what did it and how the two compare, so the next outing can go differently.
+            string by = DestroyedBy != null ? "Destroyed by " + DestroyedBy + "." : "Unit destroyed.";
+            if (destroyedByLevel > 0 && PlayerStats.Instance != null) by += " You are level " + PlayerStats.Instance.RobotLevel + ".";
+            Hud.Log(lost > 0 ? by + " " + lost + " scrap left at crash site." : by + " Restored at the dock.");
             Died?.Invoke();
         }
     }
