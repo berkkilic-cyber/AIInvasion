@@ -1,6 +1,6 @@
 # Night report: Robovore 1.0.1 and 1.1
 
-> **Superseded in part.** The section "Before TestFlight (1.1.0, builds 7 to 9)" at the end of
+> **Superseded in part.** The section "Before TestFlight (1.1.0, builds 7 to 10)" at the end of
 > this file records what changed after this report: rank 4 scrap is 240 (not 600), the
 > Core Guardian pays 160,000, the Slag Vault 30,000, the gate rule is 12 m, and the HUD,
 > camera, rating flow and ad loading are new. Where the two disagree, that section and
@@ -203,7 +203,7 @@ from 31.9 MB to 33.4 MB (the new models) and the stripped code is the same size
 - `Builds/iOS-1.1` and `Builds/dd-1.1` are throwaway folders from the size build
   (git-ignored); delete them when you like. `Builds/iOS` still holds the 1.0.1 project.
 
-## Before TestFlight (1.1.0, builds 7 to 9)
+## Before TestFlight (1.1.0, builds 7 to 10)
 
 All checks below were run in Play mode in the editor, not on a phone.
 
@@ -274,3 +274,9 @@ below-centre offset are all switched off in balance.json (the code and the setti
 stay). Checked in Play mode as a Quadruped in the field: the camera stood exactly where
 the 1.0 formula puts it (difference 0.0000 m), the robot at the middle of the screen. The
 `camera-after-*` screenshots above therefore show a view that did not ship.
+
+**Build 10: load bar on the revive prompt.** Dying, then declining the revive: the tank
+goes to 0 and the load lies at the crash site, as in 1.0. While the prompt was up the
+robot went on claiming scrap that could not arrive (time stands still there), so the bar
+climbed from 5 to 15 with 4 on board. A destroyed robot now claims nothing until the
+choice is made; in the re-test the bar stayed at 5 and went to 0 after declining.
