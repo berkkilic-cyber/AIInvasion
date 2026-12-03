@@ -247,6 +247,7 @@ namespace RogueAI
             for (int i = 0; i < StatCount; i++) levels[i] = Mathf.Max(levels[i], LevelFloor);
             Save();
             Telemetry.FormReached(form, FormName);
+            Rating.HighPoint("evolution");
             Sfx.Play(Sfx.Id.Evolve);
             Haptics.Heavy();
             Changed?.Invoke();

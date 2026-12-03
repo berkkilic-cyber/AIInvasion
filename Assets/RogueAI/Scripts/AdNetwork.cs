@@ -16,13 +16,18 @@ namespace RogueAI
     {
         const string StoreUnit = "ca-app-pub-2761229802602660/5329057027"; // AdMob: Robovore (iOS) > Rewarded
         const string TestUnit = "ca-app-pub-3940256099942544/1712485313";  // Google's sample rewarded unit for iOS
-        const float RetrySeconds = 30f;
+        /// <summary>How long to wait after each failed load in a row; the last one repeats.</summary>
+        static readonly float[] RetryAfter = { 5f, 15f, 30f, 60f };
         /// <summary>After an ad closes, how long to wait for a reward that arrives late.</summary>
         const float RewardGrace = 0.6f;
 
         static bool started, initialised, loading;
         static float retryAt;
+        static int failures;
         static RewardedAd ad;
+
+        /// <summary>AdMob's code for the last load or show that failed.</summary>
+        public static int LastErrorCode { get; private set; }
 
         static Action<bool> onDone;
         static bool earned, closed;
@@ -31,7 +36,10 @@ namespace RogueAI
         /// <summary>True when an ad is loaded and can be shown this instant.</summary>
         public static bool Ready => ad != null && ad.CanShowAd();
 
-        /// <summary>Called once the player has answered the launch questions and ads are allowed.</summary>
+        /// <summary>
+        /// Called once the player has answered the launch questions and ads are allowed. The
+        /// first ad starts loading here, so one is ready before the first offer.
+        /// </summary>
         public static void Start()
         {
             if (started || Application.isEditor) return;
@@ -53,9 +61,14 @@ namespace RogueAI
                 loading = false;
                 if (error != null || loaded == null)
                 {
-                    retryAt = Time.unscaledTime + RetrySeconds;
+                    LastErrorCode = error != null ? error.GetCode() : -1;
+                    retryAt = Time.unscaledTime + RetryAfter[Mathf.Min(failures, RetryAfter.Length - 1)];
+                    // The first failure of a run is reported; the retries that follow it are not.
+                    if (failures == 0) Telemetry.AdLoadFailed("preload", LastErrorCode);
+                    failures++;
                     return;
                 }
+                failures = 0;
                 ad = loaded;
             });
         }
@@ -75,8 +88,13 @@ namespace RogueAI
             earned = closed = false;
 
             showing.OnAdFullScreenContentClosed += () => { Close(showing); };
-            showing.OnAdFullScreenContentFailed += error => { Close(showing); };
+            showing.OnAdFullScreenContentFailed += error =>
+            {
+                if (error != null) LastErrorCode = error.GetCode();
+                Close(showing);
+            };
             showing.Show(reward => { earned = true; });
+            Load(); // the next one starts loading at once, so it is ready when this one closes
             return true;
         }
 
@@ -98,7 +116,7 @@ namespace RogueAI
                 done(earned);
             }
 
-            if (initialised && ad == null && !loading && onDone == null && Time.unscaledTime >= retryAt) Load();
+            if (initialised && ad == null && !loading && Time.unscaledTime >= retryAt) Load();
         }
     }
 }

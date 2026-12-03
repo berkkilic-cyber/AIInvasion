@@ -51,12 +51,44 @@ namespace RogueAI
         }
 
         [Serializable]
+        public class RoomZoom
+        {
+            public string room;
+            public float zoom = 1f;
+        }
+
+        /// <summary>The field camera (the dock has its own close view, set in CameraFollow).</summary>
+        [Serializable]
+        public class CameraView
+        {
+            /// <summary>How far back the camera stands, as a multiple of the 1.0 view. 1.05 is 5% further out.</summary>
+            public float zoom = 1.05f;
+            /// <summary>Further out again for each form, vacuum first, so a bigger body leaves as much floor in view.</summary>
+            public float[] formZoom = { 1f, 1.02f, 1.05f, 1.08f, 1.1f };
+            /// <summary>How far below the middle of the screen the robot sits, as a share of half the screen height.</summary>
+            public float belowCentre = 0.12f;
+            /// <summary>About how long any change of zoom takes.</summary>
+            public float smoothSeconds = 0.5f;
+            /// <summary>Rooms seen from further out (or closer in) than the rest.</summary>
+            public RoomZoom[] rooms = new RoomZoom[0];
+        }
+
+        [Serializable]
         public class Root
         {
+            public CameraView camera = new CameraView();
             public LevelGap levelGap = new LevelGap();
             public NamedLevel[] levels = new NamedLevel[0];
             /// <summary>A boss pays its reward in full the first time and this share of it after that.</summary>
             public float bossRepeatShare = 0.25f;
+            /// <summary>
+            /// Nothing hostile makes its home within this many metres of a way into its zone from a
+            /// lower one, so a doorway is a place to look in from and back out of, and the machines
+            /// of the next zone do not come through it at a robot that has not gone in.
+            /// </summary>
+            public float entryClear = 12f;
+            /// <summary>A goal a player had already passed before goals existed is marked done for this share of its reward.</summary>
+            public float goalCatchUpShare = 0.1f;
             public Color guardedColor = new Color(0.2f, 0.95f, 0.6f);
             public EnemyDef[] enemies = new EnemyDef[0];
             public Place[] places = new Place[0];

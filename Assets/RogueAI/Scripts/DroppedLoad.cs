@@ -17,10 +17,11 @@ namespace RogueAI
             go.transform.position = new Vector3(where.x, 0f, where.z);
 
             // Tall marker so the crash site is easy to find again.
-            MaterialFactory.Prim(PrimitiveType.Cylinder, go.transform, new Vector3(0f, 1.5f, 0f),
-                new Vector3(0.1f, 1.5f, 0.1f), LoadColor);
+            Transform beacon = MaterialFactory.Prim(PrimitiveType.Cylinder, go.transform, new Vector3(0f, 1.5f, 0f),
+                new Vector3(0.1f, 1.5f, 0.1f), LoadColor).transform;
 
             DroppedLoad load = go.AddComponent<DroppedLoad>();
+            load.beacon = beacon;
             float radius = 0.8f + 0.15f * Mathf.Sqrt(values.Count);
             for (int i = 0; i < values.Count; i++)
             {
@@ -30,8 +31,13 @@ namespace RogueAI
             return load;
         }
 
+        Transform beacon;
+
         void Update()
         {
+            // As thick on screen as it was before the camera moved back.
+            if (beacon != null) beacon.localScale = new Vector3(0.1f * CameraFollow.ExtraZoom, 1.5f, 0.1f * CameraFollow.ExtraZoom);
+
             for (int i = 0; i < pieces.Count; i++)
                 if (pieces[i] != null) return;
 

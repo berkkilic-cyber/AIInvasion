@@ -5,7 +5,8 @@ namespace RogueAI
     /// <summary>
     /// Prototype HUD drawn with IMGUI so the scene needs no Canvas setup.
     /// Laid out for a phone held upright (and still usable in a wide editor window):
-    /// status at the top inside the safe area, the load bar low down near the thumb,
+    /// scrap and three small buttons at the top inside the safe area, the health bar
+    /// under them with the form, level and room on it, the load bar low down near the thumb,
     /// the upgrade panel along the bottom while on the dock.
     /// All shapes are rounded rectangles tinted at draw time, so the look lives in the
     /// colour table below. Swap for a proper UI (uGUI / UI Toolkit) once the loop is fun.
@@ -18,7 +19,7 @@ namespace RogueAI
         const float LandscapeRefHeight = 720f; // virtual height when it is wide
         const float RowHeight = 62f;
         const float HitLabelTime = 0.7f;       // how long a target's progress stays up after a hit
-        const float BossBarHeight = 34f;       // room the boss bar takes under the goal bar
+        const float BossBarHeight = 26f;       // room the boss bar takes under the status rows
 
         static readonly string[] StatLabels = { "CAPACITY", "RANGE", "SPEED", "DAMAGE" };
         // Each stat wears the colour of its part on the robot.
@@ -48,7 +49,7 @@ namespace RogueAI
         static readonly Color DimText = new Color(0.66f, 0.7f, 0.86f);
         static readonly Color OutlineColor = new Color(0.05f, 0.06f, 0.13f, 0.9f);
 
-        GUIStyle label, small, title, big, centered, barText, logText, round, buy, chip, header, priceText, bannerText;
+        GUIStyle label, small, title, centered, barText, logText, round, buy, chip, header, priceText, bannerText;
         Texture2D roundTex;
         Material pictureMaterial;
         Texture scrapIcon;
@@ -63,12 +64,14 @@ namespace RogueAI
         static readonly Color DangerColor = new Color(0.82f, 0.14f, 0.14f, 0.95f);
         const float BossBarReach = 14f; // metres from the robot within which a boss's bar shows
         static readonly Color BossColor = new Color(0.86f, 0.2f, 0.3f);
-        GUIStyle tagText, smallRight, missionButton;
+        GUIStyle tagText, smallRight, tiny, tinyRight, tinyCentered, statusLeft, statusBar, topButton, scrapText, pillText;
         Texture2D warningIcon;
         float bossShift; // how far the log line and the surge pill move down while a boss bar shows
         bool settingsOpen;
         bool missionsOpen;
         float hudBottom;  // level tags keep out of the status rows above this line
+        float safeLeft, safeRight; // labels that follow things in the world stay between these
+        Enemy shownBoss;  // the boss or vault whose bar is up: it wears no tag of its own
         Rect lowRect;     // and off the load bar
         Rect missionsRect;
         float eraseArmedUntil = -1f; // the erase button has to be tapped twice
@@ -110,7 +113,7 @@ namespace RogueAI
             Vector2 p = new Vector2(screenPos.x / Scale, (Screen.height - screenPos.y) / Scale);
             if (Ads.Instance != null && Ads.Instance.Modal) return true;
             if (Shop.Instance != null && Shop.Instance.Open) return true;
-            if (Instance.settingsOpen || Instance.missionsOpen) return true;
+            if (Instance.settingsOpen || Instance.missionsOpen || Rating.Showing != Rating.Stage.Hidden) return true;
             if (Instance.resetRect.Contains(p) || Instance.shopRect.Contains(p) || Instance.missionsRect.Contains(p)) return true;
             if (Instance.claimRect.Contains(p) || Instance.flashRect.Contains(p)) return true;
             if (!HomeDock.PlayerInRange) return false;
@@ -138,6 +141,8 @@ namespace RogueAI
             float top = (Screen.height - safe.yMax) / scale + 10f;
             float bottom = (Screen.height - safe.yMin) / scale - 12f;
             float width = right - left;
+            safeLeft = left;
+            safeRight = right;
 
             Ads ads = Ads.Instance;
             bool modal = ads != null && ads.Modal;
@@ -151,18 +156,27 @@ namespace RogueAI
             Enemy boss = EngagedBoss();
             bossShift = boss != null ? BossBarHeight : 0f;
             Missions.Sync();
-            bool panelOpen = settingsOpen || shopOpen || missionsOpen;
-            hudBottom = top + 172f + bossShift;
+            Rating.Tick(modal || settingsOpen || shopOpen || missionsOpen);
+            bool rating = Rating.Showing != Rating.Stage.Hidden && !modal;
+            bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating;
+            shownBoss = boss;
+            float pillY = top + 92f + bossShift; // the row under the status: log line at the left, timers at the right
+            hudBottom = pillY + 30f;
             if (!modal && !panelOpen) DrawLevelTags(scale);
             lowRect = new Rect();
             DrawTargetProgress(scale);
             DrawStatus(stats, wallet, collector, left, right, top, width);
-            if (boss != null) DrawBossBar(boss, left, top + 136f, width);
-            if (ads != null && ads.BoostActive) DrawBoostPill(ads, right, top);
-            if (SupplyDrop.SurgeActive) DrawSurgePill(right, top);
+            if (boss != null) DrawBossBar(boss, left, top + 92f, width);
+            if (ads != null && ads.BoostActive)
+            {
+                DrawBoostPill(ads, right, pillY);
+                pillY += 28f;
+            }
+            if (SupplyDrop.SurgeActive) DrawSurgePill(right, pillY);
             if (SupplyDrop.Instance != null && !modal && !panelOpen) DrawSupply(SupplyDrop.Instance, scale, left, width, top, bottom);
 
             if (modal) DrawModal(ads, collector, Screen.width / scale, Screen.height / scale);
+            else if (rating) DrawRating(Screen.width / scale, Screen.height / scale); // alone: nothing under it to tap by mistake
             else if (settingsOpen) DrawSettings(stats, wallet, Screen.width / scale, Screen.height / scale);
             else if (shopOpen) DrawShop(shop, Screen.width / scale, Screen.height / scale);
             else if (missionsOpen) DrawMissions(Screen.width / scale, Screen.height / scale);
@@ -179,43 +193,74 @@ namespace RogueAI
             else if (shownScrap < wallet.Scrap)
                 shownScrap = Mathf.Min(wallet.Scrap, shownScrap + Mathf.Max(1f, (wallet.Scrap - shownScrap) * 6f * Time.unscaledDeltaTime));
 
-            // Scrap: a dark pill with a piece of scrap (a hex nut), not a coin.
-            Rect pill = new Rect(left, top, 176f, 42f);
-            Fill(pill, PillColor);
-            Picture(new Rect(pill.x + 8f, pill.y + 7f, 28f, 28f), scrapIcon);
-            GUI.Label(new Rect(pill.x + 44f, pill.y, pill.width - 50f, pill.height), shownScrap >= 10000000f ? Short(Mathf.FloorToInt(shownScrap)) : Mathf.FloorToInt(shownScrap).ToString("N0"), big);
-
-            resetRect = new Rect(right - 104f, top + 5f, 104f, 32f);
+            // Top row: scrap at the left, the three buttons small at the right.
+            const float buttonHeight = 26f;
+            bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen && !missionsOpen
+                && Rating.Showing == Rating.Stage.Hidden;
+            resetRect = new Rect(right - 78f, top + 2f, 78f, buttonHeight);
             GUI.backgroundColor = Tint(PillColor);
-            bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen && !missionsOpen;
-            if (Press(resetRect, "SETTINGS", buy) && free)
+            if (Press(resetRect, "SETTINGS", topButton) && free)
             {
                 settingsOpen = true;
                 eraseArmedUntil = -1f;
             }
-            shopRect = Shop.Instance != null ? new Rect(resetRect.x - 80f, resetRect.y, 72f, 32f) : new Rect();
-            GUI.backgroundColor = Tint(GoalColor * 0.85f);
-            if (Shop.Instance != null && Press(shopRect, "SHOP", buy) && free)
+            float nextX = resetRect.x;
+            shopRect = new Rect();
+            if (Shop.Instance != null)
             {
-                Shop.Instance.Open = true;
-                Telemetry.ShopOpened();
+                shopRect = new Rect(nextX - 6f - 50f, resetRect.y, 50f, buttonHeight);
+                nextX = shopRect.x;
+                GUI.backgroundColor = Tint(GoalColor * 0.85f);
+                if (Press(shopRect, "SHOP", topButton) && free)
+                {
+                    Shop.Instance.Open = true;
+                    Telemetry.ShopOpened();
+                }
             }
+
+            // Missions: green, with the number of rewards waiting on its corner.
+            missionsRect = new Rect(nextX - 6f - 80f, resetRect.y, 80f, buttonHeight);
+            int waiting = Missions.ClaimableCount;
+            GUI.backgroundColor = Tint(waiting > 0 ? BuyColor : PillColor);
+            if (Press(missionsRect, "MISSIONS", topButton) && free) missionsOpen = true;
             GUI.backgroundColor = Color.white;
+            if (waiting > 0)
+            {
+                Rect badge = new Rect(missionsRect.x - 7f, missionsRect.y - 6f, 18f, 18f);
+                Fill(badge, DangerColor);
+                GUI.Label(badge, waiting.ToString(), tinyCentered);
+            }
 
-            // Who and where: form, rank, zone.
-            Territory.Room room = Territory.RoomAt(collector.transform.position);
-            Shadowed(new Rect(left, top + 48f, width, 24f), (stats.FormName + "   LV " + stats.RobotLevel + "   RANK " + stats.Rank + "   |   " + room.name).ToUpper(), small);
+            // Scrap: a dark pill with a piece of scrap (a hex nut), not a coin.
+            Rect pill = new Rect(left, top, Mathf.Min(150f, missionsRect.x - 10f - left), 30f);
+            Fill(pill, PillColor);
+            Picture(new Rect(pill.x + 7f, pill.y + 5f, 20f, 20f), scrapIcon);
+            GUI.Label(new Rect(pill.x + 33f, pill.y, pill.width - 37f, pill.height), shownScrap >= 10000000f ? Short(Mathf.FloorToInt(shownScrap)) : Mathf.FloorToInt(shownScrap).ToString("N0"), scrapText);
 
+            // Health, the biggest thing up here: who the robot is on the bar, where it is small at the right.
             PlayerHealth health = PlayerHealth.Instance;
+            Rect bar = new Rect(left, top + 36f, Mathf.Min(width, 520f), 34f);
+            float frac = health != null ? Mathf.Clamp01(health.Current / health.Max) : 1f;
+            Fill(bar, BarBack);
+            if (frac > 0f) Fill(new Rect(bar.x, bar.y, Mathf.Max(bar.height, bar.width * frac), bar.height), Color.Lerp(new Color(1f, 0.25f, 0.2f), new Color(0.3f, 0.85f, 0.4f), frac));
+
+            string who = (stats.FormName + "  LV " + stats.RobotLevel).ToUpper();
+            string where = Territory.RoomAt(collector.transform.position).name.ToUpper();
+            float whoWidth = statusLeft.CalcSize(new GUIContent(who)).x;
+            float whereWidth = tinyRight.CalcSize(new GUIContent(where)).x;
+            Shadowed(new Rect(bar.x + 10f, bar.y, whoWidth + 4f, bar.height), who, statusLeft);
+            Shadowed(new Rect(bar.xMax - 10f - whereWidth - 4f, bar.y, whereWidth + 4f, bar.height), where, tinyRight);
             if (health != null)
             {
-                float frac = Mathf.Clamp01(health.Current / health.Max);
-                Color fill = Color.Lerp(new Color(1f, 0.25f, 0.2f), new Color(0.3f, 0.85f, 0.4f), frac);
-                DrawBar(new Rect(left, top + 76f, Mathf.Min(width, 230f), 22f), frac, fill,
-                    "HP " + Mathf.CeilToInt(Mathf.Max(0f, health.Current)) + " / " + health.Max);
+                // The numbers take the room between the two; on a narrow screen the maximum goes first.
+                Rect middle = new Rect(bar.x + 10f + whoWidth + 8f, bar.y, bar.width - 36f - whoWidth - whereWidth, bar.height);
+                string now = Mathf.CeilToInt(Mathf.Max(0f, health.Current)).ToString("N0");
+                string hp = now + " / " + health.Max.ToString("N0");
+                if (statusBar.CalcSize(new GUIContent(hp)).x > middle.width) hp = now;
+                if (statusBar.CalcSize(new GUIContent(hp)).x <= middle.width) Shadowed(middle, hp, statusBar);
             }
 
-            // The one goal the player is working towards.
+            // The one goal the player is working towards: a thin strip under the health bar.
             float goalFrac;
             string goal;
             if (stats.IsFinalForm)
@@ -234,27 +279,16 @@ namespace RogueAI
                 int needed = stats.UpgradesNeededInForm;
                 done = Mathf.Min(done, needed);
                 goalFrac = needed > 0 ? (float)done / needed : 1f;
-                goal = "NEXT: " + stats.NextFormName.ToUpper() + "   " + done + " / " + needed;
+                goal = "NEXT: " + stats.NextFormName.ToUpper() + "  " + done + " / " + needed;
             }
-            DrawBar(new Rect(left, top + 104f, width, 26f), goalFrac, GoalColor * 0.8f, goal);
-
-            // Missions: under the goal bar at the right, with the number of rewards waiting.
-            missionsRect = new Rect(right - 112f, top + 138f + bossShift, 112f, 30f);
-            int waiting = Missions.ClaimableCount;
-            GUI.backgroundColor = Tint(waiting > 0 ? BuyColor : PillColor);
-            if (Press(missionsRect, "MISSIONS", missionButton) && free) missionsOpen = true;
-            GUI.backgroundColor = Color.white;
-            if (waiting > 0)
-            {
-                Rect badge = new Rect(missionsRect.x - 9f, missionsRect.y - 7f, 22f, 22f);
-                GUI.backgroundColor = Tint(DangerColor);
-                GUI.Box(badge, GUIContent.none, round);
-                GUI.backgroundColor = Color.white;
-                GUI.Label(badge, waiting.ToString(), tagText);
-            }
+            float goalWidth = tiny.CalcSize(new GUIContent(goal)).x;
+            Shadowed(new Rect(bar.x + 2f, top + 73f, goalWidth + 4f, 16f), goal, tiny);
+            Rect strip = new Rect(bar.x + goalWidth + 12f, top + 77f, bar.width - goalWidth - 12f, 8f);
+            Flat(strip, BarBack);
+            Flat(new Rect(strip.x, strip.y, strip.width * Mathf.Clamp01(goalFrac), strip.height), GoalColor * 0.9f);
 
             if (Time.time < logUntil && !string.IsNullOrEmpty(logLine))
-                Shadowed(new Rect(left, top + 136f + bossShift, width - 120f, 48f), "> " + logLine, logText);
+                Shadowed(new Rect(left, top + 94f + bossShift, width - 112f, 44f), "> " + logLine, logText);
         }
 
         // ---------- Low on the screen, near the thumb: the load ----------
@@ -263,11 +297,13 @@ namespace RogueAI
         {
             float barWidth = Mathf.Min(width, 290f);
             float y = Portrait ? top + (bottom - top) * 0.68f : bottom - 62f;
-            Rect bar = new Rect(left + (width - barWidth) * 0.5f, y, barWidth, 30f);
-            lowRect = new Rect(bar.x - 4f, bar.y - 4f, bar.width + 8f, 62f);
+            Rect bar = new Rect(left + (width - barWidth) * 0.5f, y, barWidth, 34f);
+            lowRect = new Rect(bar.x - 4f, bar.y - 4f, bar.width + 8f, 66f);
 
             float frac = stats.Capacity > 0 ? Mathf.Clamp01((float)collector.Filled / stats.Capacity) : 0f;
-            DrawBar(bar, frac, LoadColor, "LOAD  " + collector.Filled + " / " + stats.Capacity);
+            Fill(bar, BarBack);
+            if (frac > 0f) Fill(new Rect(bar.x, bar.y, Mathf.Max(bar.height, bar.width * frac), bar.height), LoadColor);
+            Shadowed(bar, "LOAD  " + collector.Filled + " / " + stats.Capacity, statusBar);
 
             if (collector.Carried > 0)
             {
@@ -277,7 +313,7 @@ namespace RogueAI
             }
         }
 
-        // ---------- On the target being consumed: how much is left (it counts down with the bar) and what it will pay ----------
+        // ---------- On the target being consumed: what it will pay, or why the hit did less (or more) than usual ----------
 
         void DrawTargetProgress(float scale)
         {
@@ -296,14 +332,14 @@ namespace RogueAI
 
                 float x = sp.x / scale;
                 float y = (Screen.height - sp.y) / scale;
-                // What the hit did, when it was not a plain one: the weak point, or how much the level gap let through.
-                string text = Mathf.CeilToInt((1f - e.Consumed) * 100f) + "%   ";
-                if (e.LastHitWeak) text += "WEAK POINT x" + e.Def.rearTimes.ToString("0.#");
-                else if (e.LastHitShare < 0.99f) text += "DAMAGE " + Mathf.RoundToInt(e.LastHitShare * 100f) + "%";
-                else text += "+" + Short(e.Payout + e.RewardNow);
-                // Kept on the screen: a target at the edge would otherwise lose half its label.
+                // How much is left is on the bar over the machine (and at the top for a boss), so it is not repeated here.
+                string text;
+                if (e.LastHitWeak) text = "WEAK POINT x" + e.Def.rearTimes.ToString("0.#");
+                else if (e.LastHitShare < 0.99f) text = "DAMAGE CUT TO " + Mathf.RoundToInt(e.LastHitShare * 100f) + "%";
+                else text = "+" + Short(e.Payout + e.RewardNow) + " SCRAP";
+                // Kept inside the safe area: a target at the edge would otherwise lose half its label.
                 float half = barText.CalcSize(new GUIContent(text)).x * 0.5f + 6f;
-                x = Mathf.Clamp(x, half, Mathf.Max(half, Screen.width / scale - half));
+                x = Mathf.Clamp(x, safeLeft + half, Mathf.Max(safeLeft + half, safeRight - half));
                 Shadowed(new Rect(x - 130f, y - 14f, 260f, 28f), text, barText);
             }
         }
@@ -326,12 +362,14 @@ namespace RogueAI
             return best;
         }
 
-        /// <summary>Under the goal bar while the fight lasts: whose health it is, its level, and what is left.</summary>
+        /// <summary>Under the status rows while the fight lasts: whose health it is, its level, and what is left.</summary>
         void DrawBossBar(Enemy boss, float left, float y, float width)
         {
             float frac = Mathf.Clamp01(boss.Health / boss.Def.maxHealth);
-            DrawBar(new Rect(left, y, width, 28f), frac, BossColor,
-                boss.Def.name.ToUpper() + "   LV " + boss.Level + "   " + Short(Mathf.CeilToInt(Mathf.Max(0f, boss.Health))));
+            Rect r = new Rect(left, y, Mathf.Min(width, 520f), 22f);
+            Fill(r, BarBack);
+            if (frac > 0f) Fill(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * frac), r.height), BossColor);
+            Shadowed(r, boss.Def.name.ToUpper() + "   LV " + boss.Level + "   " + Short(Mathf.CeilToInt(Mathf.Max(0f, boss.Health))), pillText);
         }
 
         /// <summary>
@@ -353,19 +391,19 @@ namespace RogueAI
             {
                 Enemy e = Enemy.Active[i];
                 if (e.Def == null || e.Def.passive || e.Level <= 0 || e.IsDead) continue;
+                if (e == shownBoss) continue; // its name and level are on the bar at the top
                 Vector3 d = e.transform.position - pos;
                 d.y = 0f;
                 if (d.sqrMagnitude > reachSqr) continue;
                 Vector3 sp = cam.WorldToScreenPoint(e.transform.position + Vector3.up * (e.Height + 0.95f));
-                if (sp.z <= 0f) continue;
+                if (sp.z <= 0f || sp.x < 0f || sp.x > Screen.width) continue; // off the side: no tag piled up at the edge
 
                 int gap = e.Gap;
                 bool danger = gap >= rule.dangerGap;
-                bool named = e.Def.kind.Length > 0; // bosses, vaults and wardens are worth naming
-                string text = (named ? e.Def.name.ToUpper() + "  " : "") + "LV " + e.Level;
+                string text = "LV " + e.Level;
                 float iconRoom = danger ? 19f : 0f;
                 float w = tagText.CalcSize(new GUIContent(text)).x + 16f + iconRoom;
-                Rect r = new Rect(Mathf.Clamp(sp.x / scale - w * 0.5f, 4f, Mathf.Max(4f, Screen.width / scale - w - 4f)), (Screen.height - sp.y) / scale - 11f, w, 22f);
+                Rect r = new Rect(Mathf.Clamp(sp.x / scale - w * 0.5f, safeLeft, Mathf.Max(safeLeft, safeRight - w)), (Screen.height - sp.y) / scale - 11f, w, 22f);
                 if (r.y < hudBottom || r.Overlaps(lowRect)) continue;
                 Fill(r, danger ? DangerColor : PillColor);
                 if (danger) Picture(new Rect(r.x + 6f, r.y + 3f, 16f, 16f), warningIcon);
@@ -386,7 +424,7 @@ namespace RogueAI
                 bool full = cache.Left > 0;
                 string text = full ? "GUARDED SCRAP  x" + cache.Def.valueTimes.ToString("0.#") : "REFILL  " + Clock(cache.RefillSecondsLeft);
                 float w = tagText.CalcSize(new GUIContent(text)).x + 16f;
-                Rect r = new Rect(Mathf.Clamp(sp.x / scale - w * 0.5f, 4f, Mathf.Max(4f, Screen.width / scale - w - 4f)), (Screen.height - sp.y) / scale - 11f, w, 22f);
+                Rect r = new Rect(Mathf.Clamp(sp.x / scale - w * 0.5f, safeLeft, Mathf.Max(safeLeft, safeRight - w)), (Screen.height - sp.y) / scale - 11f, w, 22f);
                 if (r.y < hudBottom || r.Overlaps(lowRect)) continue;
                 Fill(r, PillColor);
                 GUI.contentColor = Tint(full ? Balance.Data.guardedColor : DimText);
@@ -506,9 +544,14 @@ namespace RogueAI
             // No ad loaded: the button stays but cannot be pressed, and the thumb passes through it.
             bool available = Ads.Available;
             if (available) panelButtons.Add(buttonRect);
-            else button = "NO AD YET";
+            else
+            {
+                // It waits, greyed out, and comes alive when an ad has loaded.
+                button = "LOADING AD...";
+                GUI.backgroundColor = Tint(CannotBuyColor);
+            }
             GUI.enabled = available;
-            bool pressed = Press(buttonRect, button, buy);
+            bool pressed = Press(buttonRect, button, available ? buy : topButton);
             GUI.enabled = true;
             GUI.backgroundColor = Color.white;
             if (!pressed) return;
@@ -528,20 +571,20 @@ namespace RogueAI
             new Color(1f, 0.2f, 0.4f)       // x5: hot red
         };
 
-        /// <summary>At the right end of the health row while a boost runs, clear of the SHOP and RESET buttons.</summary>
-        void DrawBoostPill(Ads ads, float right, float top)
+        /// <summary>Under the status rows at the right while a boost runs.</summary>
+        void DrawBoostPill(Ads ads, float right, float y)
         {
-            Rect r = new Rect(right - 112f, top + 72f, 112f, 30f);
+            Rect r = new Rect(right - 104f, y, 104f, 24f);
             Fill(r, BoostColors[Mathf.Clamp(ads.BoostLevel, 0, BoostColors.Length - 1)]);
-            Shadowed(r, "x" + ads.Multiplier.ToString("0.#") + "  " + Clock(ads.BoostSecondsLeft), barText);
+            Shadowed(r, "SCRAP x" + ads.Multiplier.ToString("0.#") + "  " + Clock(ads.BoostSecondsLeft), pillText);
         }
 
-        /// <summary>Under the MISSIONS button, at the right.</summary>
-        void DrawSurgePill(float right, float top)
+        /// <summary>The same place, or under the boost when both run.</summary>
+        void DrawSurgePill(float right, float y)
         {
-            Rect r = new Rect(right - 124f, top + 174f + bossShift, 124f, 30f);
+            Rect r = new Rect(right - 104f, y, 104f, 24f);
             Fill(r, SurgeColor);
-            Shadowed(r, "DMG x3  " + Clock(SupplyDrop.SurgeSecondsLeft), barText);
+            Shadowed(r, "DMG x3  " + Clock(SupplyDrop.SurgeSecondsLeft), pillText);
         }
 
         /// <summary>
@@ -562,21 +605,37 @@ namespace RogueAI
                 {
                     bool ready = drop.PadReady;
                     string text = ready ? drop.PadLabel : "NEXT DROP  " + Clock(drop.PadSecondsLeft);
-                    float w = ready ? 240f : 170f;
-                    Rect r = new Rect(sp.x / scale - w * 0.5f, (Screen.height - sp.y) / scale - 15f, w, 30f);
-                    Fill(r, ready ? drop.PadColor * 0.75f : PillColor);
-                    Shadowed(r, text, barText);
+                    // As wide as its words, and never off the side of the screen.
+                    float w = Mathf.Min(barText.CalcSize(new GUIContent(text)).x + 24f, safeRight - safeLeft);
+                    Rect r = new Rect(Mathf.Clamp(sp.x / scale - w * 0.5f, safeLeft, safeRight - w), (Screen.height - sp.y) / scale - 14f, w, 28f);
+                    if (r.y >= hudBottom && !r.Overlaps(lowRect))
+                    {
+                        Fill(r, ready ? drop.PadColor * 0.75f : PillColor);
+                        Shadowed(r, text, barText);
+                    }
                 }
             }
 
             // Standing on a loaded pad: one button, just above the load bar.
-            if (drop.PadReady && drop.PlayerOnPad && Ads.Available)
+            if (drop.PadReady && drop.PlayerOnPad)
             {
                 float w = Mathf.Min(width, 220f);
                 float y = (Portrait ? top + (bottom - top) * 0.68f : bottom - 62f) - 62f;
-                claimRect = new Rect(left + (width - w) * 0.5f, y, w, 48f);
-                GUI.backgroundColor = Tint(drop.PadColor * 0.9f);
-                if (Press(claimRect, verb + "   " + drop.PadShort, buy)) drop.ClaimPad();
+                Rect button = new Rect(left + (width - w) * 0.5f, y, w, 48f);
+                if (Ads.Available)
+                {
+                    claimRect = button;
+                    GUI.backgroundColor = Tint(drop.PadColor * 0.9f);
+                    if (Press(claimRect, verb + "   " + drop.PadShort, buy)) drop.ClaimPad();
+                }
+                else
+                {
+                    // No ad loaded yet: the button waits, greyed out, and the thumb passes through it.
+                    GUI.backgroundColor = Tint(CannotBuyColor);
+                    GUI.enabled = false;
+                    GUI.Button(button, "LOADING AD...", buy);
+                    GUI.enabled = true;
+                }
                 GUI.backgroundColor = Color.white;
             }
 
@@ -599,7 +658,7 @@ namespace RogueAI
                 if (picture != null)
                     Picture(new Rect(mid.x - inner * 0.5f, mid.y - inner * 0.5f, inner, inner), picture);
 
-                Shadowed(new Rect(flashRect.x - 20f, flashRect.y + size + 12f, flashRect.width + 40f, 20f), drop.FlashShort, barText);
+                Shadowed(new Rect(flashRect.x, flashRect.y + size + 12f, flashRect.width, 20f), drop.FlashShort, pillText);
                 Fill(new Rect(flashRect.x + 8f, flashRect.yMax - 6f, Mathf.Max(6f, size * drop.FlashFraction), 5f), drop.FlashColor);
             }
         }
@@ -621,7 +680,7 @@ namespace RogueAI
             bool testing = Application.isEditor || Debug.isDebugBuild;
             bool store = Shop.Instance != null;
             bool choices = Privacy.CanReopen;
-            float h = 46f + 12f + rowHeight * (4 + (store ? 1 : 0) + (choices ? 1 : 0) + (testing ? 1 : 0)) + 30f + 64f;
+            float h = 46f + 12f + rowHeight * (5 + (Rating.CanEmail ? 1 : 0) + (store ? 1 : 0) + (choices ? 1 : 0) + (testing ? 1 : 0)) + 30f + 64f;
             Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
             Fill(card, PanelColor);
             Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
@@ -667,6 +726,17 @@ namespace RogueAI
                     settingsOpen = false;
                     Privacy.Reopen();
                 }
+                y += rowHeight;
+            }
+
+            if (SettingsRow(card, y, "RATE ROBOVORE", "Write a review on the App Store", "RATE", HeaderColor))
+                Rating.OpenReviewPage();
+            y += rowHeight;
+
+            if (Rating.CanEmail)
+            {
+                if (SettingsRow(card, y, "SEND FEEDBACK", "Email us what to fix", "EMAIL", HeaderColor))
+                    Rating.SendFeedback();
                 y += rowHeight;
             }
 
@@ -725,6 +795,48 @@ namespace RogueAI
             bool pressed = Press(new Rect(row.xMax - 114f, row.y + 8f, 106f, row.height - 16f), button, buy);
             GUI.backgroundColor = Color.white;
             return pressed;
+        }
+
+        /// <summary>
+        /// "Enjoying Robovore?", and after a "Not really" the one line that asks what to fix.
+        /// A small card in the middle of the screen; the rest is dimmed and takes no taps.
+        /// </summary>
+        void DrawRating(float screenWidth, float screenHeight)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0f, 0f, screenWidth, screenHeight), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            bool asking = Rating.Showing == Rating.Stage.Ask;
+            float w = Mathf.Min(screenWidth - 40f, 340f);
+            Rect card = new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 70f, w, 140f);
+            Fill(card, new Color(PanelColor.r, PanelColor.g, PanelColor.b, 1f));
+            Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), asking ? "Enjoying Robovore?" : "Tell us what to fix", header);
+
+            float half = (w - 52f) * 0.5f;
+            Rect first = new Rect(card.x + 20f, card.y + 66f, half, 54f);
+            Rect second = new Rect(first.xMax + 12f, first.y, half, 54f);
+            if (asking)
+            {
+                GUI.backgroundColor = Tint(BuyColor);
+                if (Press(first, "YES", buy)) Rating.Answer(true);
+                GUI.backgroundColor = Tint(CardColor);
+                if (Press(second, "NOT REALLY", buy)) Rating.Answer(false);
+            }
+            else
+            {
+                // With no support address set there is only the way out.
+                if (Rating.CanEmail)
+                {
+                    GUI.backgroundColor = Tint(BuyColor);
+                    if (Press(first, "SEND EMAIL", buy)) Rating.SendFeedback();
+                }
+                GUI.backgroundColor = Tint(CardColor);
+                if (Press(Rating.CanEmail ? second : new Rect(first.x, first.y, w - 40f, 54f), "CLOSE", buy)) Rating.Close();
+            }
+            GUI.backgroundColor = Color.white;
         }
 
         /// <summary>
@@ -797,8 +909,18 @@ namespace RogueAI
             }
             else if (Missions.CanDouble(e))
             {
-                GUI.backgroundColor = Tint(GoalColor * 0.85f);
-                if (Press(button, "x2  AD", buy)) Missions.Double(e);
+                if (Ads.Available)
+                {
+                    GUI.backgroundColor = Tint(GoalColor * 0.85f);
+                    if (Press(button, "x2  AD", buy)) Missions.Double(e);
+                }
+                else
+                {
+                    GUI.backgroundColor = Tint(CannotBuyColor);
+                    GUI.enabled = false;
+                    GUI.Button(button, "LOADING AD...", topButton);
+                    GUI.enabled = true;
+                }
             }
             else
             {
@@ -1067,6 +1189,16 @@ namespace RogueAI
             GUI.backgroundColor = old;
         }
 
+        /// <summary>A plain rectangle, for strips too thin to round.</summary>
+        static void Flat(Rect r, Color color)
+        {
+            if (r.width <= 0f || Event.current.type != EventType.Repaint) return;
+            Color old = GUI.color;
+            GUI.color = Tint(color);
+            GUI.DrawTexture(r, Texture2D.whiteTexture);
+            GUI.color = old;
+        }
+
         /// <summary>Text with a dark outline all round, readable on any floor.</summary>
         static void Shadowed(Rect r, string text, GUIStyle style)
         {
@@ -1175,17 +1307,24 @@ namespace RogueAI
 
             small = new GUIStyle(label) { fontSize = 16 };
             title = new GUIStyle(label) { fontSize = 20, fontStyle = bold };
-            big = new GUIStyle(label) { fontSize = 28, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
             centered = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter };
-            barText = new GUIStyle(small) { fontSize = 17, alignment = TextAnchor.MiddleCenter, fontStyle = bold };
-            tagText = new GUIStyle(small) { fontSize = 15, alignment = TextAnchor.MiddleCenter, fontStyle = bold };
+            // Size ranks things: health and load at 20, labels in the world at 16, everything else at 14 or less.
+            barText = new GUIStyle(small) { fontSize = 16, alignment = TextAnchor.MiddleCenter, fontStyle = bold };
+            tagText = new GUIStyle(small) { fontSize = 14, alignment = TextAnchor.MiddleCenter, fontStyle = bold };
+            statusBar = new GUIStyle(small) { fontSize = 20, alignment = TextAnchor.MiddleCenter, fontStyle = bold };
+            statusLeft = new GUIStyle(statusBar) { fontSize = 17, alignment = TextAnchor.MiddleLeft };
+            scrapText = new GUIStyle(statusBar) { fontSize = 19, alignment = TextAnchor.MiddleLeft };
+            pillText = new GUIStyle(small) { fontSize = 14, alignment = TextAnchor.MiddleCenter, fontStyle = bold };
+            tiny = new GUIStyle(small) { fontSize = 13, alignment = TextAnchor.MiddleLeft };
+            tinyRight = new GUIStyle(tiny) { fontSize = 12, alignment = TextAnchor.MiddleRight };
+            tinyCentered = new GUIStyle(tiny) { fontSize = 12, alignment = TextAnchor.MiddleCenter };
             warningIcon = MakeWarning(48);
             chip = new GUIStyle(label) { fontSize = 22, fontStyle = bold, alignment = TextAnchor.MiddleCenter };
             header = new GUIStyle(label) { fontSize = 24, fontStyle = bold, alignment = TextAnchor.MiddleCenter };
             bannerText = new GUIStyle(label) { fontSize = 18, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
             priceText = new GUIStyle(label) { fontSize = 21, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
 
-            logText = new GUIStyle(small) { alignment = TextAnchor.UpperCenter, wordWrap = true };
+            logText = new GUIStyle(small) { fontSize = 14, alignment = TextAnchor.UpperLeft, wordWrap = true };
             logText.normal.textColor = new Color(0.45f, 1f, 0.65f);
 
             round = new GUIStyle();
@@ -1199,7 +1338,7 @@ namespace RogueAI
             buy.hover.textColor = buy.focused.textColor = Color.white;
             buy.active.textColor = new Color(1f, 1f, 1f, 0.7f);
             smallRight = new GUIStyle(small) { alignment = TextAnchor.UpperRight };
-            missionButton = new GUIStyle(buy) { fontSize = 17 };
+            topButton = new GUIStyle(buy) { fontSize = 14 };
         }
     }
 }

@@ -236,13 +236,25 @@ namespace RogueAI
             return false;
         }
 
-        /// <summary>How far a point is from the nearest gate into the zone of this rank; a long way if it has none.</summary>
-        public static float GateDistance(int rank, Vector3 p)
+        /// <summary>
+        /// How far a point is from the nearest way into the zone of this rank from a lower one
+        /// (its gate, or an open doorway); a long way if there is none.
+        /// </summary>
+        public static float EntryDistance(int rank, Vector3 p)
         {
             float best = float.MaxValue;
-            for (int d = 0; d < GatedDoors.Length; d++)
-                if (GatedDoors[d].rank == rank) best = Mathf.Min(best, (GatedDoors[d].Center - p).magnitude);
+            for (int d = 0; d < Doors.Length; d++)
+                if (Doors[d].rank == rank && LeadsUp(Doors[d])) best = Mathf.Min(best, (Doors[d].Center - p).magnitude);
             return best;
+        }
+
+        /// <summary>True if one side of the door is a room of a lower rank than the zone it leads into.</summary>
+        static bool LeadsUp(Door door)
+        {
+            Vector3 step = door.InWallAlongX ? new Vector3(0f, 0f, 1.2f) : new Vector3(1.2f, 0f, 0f);
+            foreach (Room r in Rooms)
+                if (r.rank < door.rank && (r.Contains(door.Center + step) || r.Contains(door.Center - step))) return true;
+            return false;
         }
 
         /// <summary>

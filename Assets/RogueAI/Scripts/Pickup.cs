@@ -15,7 +15,9 @@ namespace RogueAI
         public const int MaxRank = 4;
 
         // ---- Balance: what one piece is worth per rank ----
-        static readonly int[] RankValue = { 1, 8, 120, 600 };
+        // Rank 4 is twice rank 3, not the 8x and 15x of the earlier steps: upgrade prices from the
+        // Humanoid on were set against rank 3 income, and everything sized to a full tank follows this.
+        static readonly int[] RankValue = { 1, 8, 120, 240 };
         /// <summary>A battery is worth this many ordinary pieces of its rank.</summary>
         public const int BatteryMultiplier = 5;
 

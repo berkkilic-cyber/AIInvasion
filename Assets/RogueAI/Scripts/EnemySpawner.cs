@@ -13,7 +13,6 @@ namespace RogueAI
         public float minHomeSpacing = 8f;    // between two hostile machines
         public float objectSpacing = 4.5f;   // when either one is a passive object
         public float noRespawnNearPlayer = 9f;
-        public float clearOfGate = 7f;       // nothing hostile makes its home just inside a rank gate
 
         class Slot
         {
@@ -124,7 +123,7 @@ namespace RogueAI
                 float ease = tries < 80 ? 1f : 0.6f;
                 Vector3 p = Territory.RandomPoint(def.rank, 1.5f);
                 if (p.magnitude < def.minDockDistance) continue;
-                if (!def.passive && Territory.GateDistance(def.rank, p) < clearOfGate) continue;
+                if (!def.passive && Territory.EntryDistance(def.rank, p) < Balance.Data.entryClear) continue;
                 if (Physics.CheckSphere(p + Vector3.up * 1f, 0.8f)) continue; // inside an obstacle
 
                 bool crowded = false;

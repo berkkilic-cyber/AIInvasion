@@ -4,7 +4,10 @@ namespace RogueAI
 {
     /// <summary>
     /// Top-down follow camera. In the field it sits close while the collect ring is small
-    /// and pulls back as Range grows, so the ring always just fits the screen. On the dock
+    /// and pulls back as Range grows, so the ring always just fits the screen; on top of
+    /// that come the tunable view settings in balance.json ("camera": overall zoom, a step
+    /// per form, a step for named rooms, and the robot held a little below the middle of
+    /// the screen because the status bars cover the top). On the dock
     /// it swoops in low and close, with the robot held in the upper part of the screen
     /// above the upgrade panel, so every purchase can be watched.
     /// </summary>
@@ -16,7 +19,13 @@ namespace RogueAI
         public float portraitZoomPerMetre = 0.28f;
         public float landscapeZoomPerMetre = 0.2f;
         public float minZoom = 0.8f;
-        public float smooth = 6f;
+
+        /// <summary>
+        /// How much further out the camera stands than it did in 1.0, eased like the camera
+        /// itself. Health bars and beacons in the world grow by it, so they keep the size
+        /// they had on screen.
+        /// </summary>
+        public static float ExtraZoom { get; private set; } = 1f;
 
         /// <summary>Camera position relative to the robot while it is parked on the dock.</summary>
         public Vector3 workshopOffset = new Vector3(0f, 3.1f, -3.9f);
@@ -36,8 +45,9 @@ namespace RogueAI
         {
             cam = GetComponent<Camera>();
             if (target == null) return;
-            transform.position = target.position + offset * Zoom();
+            ExtraZoom = WantedExtraZoom();
             transform.rotation = Quaternion.LookRotation(-offset);
+            transform.position = FieldPosition(transform.rotation, ExtraZoom);
         }
 
         void LateUpdate()
@@ -63,13 +73,41 @@ namespace RogueAI
             }
             else
             {
-                wantPos = target.position + offset * Zoom();
                 wantRot = Quaternion.LookRotation(-offset);
+                wantPos = FieldPosition(wantRot, WantedExtraZoom());
             }
 
-            float k = smooth * Time.deltaTime;
+            // Every change (a new form, a longer Range, another room, on and off the dock) eases
+            // in: 95% of the way after smoothSeconds.
+            float k = Mathf.Clamp01(3f / Mathf.Max(0.05f, Balance.Data.camera.smoothSeconds) * Time.deltaTime);
             transform.position = Vector3.Lerp(transform.position, wantPos, k);
             transform.rotation = Quaternion.Slerp(transform.rotation, wantRot, k);
+            ExtraZoom = Mathf.Lerp(ExtraZoom, WantedExtraZoom(), k);
+        }
+
+        /// <summary>Where the camera stands in the field: back along its offset, and raised so the robot sits below the middle.</summary>
+        Vector3 FieldPosition(Quaternion rotation, float extraZoom)
+        {
+            Vector3 off = offset * (Zoom() * extraZoom);
+            float fov = cam != null ? cam.fieldOfView : 60f;
+            float lift = off.magnitude * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * Balance.Data.camera.belowCentre;
+            return target.position + off + (rotation * Vector3.up) * lift;
+        }
+
+        /// <summary>The view settings multiplied together: overall, this form's, this room's.</summary>
+        float WantedExtraZoom()
+        {
+            Balance.CameraView view = Balance.Data.camera;
+            float zoom = view.zoom;
+            if (PlayerStats.Instance != null && view.formZoom.Length > 0)
+                zoom *= view.formZoom[Mathf.Clamp(PlayerStats.Instance.Form, 0, view.formZoom.Length - 1)];
+            if (target != null && view.rooms.Length > 0)
+            {
+                string room = Territory.RoomAt(target.position).name;
+                for (int i = 0; i < view.rooms.Length; i++)
+                    if (view.rooms[i].room == room) zoom *= view.rooms[i].zoom;
+            }
+            return Mathf.Max(0.1f, zoom);
         }
 
         float Zoom()

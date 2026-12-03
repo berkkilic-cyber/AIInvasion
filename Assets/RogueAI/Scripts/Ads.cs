@@ -55,7 +55,9 @@ namespace RogueAI
         /// True when an ad offer can be honoured right now: an ad is loaded, or none is
         /// needed. The HUD hides its offers while this is false.
         /// </summary>
-        public static bool Available => Skipped || Application.isEditor || AdNetwork.Ready;
+        public static bool Available => Skipped || (Application.isEditor && !EditorNoAd) || AdNetwork.Ready;
+        /// <summary>Nothing in the game sets it: a test in the editor uses it to see the offers with no ad loaded.</summary>
+        internal static bool EditorNoAd { get; set; }
         /// <summary>Which rung of the ladder the running boost is on, from 0.</summary>
         public int BoostLevel => boostStep;
         public float BoostSecondsLeft => Mathf.Max(0f, boostUntil - Time.time);
@@ -103,7 +105,8 @@ namespace RogueAI
             if (realAd)
             {
                 if (earned) Telemetry.AdWatched(placement);
-                else Telemetry.AdSkipped(placement, loadFailed ? "load_failed" : "closed_early");
+                else if (loadFailed) Telemetry.AdLoadFailed(placement, AdNetwork.LastErrorCode);
+                else Telemetry.AdSkipped(placement, "closed_early");
             }
             // Every reward paid out, with or without an ad in front of it.
             if (earned) Telemetry.RewardClaimed(placement, realAd ? "ad" : "free");

@@ -600,7 +600,11 @@ namespace RogueAI
         void LateUpdate()
         {
             // Keep the health bar level instead of turning with the body.
-            if (bar != null) bar.rotation = Quaternion.identity;
+            if (bar != null)
+            {
+                bar.rotation = Quaternion.identity;
+                bar.localScale = Vector3.one * (Def.size * CameraFollow.ExtraZoom); // the size it had on screen before the camera moved back
+            }
 
             float dt = Time.deltaTime;
             if (dead || dt <= 0f) return;
@@ -743,6 +747,7 @@ namespace RogueAI
                 Telemetry.BossDefeated(Balance.Id(Def.name), room, Balance.RobotLevel, Mathf.RoundToInt(Time.time - fightStart), first, paid);
                 Missions.Count("bosses");
                 Missions.Reach("boss_" + Balance.Id(Def.name), 1);
+                Rating.HighPoint("boss_defeat");
             }
             else
             {

@@ -39,6 +39,7 @@ namespace RogueAI
         const string DayKey = "rogueai.mission.day";
         const string DailyKey = "rogueai.mission.daily.";
         const string GoalKey = "rogueai.mission.goal.";
+        const string CatchUpKey = "rogueai.mission.catchup";
 
         // What a mission's saved state means.
         const int Open = 0, Claimed = 1, Doubled = 2;
@@ -74,10 +75,7 @@ namespace RogueAI
             Changed?.Invoke();
         }
 
-        /// <summary>
-        /// Notes how far the robot has come (form, level, arms), about once a second. A
-        /// player from before missions existed finds the goals already passed ready to claim.
-        /// </summary>
+        /// <summary>Notes how far the robot has come (form, level, arms), about once a second.</summary>
         public static void Sync()
         {
             if (Time.unscaledTime < nextSync) return;
@@ -87,20 +85,53 @@ namespace RogueAI
             Reach("form", stats.Form);
             Reach("level", stats.RobotLevel);
             Reach("arms", stats.Arms);
+            CatchUp();
+        }
+
+        /// <summary>
+        /// Once, the first time missions run on a save: the goals a player from before
+        /// missions existed has already passed are marked done, for a small share of their
+        /// rewards in one payment instead of a row of full ones to claim.
+        /// </summary>
+        static void CatchUp()
+        {
+            if (PlayerPrefs.GetInt(CatchUpKey, 0) != 0 || Wallet.Instance == null) return;
+            PlayerPrefs.SetInt(CatchUpKey, 1);
+
+            int passed = 0, scrap = 0;
+            foreach (Entry e in Goals)
+            {
+                if (!Claimable(e)) continue;
+                PlayerPrefs.SetInt(StateKey(e), Doubled); // done, with nothing further on offer
+                if (e.def.reward != "surge") scrap += Mathf.RoundToInt(Scrap(e.def) * Balance.Data.goalCatchUpShare);
+                passed++;
+            }
+            PlayerPrefs.Save();
+            if (passed == 0) return;
+
+            if (scrap > 0) Wallet.Instance.Add(scrap);
+            Hud.Log(passed + (passed == 1 ? " goal" : " goals") + " already reached. +" + scrap.ToString("N0") + " scrap.");
+            Changed?.Invoke();
         }
 
         // ---------- The lists ----------
+
+        /// <summary>Added to the clock. Nothing in the game sets it: a test moves it to cross midnight.</summary>
+        internal static TimeSpan ClockShift { get; set; }
+
+        /// <summary>The player's own clock: a new set at local midnight.</summary>
+        static DateTime Now => DateTime.Now + ClockShift;
 
         static int Today
         {
             get
             {
-                DateTime now = DateTime.Now; // the player's own clock: a new set at local midnight
+                DateTime now = Now;
                 return now.Year * 10000 + now.Month * 100 + now.Day;
             }
         }
 
-        public static float SecondsToMidnight => (float)(DateTime.Today.AddDays(1) - DateTime.Now).TotalSeconds;
+        public static float SecondsToMidnight => (float)(Now.Date.AddDays(1) - Now).TotalSeconds;
 
         /// <summary>Today's three missions.</summary>
         public static List<Entry> Dailies
@@ -193,10 +224,13 @@ namespace RogueAI
 
         public static bool IsClaimed(Entry e) => State(e) != Open;
 
-        /// <summary>Claimed, and the offer to take the reward again for an ad is still up.</summary>
+        /// <summary>
+        /// Claimed, and the offer to take the reward again for an ad is still up. The button
+        /// waits greyed out while no ad is loaded (see Ads.Available).
+        /// </summary>
         public static bool CanDouble(Entry e)
         {
-            return State(e) == Claimed && Ads.Instance != null && Ads.Available && (e.daily || justClaimed.Contains(e.def.id));
+            return State(e) == Claimed && Ads.Instance != null && (e.daily || justClaimed.Contains(e.def.id));
         }
 
         /// <summary>How many rewards are waiting: the number on the MISSIONS button.</summary>
@@ -282,13 +316,14 @@ namespace RogueAI
             PlayerPrefs.Save();
             Telemetry.MissionCompleted(e.def.id, e.daily ? "daily" : "goal", e.def.reward);
             if (free) Telemetry.MissionRewardDoubled(e.def.id, "free");
+            if (e.def.reward == "golden" || (e.def.reward == "tanks" && e.def.amount >= 1f)) Rating.HighPoint("mission_reward");
             Changed?.Invoke();
         }
 
         /// <summary>The same reward again, for watching an ad.</summary>
         public static void Double(Entry e)
         {
-            if (!CanDouble(e)) return;
+            if (!CanDouble(e) || !Ads.Available) return;
             Ads.Instance.Watch(() =>
             {
                 if (State(e) != Claimed) return;

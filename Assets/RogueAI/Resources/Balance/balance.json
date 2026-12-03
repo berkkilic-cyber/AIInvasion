@@ -17,6 +17,15 @@
   ],
 
   "bossRepeatShare": 0.25,
+  "entryClear": 12.0,
+  "goalCatchUpShare": 0.1,
+  "camera": {
+    "zoom": 1.05,
+    "formZoom": [1.0, 1.02, 1.05, 1.08, 1.1],
+    "belowCentre": 0.12,
+    "smoothSeconds": 0.5,
+    "rooms": [ { "room": "Frenzy Room", "zoom": 1.1 } ]
+  },
   "guardedColor": { "r": 0.2, "g": 0.95, "b": 0.6, "a": 1.0 },
 
   "enemies": [
@@ -77,7 +86,7 @@
     {
       "name": "Core Guardian", "kind": "boss", "level": 60, "rank": 4, "size": 2.6,
       "maxHealth": 20000, "damage": 110, "attackInterval": 1.0, "attackRange": 3.0, "ranged": false,
-      "speed": 3.6, "aggroRadius": 6.0, "leash": 10, "reward": 400000,
+      "speed": 3.6, "aggroRadius": 6.0, "leash": 10, "reward": 160000,
       "dropBatteries": 3, "dropPieces": 5, "count": 0, "respawnDelay": 300,
       "regenDelay": 10, "regenPerSecond": 0.25,
       "model": "CoreGuardian", "modelHeight": 1.47,
@@ -133,7 +142,7 @@
       "name": "Slag Vault", "kind": "vault", "level": 60, "rank": 4, "size": 2.0,
       "maxHealth": 90000, "damage": 320, "attackInterval": 1.0, "attackRange": 3.8, "attackArc": 100,
       "speed": 0, "aggroRadius": 5.5, "turnRate": 45,
-      "rearArc": 90, "rearTimes": 4, "rearIgnoresGap": true, "reward": 40000,
+      "rearArc": 90, "rearTimes": 4, "rearIgnoresGap": true, "reward": 30000,
       "count": 0, "respawnDelay": 240, "regenDelay": 8, "regenPerSecond": 0.2,
       "model": "Vault", "modelHeight": 1.13,
       "color": { "r": 1.0, "g": 0.5, "b": 0.1, "a": 1 }
@@ -175,7 +184,7 @@
     {
       "name": "Slagger", "level": 52, "rank": 4, "size": 1.9,
       "maxHealth": 5000, "damage": 160, "attackInterval": 0.9, "attackRange": 2.2, "ranged": false,
-      "speed": 3.8, "aggroRadius": 6.0, "dropBatteries": 1, "dropPieces": 3,
+      "speed": 3.8, "aggroRadius": 6.0, "leash": 9, "dropBatteries": 1, "dropPieces": 3,
       "count": 3, "minDockDistance": 0, "respawnDelay": 20,
       "model": "Slagger", "modelHeight": 0.8, "spinAroundX": true,
       "color": { "r": 0.75, "g": 0.25, "b": 0.05, "a": 1 }
@@ -183,7 +192,7 @@
     {
       "name": "Arc Caster", "level": 57, "rank": 4, "size": 1.9,
       "maxHealth": 9000, "damage": 240, "attackInterval": 1.2, "attackRange": 6.5, "ranged": true,
-      "speed": 2.6, "aggroRadius": 7.0, "dropBatteries": 3, "dropPieces": 5,
+      "speed": 2.6, "aggroRadius": 7.0, "leash": 9, "dropBatteries": 3, "dropPieces": 5,
       "count": 2, "minDockDistance": 0, "respawnDelay": 20,
       "model": "ArcCaster", "modelHeight": 1.68,
       "color": { "r": 0.9, "g": 0.6, "b": 0.1, "a": 1 }

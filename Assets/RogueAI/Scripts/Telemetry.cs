@@ -198,6 +198,15 @@ namespace RogueAI
             Send(new CustomEvent("ad_skipped") { { "placement", placement }, { "reason", reason } });
         }
 
+        /// <summary>
+        /// No ad could be loaded, with AdMob's error code. Placement is the offer that went
+        /// without, or "preload" when the ad kept ready in the background failed to load.
+        /// </summary>
+        public static void AdLoadFailed(string placement, int errorCode)
+        {
+            Send(new CustomEvent("ad_skipped") { { "placement", placement }, { "reason", "load_failed" }, { "error_code", errorCode } });
+        }
+
         /// <summary>A reward was paid out. Method is "ad", or "free" for owners of the no-ads pass.</summary>
         public static void RewardClaimed(string placement, string method)
         {
@@ -257,6 +266,33 @@ namespace RogueAI
         public static void MissionRewardDoubled(string mission, string method)
         {
             Send(new CustomEvent("mission_reward_doubled") { { "mission", mission }, { "method", method } });
+        }
+
+        /// <summary>Trigger is "evolution", "boss_defeat" or "mission_reward".</summary>
+        public static void RatingCardShown(string trigger)
+        {
+            Send(new CustomEvent("rating_card_shown") { { "trigger", trigger } });
+        }
+
+        /// <summary>Answer is "yes" or "not_really".</summary>
+        public static void RatingCardAnswer(string answer)
+        {
+            Send(new CustomEvent("rating_card_answer") { { "answer", answer } });
+        }
+
+        public static void RatingPromptRequested()
+        {
+            Send(new CustomEvent("rating_prompt_requested"));
+        }
+
+        public static void RateLinkTapped()
+        {
+            Send(new CustomEvent("rate_link_tapped"));
+        }
+
+        public static void FeedbackOpened()
+        {
+            Send(new CustomEvent("feedback_opened"));
         }
 
         /// <summary>
