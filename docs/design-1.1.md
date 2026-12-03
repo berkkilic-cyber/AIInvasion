@@ -1,80 +1,147 @@
-# Robovore 1.1 design note: things to fight and aim for
+# Robovore 1.1: design note
 
-Draft for the owner's agreement, 3 December 2026. Nothing here is built yet. Every number below goes in JSON files under `Assets/RogueAI/Resources/Balance/` so it can be tuned without code. Existing saves are untouched: 1.1 only adds new save keys.
+What 1.1 adds and the numbers it was built from. Every number below lives in
+`Assets/RogueAI/Resources/Balance/balance.json` and can be changed without touching code.
+The code that reads it is `Assets/RogueAI/Scripts/Balance.cs`.
 
-## 1. Level and the level gap rule
+## 1. The level gap rule
 
-- **Robot level** = the average of its four stat levels, rounded down (0 to 80). It is shown next to the form name ("QUADRUPED LV 31").
-- Every enemy, boss and tough target gets a level, shown over it: white when the gap is 2 or less, yellow for 3 to 9, red with a skull for 10 or more. The first time the robot hits a red one, a single line says "Too strong for now. Grab the scrap and run."
-- Damage the robot deals, by gap (enemy level minus robot level):
+- The robot's level is the average of its four stat levels (0-10 as a Vacuum Unit, then
+  10-25, 25-45, 45-60, 60-80). It is shown in the status line: `QUADRUPED  LV 38  RANK 3`.
+- Every hostile machine has a level. Old machines: Sweeper 2, Sentry 8, Enforcer 14,
+  Turret Mk2 22, Crusher 32, Siege Unit 42.
+- Gap = machine level minus robot level. The share of the robot's damage that lands:
 
-| Gap | 0 to 2 | 3 to 5 | 6 to 9 | 10 to 14 | 15 or more |
+| Gap | 0-2 | 3-5 | 6-9 | 10-14 | 15+ |
 |---|---|---|---|---|---|
-| Damage dealt | 100% | 70% | 40% | 15% | 5% |
+| Damage that lands | 100% | 70% | 40% | 15% | 5% |
 
-- Why this fits "fair near evolution": evolving needs 80% of a form's upgrades, so a robot ready to evolve is 2 to 4 levels under the form's cap. An enemy set at the cap is then at 70 to 100%; at the start of the form it is at 5 to 15%.
-- Damage the robot takes does not change. Existing enemies get levels and keep their health: Sweeper 2, Sentry 8, Enforcer 14, Turret Mk2 22, Crusher 32, Siege Unit 42.
+- A level tag shows over every hostile machine within 11 m: white when fair, yellow from
+  a gap of 3, a red pill with a warning triangle from a gap of 10.
+- The first time a red machine notices the robot, one log line says it is too strong for
+  now (once per kind per session, no popup).
+- The hit label over a target says `DAMAGE 40%` when the gap is cutting damage.
+- Machines never deal more damage because of the gap; only the robot's damage changes.
 
-## 2. New enemies and bosses
+## 2. Bosses
 
-Two new regular machines:
+One per room except the Assembly Lab (the start room stays calm). A boss shows a health
+bar under the goal bar while the robot is within 14 m, pays straight into the wallet,
+repairs itself after 10 s out of combat (25% of its health per second), and comes back
+5 minutes after it is destroyed. The first defeat pays in full, later ones 25%.
 
-| Name | Where | Level | Health | Behaviour | Drops |
+| Boss | Room | Lv | Health | Hit | Attack | Reward |
+|---|---|---|---|---|---|---|
+| Foreman | Workshop | 8 | 400 | 9 | melee | 60 |
+| Forklift | Storage | 10 | 700 | 10 | melee | 90 |
+| Gatekeeper | Main Corridor | 12 | 700 | 13 | ranged | 140 |
+| Mainframe | Server Hall | 22 | 3,000 | 18 | ranged | 1,500 |
+| Chiller | Cooling Plant | 25 | 3,600 | 20 | melee | 2,200 |
+| Prototype Zero | Prototype Hangar | 45 | 10,000 | 55 | ranged | 20,000 |
+| Core Guardian | Foundry | 60 | 20,000 | 110 | melee | 400,000 |
+
+Rewards were sized against the next Evolve price of the form that fights them (430,
+7,600, 90,000 and 5,000,000): roughly a fifth of it for the last boss of each zone.
+
+## 3. Tough targets: vaults
+
+A vault does not move. It is armoured, turns slowly (45 degrees a second) and strikes only
+inside a red wedge on the floor in front of it (100 degrees wide). A hit from behind
+(the rear 90 degrees) does four times the damage and ignores the level gap, so a vault can
+be beaten two ways: by gear (out-level it and hit it from anywhere) or by skill (keep
+behind it as it turns). It pays into the wallet and returns after 4 minutes.
+
+| Vault | Room | Lv | Health | Hit | Reward |
 |---|---|---|---|---|---|
-| Scuttler | Workshop, Storage, in packs of 3 | 3 | 10 | Fast (5.5 m/s, quicker than a new robot), weak bite: 3 damage twice a second | 1 piece each |
-| Bulwark | Server Hall, Cooling Plant, 2 of each | 18 | 900 | Slow (1.6 m/s), 40 damage per hit. Front armour takes 30% damage, the back takes 100% | 3 batteries, 5 pieces (160 scrap) |
+| Strongbox | Assembly Lab | 10 | 600 | 12 | 40 |
+| Data Vault | Server Hall | 25 | 5,000 | 45 | 600 |
+| Prototype Vault | Prototype Hangar | 45 | 30,000 | 150 | 8,000 |
+| Slag Vault | Foundry | 60 | 90,000 | 320 | 40,000 |
 
-Fighting in the first two minutes: one Sweeper always stands on the way from the dock to the Workshop in a new game (9 m from the dock). A new robot destroys it in about 2 seconds.
+## 4. Guarded scrap
 
-Bosses: one per room, except the Assembly Lab, which holds the dock and stays safe. That is six bosses plus the new room's. Each has a health bar across the top of the screen while fought, repairs itself fully 10 seconds after the robot leaves or is destroyed (so it can be retried at once), and returns 5 minutes after defeat. The first defeat pays the full reward; later ones pay a quarter.
+Four caches: a pad with 10 pieces worth 4 times the room's normal piece, refilled 3
+minutes after the first piece is taken (never while the robot is within 9 m). Each has a
+Warden standing by it, a guard at the top level of its zone, so a robot that has just
+arrived cannot beat it and has to dash in, grab and run. The cache's tag reads
+`GUARDED SCRAP x4`, or `REFILL 2:10` while it is empty.
 
-| Room | Boss | Level | Health | First reward | Time to defeat at its level |
-|---|---|---|---|---|---|
-| Workshop | Foreman | 8 | 400 | 150 | about 15 s |
-| Storage | Forklift | 10 | 600 | 200 | about 10 s |
-| Main Corridor | Gatekeeper (ranged) | 12 | 900 | 300 | about 10 s |
-| Server Hall | Mainframe | 22 | 4,000 | 6,000 | about 20 s |
-| Cooling Plant | Chiller | 25 | 6,000 | 8,000 | about 25 s |
-| Prototype Hangar | Prototype Zero | 45 | 40,000 | 60,000 | about 45 s |
-| Foundry (new) | Core Guardian | 60 | 150,000 | 400,000 | about 70 s |
-
-For scale, evolving costs 430, 7,600, 90,000 and 5,000,000 scrap.
-
-## 3. Tough targets and guarded scrap
-
-**Vaults** (tough targets): two per room. A vault slowly turns to face the robot (45 degrees a second) and shocks whatever stands in front of it. Hits on its back quarter do 4 times the damage and ignore the level gap. So it falls either to a robot at its level from any side, or to a weaker robot that keeps circling behind it with one thumb.
-
-| Rooms | Level | Health | Reward | Compared with a normal object there |
+| Cache | Guard | Lv | Health | Hit |
 |---|---|---|---|---|
-| Rank 1 rooms | 10 | 600 | 120 | Workstation: 4 |
-| Rank 2 rooms | 25 | 5,000 | 2,400 | Server Rack: 40 |
-| Hangar | 45 | 45,000 | 36,000 | Prototype Rig: 600 |
-| Foundry | 60 | 160,000 | 150,000 | Smelter: 3,000 |
+| Main Corridor | Warden | 10 | 300 | 14 |
+| Server Hall | Warden Mk2 | 25 | 2,500 | 60 |
+| Prototype Hangar | Warden Mk3 | 45 | 12,000 | 250 |
+| Foundry | Warden Mk4 | 60 | 30,000 | 600 |
 
-**Guarded scrap**: one or two caches per room, each 10 pieces worth 4 times a normal piece of that room (40, 320, 4,800 and 24,000 scrap per cache). A cache refills after 3 minutes. Next to each stands a guard set at the level cap of the form that first enters the room (10, 25, 45, 60), so it is red early in the form and fair just before evolving. The pieces can be collected at any time and are lost like any load if the robot is destroyed.
+## 5. New machines
 
-Mix per room: its normal machines are beatable on arrival, the Bulwark, vault and boss are the stretch, and the guards are out of reach until late in the form.
+- Scuttler (rank 1, level 2): small and fast (5.2 m/s), 10 health, 2 damage, in two packs
+  of three (Workshop and Storage). Easy scrap that comes to the robot.
+- Bulwark (rank 2, level 18): 900 health, slow (1.6 m/s), turns slowly, takes only 30% of
+  damage from the front half. Three of them, at random in the rank 2 rooms.
+- One extra Sweeper always stands about 9 m from the dock, so there is a fight in the
+  first minute.
 
-## 4. The new room: Foundry
+## 6. The new room: the Foundry
 
-- Attached to the Prototype Hangar, about 30 by 20 m. Dark floor, orange glow, reusing the Hangar's rigs, pipes and crates.
-- Entry needs **rank 4**, which the Humanoid gets (today the Humanoid and War Machine stay at rank 3).
-- Rank 4 scrap: alloy pieces worth **600** each (5 times the Hangar's 120), core cells worth 3,000.
-- Objects: Smelter (health 1,800, pays 3,000), Ore Cart (runs away, health 1,400, pays 2,400). Machine: Slagger (level 55, health 5,000, 160 damage). Guard: Furnace Warden (level 60). Boss, vaults and caches as in the tables above.
-- Effect on progress: a Humanoid's full load goes from about 25,000 to about 126,000 scrap, so the War Machine (5,000,000) takes about 40 loads instead of about 200. This is the biggest balance change in 1.1 and the number to look at first.
-- I will report the build size after it is in. Today's app is 119 MB before App Store compression.
+North of the Prototype Hangar, through a gate that stays shut until rank 4 (Humanoid and
+War Machine). Dark, soot-stained floor, molten strips under grates, smelters along the
+walls. Its scrap is rank 4: a piece is worth 600 (rank 3 is 120).
 
-## 5. Missions (last in priority; moves to 1.2 if time runs short)
+| Machine | Lv | Health | Hit | Notes |
+|---|---|---|---|---|
+| Slagger | 52 | 5,000 | 160 | melee, 3 of them |
+| Arc Caster | 57 | 9,000 | 240 | ranged 6.5 m, 2 of them |
+| Smelter | - | 1,800 | - | equipment, 8 along the walls, drops 5 pieces |
+| Ore Cart | - | 1,400 | - | runs away, 5 of them, drops 4 pieces |
+| Core Guardian | 60 | 20,000 | 110 | the boss |
+| Slag Vault | 60 | 90,000 | 320 | the vault |
+| Warden Mk4 | 60 | 30,000 | 600 | guards the cache |
 
-- A MISSIONS button on the main screen, with a badge when a reward is waiting. Three daily missions, drawn at local midnight from a pool of twelve, sized to the robot's form:
-  collect 150 pieces per form; bank 5 times; bank one load at least 80% full; come home with a full tank twice; destroy 15 hostile machines; destroy 30 lab objects; catch 5 runners; buy 5 upgrades; stay out 5 minutes without being destroyed; visit 3 rooms in one outing; defeat a boss; break a vault or take 3 guarded caches.
-- Daily rewards: 1, 2 or 3 full tanks of scrap by difficulty. Finishing all three adds a golden crate (10 tanks).
-- Fifteen one-time goals: reach each of the four later forms; enter the Server Wing, the Hangar and the Foundry; first boss, all Robotics Lab bosses, every boss; first vault, a vault broken from behind; second arm, four arms; 100,000 scrap banked in all. Rewards: 2 to 10 tanks, a one-minute power surge for the combat goals.
-- Each reward offers "double it" for a rewarded ad, always optional. Remove Ads owners get the double without an ad. No mission ever asks for an ad.
+Foundry machines ignore a robot standing behind the shut gate and never make their home
+within 7 m of it.
 
-## Questions for the owner
+## 7. Missions
 
-1. Six bosses plus the Foundry's, with none in the Assembly Lab: agreed, or do you want a seventh by the dock?
-2. Foundry scrap at 600 a piece (War Machine in about 40 loads): right pace, or slower?
-3. Vault weak point by circling behind it: agreed, or would you rather have the timed armour opening?
-4. The names (Scuttler, Bulwark, Foundry and the bosses) are placeholders. Change any you like.
+A MISSIONS button under the goal bar, green with a red count when rewards are waiting.
+
+- Daily: three, drawn at local midnight from a pool of 13, never two that count the same
+  thing. Progress counts from the moment they are drawn.
+- Goals: 17, one-time.
+- Rewards: scrap worth a share of a full tank of the best scrap the robot can carry
+  (the same yardstick as supply crates), a golden crate (the same, doubled), or a
+  one-minute power surge. Never less than 25 scrap.
+- One tap claims. The button then offers the same reward again for a rewarded ad
+  (`x2 AD`). Owners of Remove Ads get the double at once (`CLAIM x2`), no ad.
+
+Daily pool: collect 150 / 400 pieces; recycle 20 / 50 machines; break down 15 / 40 pieces
+of equipment; bank 5 times; buy 5 upgrades; defeat a boss; take 10 guarded pieces; crack a
+vault; recycle a warden; open a supply crate. Rewards 0.3 to 0.6 of a tank, a golden crate
+(0.4 tank doubled) or a surge.
+
+Goals: first machine, 100 and 1,000 machines; 1,000 and 10,000 pieces; each of the four
+evolutions; an extra arm; Foreman, Mainframe, Prototype Zero and Core Guardian; 10 bosses;
+first vault; 50 guarded pieces. Rewards 0.25 to 1 tank, golden crates for the big ones.
+
+## 8. Statistics
+
+All through the existing `Telemetry.Send`, so the same consent switch applies.
+
+| Event | Parameters |
+|---|---|
+| `boss_started` | `boss` string, `room` string, `robot_level` int, `form` int |
+| `boss_defeated` | `boss` string, `room` string, `robot_level` int, `fight_seconds` int, `first` bool, `reward` int |
+| `tough_target_destroyed` | `target` string, `room` string, `robot_level` int, `method` string (`weak_point` or `damage`), `reward` int |
+| `guarded_scrap_taken` | `room` string, `robot_level` int, `guard_level` int, `guard_alive` bool |
+| `mission_completed` | `mission` string, `kind` string (`daily` or `goal`), `reward` string (`tanks`, `golden` or `surge`) |
+| `mission_reward_doubled` | `mission` string, `method` string (`ad` or `free`) |
+
+`mission_completed` is sent when the reward is claimed, not when the counter fills.
+
+## 9. Saves
+
+Nothing existing is renamed or removed. New keys only: `rogueai.boss.<name>` (times
+defeated), `rogueai.count.<counter>` (mission counters) and `rogueai.mission.*`. A 1.0
+save loads with its scrap, form, levels and arms. Purchases and ad code are untouched
+apart from one new rewarded placement name, `mission`, passed to the existing
+`Ads.Watch`.
