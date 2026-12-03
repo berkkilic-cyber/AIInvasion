@@ -219,6 +219,46 @@ namespace RogueAI
             Send(new CustomEvent("purchase_completed") { { "product_id", productId } });
         }
 
+        // ---------- 1.1: bosses, tough targets, guarded scrap, missions ----------
+
+        public static void BossStarted(string boss, string room, int robotLevel, int form)
+        {
+            Send(new CustomEvent("boss_started") { { "boss", boss }, { "room", room }, { "robot_level", robotLevel }, { "form", form } });
+        }
+
+        /// <summary>First is true the first time this boss is beaten on this install.</summary>
+        public static void BossDefeated(string boss, string room, int robotLevel, int fightSeconds, bool first, int reward)
+        {
+            Send(new CustomEvent("boss_defeated") { { "boss", boss }, { "room", room }, { "robot_level", robotLevel },
+                { "fight_seconds", fightSeconds }, { "first", first }, { "reward", reward } });
+        }
+
+        /// <summary>Method is "weak_point" when most of the damage went into the weak point, else "damage".</summary>
+        public static void ToughTargetDestroyed(string target, string room, int robotLevel, string method, int reward)
+        {
+            Send(new CustomEvent("tough_target_destroyed") { { "target", target }, { "room", room }, { "robot_level", robotLevel },
+                { "method", method }, { "reward", reward } });
+        }
+
+        /// <summary>Sent on the first piece taken from a cache each time it has refilled.</summary>
+        public static void GuardedScrapTaken(string room, int robotLevel, int guardLevel, bool guardAlive)
+        {
+            Send(new CustomEvent("guarded_scrap_taken") { { "room", room }, { "robot_level", robotLevel },
+                { "guard_level", guardLevel }, { "guard_alive", guardAlive } });
+        }
+
+        /// <summary>Kind is "daily" or "goal".</summary>
+        public static void MissionCompleted(string mission, string kind, string reward)
+        {
+            Send(new CustomEvent("mission_completed") { { "mission", mission }, { "kind", kind }, { "reward", reward } });
+        }
+
+        /// <summary>Method is "ad", or "free" for owners of the no-ads pass.</summary>
+        public static void MissionRewardDoubled(string mission, string method)
+        {
+            Send(new CustomEvent("mission_reward_doubled") { { "mission", mission }, { "method", method } });
+        }
+
         /// <summary>
         /// A first-session step, reported once per install. A player who already had
         /// progress when these events arrived (an update from 1.0) is not a first session.

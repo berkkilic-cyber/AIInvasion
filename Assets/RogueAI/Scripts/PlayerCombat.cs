@@ -94,7 +94,7 @@ namespace RogueAI
                 Color sparks = Style(i).glow;
                 sparks.a = 1f;
                 Fx.Burst(HitPoint(targets[i]), sparks, 5);
-                targets[i].TakeDamage(stats.Damage * SupplyDrop.DamageMultiplier);
+                targets[i].TakeHit(stats.Damage * SupplyDrop.DamageMultiplier, transform.position);
             }
         }
 

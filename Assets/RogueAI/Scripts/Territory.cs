@@ -52,6 +52,12 @@ namespace RogueAI
             public float xMin, xMax, zMin, zMax;
             /// <summary>Rank of the zone it leads into; decides its colour.</summary>
             public int rank;
+            /// <summary>True: a gate keeps it shut until the robot has the rank (see RankGate).</summary>
+            public bool gated;
+            /// <summary>Set by its gate while it is shut: it then counts as wall.</summary>
+            public bool locked;
+
+            public bool Contains(float x, float z) => x > xMin && x < xMax && z > zMin && z < zMax;
 
             /// <summary>True if the wall it sits in runs along X (so the robot passes through along Z).</summary>
             public bool InWallAlongX => xMax - xMin > zMax - zMin;
@@ -70,7 +76,8 @@ namespace RogueAI
         {
             new Zone { name = "Robotics Lab", rank = 1, accent = new Color(0.62f, 0.64f, 0.68f) },
             new Zone { name = "Server Wing", rank = 2, accent = new Color(0.25f, 0.5f, 0.95f) },
-            new Zone { name = "Prototype Hangar", rank = 3, accent = new Color(0.95f, 0.35f, 0.7f) }
+            new Zone { name = "Prototype Hangar", rank = 3, accent = new Color(0.95f, 0.35f, 0.7f) },
+            new Zone { name = "Foundry", rank = 4, accent = new Color(1f, 0.5f, 0.1f) }
         };
 
         // ---- The floor plan. The dock is at the origin, in the Assembly Lab. ----
@@ -89,7 +96,10 @@ namespace RogueAI
             new Room { name = "Cooling Plant", rank = 2, xMin = -1, xMax = 12, zMin = 16, zMax = 38,
                 floor = new Color(0.52f, 0.68f, 0.7f) },
             new Room { name = "Prototype Hangar", rank = 3, xMin = 13, xMax = 43, zMin = -21, zMax = 38,
-                floor = new Color(0.6f, 0.56f, 0.6f), tile = 3f }
+                floor = new Color(0.6f, 0.56f, 0.6f), tile = 3f },
+            // Added in 1.1, north of the Hangar behind a gate.
+            new Room { name = "Foundry", rank = 4, xMin = 13, xMax = 43, zMin = 39, zMax = 59,
+                floor = new Color(0.47f, 0.38f, 0.33f), tile = 2f }
         };
 
         public static readonly Door[] Doors =
@@ -101,7 +111,8 @@ namespace RogueAI
             new Door { rank = 2, xMin = -12, xMax = -8, zMin = 15, zMax = 16 },   // Corridor - Server Hall
             new Door { rank = 2, xMin = -2, xMax = -1, zMin = 25, zMax = 29 },    // Server Hall - Cooling Plant
             new Door { rank = 3, xMin = 12, xMax = 13, zMin = 10, zMax = 15 },    // Corridor - Hangar
-            new Door { rank = 3, xMin = 12, xMax = 13, zMin = 25, zMax = 29 }     // Cooling Plant - Hangar
+            new Door { rank = 3, xMin = 12, xMax = 13, zMin = 25, zMax = 29 },    // Cooling Plant - Hangar
+            new Door { rank = 4, xMin = 26, xMax = 30, zMin = 38, zMax = 39, gated = true } // Hangar - Foundry
         };
 
         public static readonly List<Placement> Placements = new List<Placement>();
@@ -193,8 +204,9 @@ namespace RogueAI
             // and two at the far end.
             foreach (float z in new[] { -17f, -10f, -3f, 4f, 20f, 33f }) Place("Prototype Rig", 17.5f, z, 90f);
             foreach (float z in new[] { -17f, -10f, -3f, 4f, 11f, 18f, 25f, 32f }) Place("Prototype Rig", 38.5f, z, 270f);
-            Place("Prototype Rig", 25f, 35f, 180f);
-            Place("Prototype Rig", 31f, 35f, 180f);
+            // The two at the far end stand clear of the Foundry gate between them.
+            Place("Prototype Rig", 22.5f, 35f, 180f);
+            Place("Prototype Rig", 33.5f, 35f, 180f);
         }
 
         static void Place(string def, float x, float z, float yaw)
@@ -208,8 +220,13 @@ namespace RogueAI
         {
             int i = Mathf.FloorToInt(x) - originX;
             int j = Mathf.FloorToInt(z) - originZ;
-            return i >= 0 && j >= 0 && i < cellsX && j < cellsZ && wallCell[i, j];
+            if (i >= 0 && j >= 0 && i < cellsX && j < cellsZ && wallCell[i, j]) return true;
+            for (int d = 0; d < GatedDoors.Length; d++)
+                if (GatedDoors[d].locked && GatedDoors[d].Contains(x, z)) return true;
+            return false;
         }
+
+        static readonly Door[] GatedDoors = System.Array.FindAll(Doors, d => d.gated);
 
         /// <summary>
         /// True if a wall stands between two points. Doorways are open, so a shot through

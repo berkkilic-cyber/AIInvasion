@@ -99,6 +99,12 @@ namespace RogueAI
             }
         }
 
+        /// <summary>
+        /// The robot's level, as shown beside a machine's: the average of the four stat
+        /// levels, so it runs 0-10 as a Vacuum Unit, then 10-25, 25-45, 45-60 and 60-80.
+        /// </summary>
+        public int RobotLevel => TotalLevel / StatCount;
+
         // ---- Forms and ranks ----
         public int Form => form;
         public string FormName => FormNames[form];

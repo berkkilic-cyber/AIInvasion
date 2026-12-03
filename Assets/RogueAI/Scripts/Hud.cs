@@ -18,6 +18,7 @@ namespace RogueAI
         const float LandscapeRefHeight = 720f; // virtual height when it is wide
         const float RowHeight = 62f;
         const float HitLabelTime = 0.7f;       // how long a target's progress stays up after a hit
+        const float BossBarHeight = 34f;       // room the boss bar takes under the goal bar
 
         static readonly string[] StatLabels = { "CAPACITY", "RANGE", "SPEED", "DAMAGE" };
         // Each stat wears the colour of its part on the robot.
@@ -59,6 +60,11 @@ namespace RogueAI
         readonly System.Collections.Generic.List<Rect> panelButtons = new System.Collections.Generic.List<Rect>();
         Rect resetRect, shopRect, claimRect, flashRect;
         static readonly Color SurgeColor = new Color(0.9f, 0.25f, 0.2f);
+        static readonly Color DangerColor = new Color(0.82f, 0.14f, 0.14f, 0.95f);
+        static readonly Color BossColor = new Color(0.86f, 0.2f, 0.3f);
+        GUIStyle tagText;
+        Texture2D warningIcon;
+        float bossShift; // how far the log line and the surge pill move down while a boss bar shows
         bool settingsOpen;
         float eraseArmedUntil = -1f; // the erase button has to be tapped twice
         string logLine;
@@ -137,8 +143,12 @@ namespace RogueAI
             bool shopOpen = shop != null && shop.Open && !modal;
             claimRect = flashRect = new Rect();
 
+            Enemy boss = EngagedBoss();
+            bossShift = boss != null ? BossBarHeight : 0f;
+            if (!modal && !settingsOpen && !shopOpen) DrawLevelTags(scale);
             DrawTargetProgress(scale);
             DrawStatus(stats, wallet, collector, left, right, top, width);
+            if (boss != null) DrawBossBar(boss, left, top + 136f, width);
             if (ads != null && ads.BoostActive) DrawBoostPill(ads, right, top);
             if (SupplyDrop.SurgeActive) DrawSurgePill(right, top);
             if (SupplyDrop.Instance != null && !modal && !shopOpen && !settingsOpen) DrawSupply(SupplyDrop.Instance, scale, left, width, top, bottom);
@@ -184,7 +194,7 @@ namespace RogueAI
 
             // Who and where: form, rank, zone.
             Territory.Room room = Territory.RoomAt(collector.transform.position);
-            Shadowed(new Rect(left, top + 48f, width, 24f), (stats.FormName + "   RANK " + stats.Rank + "   |   " + room.name).ToUpper(), small);
+            Shadowed(new Rect(left, top + 48f, width, 24f), (stats.FormName + "   LV " + stats.RobotLevel + "   RANK " + stats.Rank + "   |   " + room.name).ToUpper(), small);
 
             PlayerHealth health = PlayerHealth.Instance;
             if (health != null)
@@ -219,7 +229,7 @@ namespace RogueAI
             DrawBar(new Rect(left, top + 104f, width, 26f), goalFrac, GoalColor * 0.8f, goal);
 
             if (Time.time < logUntil && !string.IsNullOrEmpty(logLine))
-                Shadowed(new Rect(left, top + 136f, width, 48f), "> " + logLine, logText);
+                Shadowed(new Rect(left, top + 136f + bossShift, width, 48f), "> " + logLine, logText);
         }
 
         // ---------- Low on the screen, near the thumb: the load ----------
@@ -253,13 +263,129 @@ namespace RogueAI
                 Enemy e = Enemy.Active[i];
                 if (Time.time - e.LastHitTime > HitLabelTime) continue;
 
-                Vector3 sp = cam.WorldToScreenPoint(e.transform.position + Vector3.up * (e.Height + 1.3f));
+                // A machine with a level wears its tag just above it; the progress goes above that.
+                bool tagged = e.Level > 0 && !e.Def.passive;
+                Vector3 sp = cam.WorldToScreenPoint(e.transform.position + Vector3.up * (e.Height + (tagged ? 1.75f : 1.3f)));
                 if (sp.z <= 0f) continue;
 
                 float x = sp.x / scale;
                 float y = (Screen.height - sp.y) / scale;
-                Shadowed(new Rect(x - 80f, y - 14f, 160f, 28f), Mathf.CeilToInt((1f - e.Consumed) * 100f) + "%   +" + e.Payout, barText);
+                // What the hit did, when it was not a plain one: the weak point, or how much the level gap let through.
+                string text = Mathf.CeilToInt((1f - e.Consumed) * 100f) + "%   ";
+                if (e.LastHitWeak) text += "WEAK POINT x" + e.Def.rearTimes.ToString("0.#");
+                else if (e.LastHitShare < 0.99f) text += "DAMAGE " + Mathf.RoundToInt(e.LastHitShare * 100f) + "%";
+                else text += "+" + Short(e.Payout + e.RewardNow);
+                Shadowed(new Rect(x - 130f, y - 14f, 260f, 28f), text, barText);
             }
+        }
+
+        // ---------- 1.1: levels, danger, bosses ----------
+
+        /// <summary>The boss or vault the robot is fighting, if any: the one hit most recently.</summary>
+        static Enemy EngagedBoss()
+        {
+            Enemy best = null;
+            for (int i = 0; i < Enemy.Active.Count; i++)
+            {
+                Enemy e = Enemy.Active[i];
+                if (e.Def == null || !(e.Def.IsBoss || e.Def.IsVault) || !e.Engaged) continue;
+                if (best == null || e.LastHitTime > best.LastHitTime) best = e;
+            }
+            return best;
+        }
+
+        /// <summary>Under the goal bar while the fight lasts: whose health it is, its level, and what is left.</summary>
+        void DrawBossBar(Enemy boss, float left, float y, float width)
+        {
+            float frac = Mathf.Clamp01(boss.Health / boss.Def.maxHealth);
+            DrawBar(new Rect(left, y, width, 28f), frac, BossColor,
+                boss.Def.name.ToUpper() + "   LV " + boss.Level + "   " + Short(Mathf.CeilToInt(Mathf.Max(0f, boss.Health))));
+        }
+
+        /// <summary>
+        /// A level tag over every machine near the robot, so the gap is seen before the
+        /// fight: white is fair, yellow a stretch, red with a warning sign out of reach for
+        /// now. Guarded caches say what their scrap is worth.
+        /// </summary>
+        void DrawLevelTags(float scale)
+        {
+            Camera cam = Camera.main;
+            Collector robot = Collector.Instance;
+            if (cam == null || robot == null) return;
+
+            Balance.LevelGap rule = Balance.Data.levelGap;
+            float reachSqr = rule.tagDistance * rule.tagDistance;
+            Vector3 pos = robot.transform.position;
+
+            for (int i = 0; i < Enemy.Active.Count; i++)
+            {
+                Enemy e = Enemy.Active[i];
+                if (e.Def == null || e.Def.passive || e.Level <= 0 || e.IsDead) continue;
+                Vector3 d = e.transform.position - pos;
+                d.y = 0f;
+                if (d.sqrMagnitude > reachSqr) continue;
+                Vector3 sp = cam.WorldToScreenPoint(e.transform.position + Vector3.up * (e.Height + 0.95f));
+                if (sp.z <= 0f) continue;
+
+                int gap = e.Gap;
+                bool danger = gap >= rule.dangerGap;
+                bool named = e.Def.kind.Length > 0; // bosses, vaults and wardens are worth naming
+                string text = (named ? e.Def.name.ToUpper() + "  " : "") + "LV " + e.Level;
+                float iconRoom = danger ? 19f : 0f;
+                float w = tagText.CalcSize(new GUIContent(text)).x + 16f + iconRoom;
+                Rect r = new Rect(sp.x / scale - w * 0.5f, (Screen.height - sp.y) / scale - 11f, w, 22f);
+                Fill(r, danger ? DangerColor : PillColor);
+                if (danger) Picture(new Rect(r.x + 6f, r.y + 3f, 16f, 16f), warningIcon);
+                GUI.contentColor = Tint(danger ? Color.white : gap >= rule.stretchGap ? GoalColor : TextColor);
+                GUI.Label(new Rect(r.x + iconRoom, r.y, r.width - iconRoom, r.height), text, tagText);
+                GUI.contentColor = Color.white;
+            }
+
+            for (int i = 0; i < GuardedCache.Active.Count; i++)
+            {
+                GuardedCache cache = GuardedCache.Active[i];
+                Vector3 d = cache.transform.position - pos;
+                d.y = 0f;
+                if (d.sqrMagnitude > reachSqr) continue;
+                Vector3 sp = cam.WorldToScreenPoint(cache.transform.position + Vector3.up * 1.5f);
+                if (sp.z <= 0f) continue;
+
+                bool full = cache.Left > 0;
+                string text = full ? "GUARDED SCRAP  x" + cache.Def.valueTimes.ToString("0.#") : "REFILL  " + Clock(cache.RefillSecondsLeft);
+                float w = tagText.CalcSize(new GUIContent(text)).x + 16f;
+                Rect r = new Rect(sp.x / scale - w * 0.5f, (Screen.height - sp.y) / scale - 11f, w, 22f);
+                Fill(r, PillColor);
+                GUI.contentColor = Tint(full ? Balance.Data.guardedColor : DimText);
+                GUI.Label(r, text, tagText);
+                GUI.contentColor = Color.white;
+            }
+        }
+
+        /// <summary>A yellow warning triangle, for the tag of a machine far above the robot's level.</summary>
+        static Texture2D MakeWarning(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.hideFlags = HideFlags.HideAndDontSave;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color fill = new Color(1f, 0.85f, 0.2f);
+            Color mark = new Color(0.3f, 0.06f, 0.06f);
+            float px = 2f / size;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) * px - 1f;
+                    float v = (y + 0.5f) * px - 1f; // up
+                    float halfWidth = (0.92f - v) / 1.8f; // the sides close in towards the top
+                    float inside = Mathf.Min(Mathf.Min(halfWidth - Mathf.Abs(u), v + 0.88f), 0.92f - v);
+                    bool onMark = (Mathf.Abs(u) < 0.13f && v > -0.2f && v < 0.42f) || (Mathf.Abs(u) < 0.14f && v > -0.62f && v < -0.36f);
+                    Color c = onMark ? mark : fill;
+                    c.a = Mathf.Clamp01(inside / px);
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            tex.Apply();
+            return tex;
         }
 
         // ---------- Bottom, on the dock: upgrades ----------
@@ -379,7 +505,7 @@ namespace RogueAI
         /// <summary>Under the goal bar, at the right.</summary>
         void DrawSurgePill(float right, float top)
         {
-            Rect r = new Rect(right - 124f, top + 136f, 124f, 30f);
+            Rect r = new Rect(right - 124f, top + 136f + bossShift, 124f, 30f);
             Fill(r, SurgeColor);
             Shadowed(r, "DMG x3  " + Clock(SupplyDrop.SurgeSecondsLeft), barText);
         }
@@ -519,6 +645,7 @@ namespace RogueAI
                     stats.ResetAll();
                     wallet.ResetAll();
                     if (Shop.Instance != null) Shop.Instance.ResetAll();
+                    Balance.ResetProgress();
                     eraseArmedUntil = -1f;
                     settingsOpen = false;
                 }
@@ -927,6 +1054,8 @@ namespace RogueAI
             big = new GUIStyle(label) { fontSize = 28, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
             centered = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter };
             barText = new GUIStyle(small) { fontSize = 17, alignment = TextAnchor.MiddleCenter, fontStyle = bold };
+            tagText = new GUIStyle(small) { fontSize = 15, alignment = TextAnchor.MiddleCenter, fontStyle = bold };
+            warningIcon = MakeWarning(48);
             chip = new GUIStyle(label) { fontSize = 22, fontStyle = bold, alignment = TextAnchor.MiddleCenter };
             header = new GUIStyle(label) { fontSize = 24, fontStyle = bold, alignment = TextAnchor.MiddleCenter };
             bannerText = new GUIStyle(label) { fontSize = 18, fontStyle = bold, alignment = TextAnchor.MiddleLeft };

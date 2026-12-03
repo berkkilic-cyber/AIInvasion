@@ -12,10 +12,10 @@ namespace RogueAI
     {
         public static readonly List<Pickup> Active = new List<Pickup>();
 
-        public const int MaxRank = 3;
+        public const int MaxRank = 4;
 
         // ---- Balance: what one piece is worth per rank ----
-        static readonly int[] RankValue = { 1, 8, 120 };
+        static readonly int[] RankValue = { 1, 8, 120, 600 };
         /// <summary>A battery is worth this many ordinary pieces of its rank.</summary>
         public const int BatteryMultiplier = 5;
 
@@ -23,15 +23,17 @@ namespace RogueAI
         {
             new Color(0.62f, 0.64f, 0.68f),   // rank 1: grey
             new Color(0.3f, 0.55f, 1f),       // rank 2: blue
-            new Color(1f, 0.35f, 0.75f)       // rank 3: pink
+            new Color(1f, 0.35f, 0.75f),      // rank 3: pink
+            new Color(1f, 0.5f, 0.1f)         // rank 4: molten orange (the Foundry)
         };
         static readonly Color[] BatteryColors =
         {
             new Color(1f, 0.82f, 0.15f),
             new Color(0.55f, 0.85f, 1f),
-            new Color(1f, 0.7f, 0.92f)
+            new Color(1f, 0.7f, 0.92f),
+            new Color(1f, 0.78f, 0.45f)
         };
-        static readonly float[] RankSize = { 1f, 1.45f, 2f };
+        static readonly float[] RankSize = { 1f, 1.45f, 2f, 2.2f };
 
         public int Value = 1;
         /// <summary>1..MaxRank. 0 means no rank requirement.</summary>
@@ -40,6 +42,8 @@ namespace RogueAI
         public bool IgnoreCapacity;
         /// <summary>Seconds before an unclaimed piece disappears. 0 = stays forever.</summary>
         public float Lifetime;
+        /// <summary>The guarded cache this piece lies in, if any.</summary>
+        public GuardedCache Cache;
 
         Collector target;
         float pullTime;
@@ -67,6 +71,21 @@ namespace RogueAI
             p.Rank = rank;
             p.Value = ValueOf(rank, battery);
             p.name = (battery ? "Battery" : "Scrap") + " R" + rank;
+            return p;
+        }
+
+        /// <summary>
+        /// Creates a piece of guarded scrap: the room's rank, worth several ordinary pieces,
+        /// in a colour of its own so it reads as the prize.
+        /// </summary>
+        public static Pickup CreateGuarded(Transform parent, Vector3 ground, int rank, float valueTimes, GuardedCache cache)
+        {
+            rank = Mathf.Clamp(rank, 1, MaxRank);
+            Pickup p = Build(parent, ground, false, RankSize[rank - 1] * 1.2f, Balance.Data.guardedColor);
+            p.Rank = rank;
+            p.Value = Mathf.RoundToInt(ValueOf(rank, false) * valueTimes);
+            p.Cache = cache;
+            p.name = "Guarded scrap R" + rank;
             return p;
         }
 

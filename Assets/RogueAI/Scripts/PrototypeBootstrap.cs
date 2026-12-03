@@ -66,6 +66,9 @@ namespace RogueAI
             game.AddComponent<EnemySpawner>();
 
             BuildDock();
+            // Gates open and shut, so they stay out of the merged building.
+            foreach (Territory.Door door in Territory.Doors)
+                if (door.gated) RankGate.Create(door);
             SetupCamera(player.transform);
             EnsureLight();
 
@@ -86,7 +89,7 @@ namespace RogueAI
         /// <summary>Each step it yields is one notch on the loading bar.</summary>
         IEnumerator BuildArena()
         {
-            const float steps = 11f;
+            const float steps = 12f;
             int step = 0;
 
             var root = new GameObject("Arena").transform;
@@ -117,6 +120,8 @@ namespace RogueAI
             DressCoolingPlant(root);
             loading.Progress = ++step / steps; yield return null;
             DressHangar(root);
+            loading.Progress = ++step / steps; yield return null;
+            DressFoundry(root);
             loading.Progress = ++step / steps; yield return null;
 
             // Nothing above moves, so draw it as a few meshes per room instead of hundreds of pieces.
@@ -443,6 +448,54 @@ namespace RogueAI
 
             foreach (float z in new[] { -13.5f, 0.5f, 23.5f }) Solid(root, "FloorLamp", 20.8f, z, 90f, 0.45f, 0.4f, 1.6f);
             foreach (float z in new[] { -13.5f, 7.5f, 21.5f }) Solid(root, "FloorLamp", 35.2f, z, 270f, 0.45f, 0.4f, 1.6f);
+        }
+
+        static readonly Color MoltenColor = new Color(1f, 0.42f, 0.06f);
+        static readonly Color SootColor = new Color(0.26f, 0.22f, 0.21f);
+
+        /// <summary>
+        /// The Foundry (1.1): smelters on soot-dark pads down the walls, grates over molten
+        /// metal in the floor, a marked lane from the gate to the ring where its boss waits.
+        /// </summary>
+        void DressFoundry(Transform root)
+        {
+            // A soot pad and a hazard outline under every smelter.
+            foreach (Balance.Place place in Balance.Data.places)
+            {
+                if (place.def != "Smelter") continue;
+                Paint(root, place.x, place.z, 3.4f, 3.4f, SootColor);
+                Frame(root, place.x, place.z, 3.8f, 3.8f, 0.18f, HazardColor);
+            }
+
+            // The lane in from the gate, and the boss's ring at the end of it.
+            Paint(root, 25.6f, 43.5f, 0.25f, 8f, HazardColor);
+            Paint(root, 30.4f, 43.5f, 0.25f, 8f, HazardColor);
+            Frame(root, 28f, 53f, 10f, 9f, 0.3f, MoltenColor);
+            Frame(root, 28f, 53f, 8.6f, 7.6f, 0.12f, HazardColor);
+
+            // Grates over the melt: a glowing strip under a row of floor vents.
+            foreach (float x in new[] { 21f, 35f })
+            {
+                Paint(root, x, 47f, 2.2f, 9.4f, MoltenColor);
+                for (int i = 0; i < 4; i++) Prop(root, "FloorVent", new Vector3(x, 0f, 43.5f + 2.35f * i), 0f, 2.2f);
+                Frame(root, x, 47f, 2.9f, 10.1f, 0.2f, SootColor);
+            }
+
+            // Feed pipes along the south wall either side of the gate, tanks in the corners.
+            for (int i = 0; i < 4; i++)
+            {
+                Solid(root, "PipeLarge", 15f + 2f * i, 39.5f, 0f, 2f, 0.5f, 0.5f);
+                Solid(root, "PipeLarge", 35f + 2f * i, 39.5f, 0f, 2f, 0.5f, 0.5f);
+            }
+            Solid(root, "ValveWheel", 23.4f, 39.6f, 0f, 0.5f, 0.5f, 0.9f);
+            Solid(root, "ValveWheel", 32.6f, 39.6f, 0f, 0.5f, 0.5f, 0.9f);
+            Solid(root, "CoolantTank", 14.3f, 47.3f, 90f, 1.4f, 1.4f, 1.7f);
+            Solid(root, "CoolantTank", 41.7f, 53.6f, 270f, 1.4f, 1.4f, 1.7f);
+            foreach (float x in new[] { 25f, 26f, 30f, 31f }) Solid(root, "Barrel", x, 58.3f, 0f, 0.6f, 0.6f, 0.9f);
+            Solid(root, "Barrier", 24.4f, 41f, 90f, 2f, 0.3f, 0.9f);
+            Solid(root, "Barrier", 31.6f, 41f, 90f, 2f, 0.3f, 0.9f);
+            foreach (float z in new[] { 44f, 54.5f }) Solid(root, "FloorLamp", 13.5f, z, 90f, 0.45f, 0.4f, 1.6f);
+            foreach (float z in new[] { 44f, 48f }) Solid(root, "FloorLamp", 42.5f, z, 270f, 0.45f, 0.4f, 1.6f);
         }
 
         /// <summary>

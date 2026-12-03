@@ -21,6 +21,7 @@ namespace RogueAI
             public float yaw;
             public Enemy enemy;
             public float respawnAt;
+            public bool fixedPlace; // stands where balance.json puts it
         }
 
         readonly List<Slot> slots = new List<Slot>();
@@ -43,9 +44,22 @@ namespace RogueAI
                 SpawnInto(slot);
             }
 
+            // Bosses, vaults, wardens and the other 1.1 machines with a set spot. Unlike the
+            // equipment above, a kind placed here still gets its random homes as well.
+            foreach (Balance.Place place in Balance.Data.places)
+            {
+                EnemyDef def = EnemyDef.Find(place.def);
+                if (def == null || !HasRoom(def.rank)) continue;
+                var slot = new Slot { def = def, home = new Vector3(place.x, 0f, place.z), yaw = place.yaw, fixedPlace = true };
+                slots.Add(slot);
+                SpawnInto(slot);
+            }
+            foreach (Balance.Cache cache in Balance.Data.caches)
+                if (HasRoom(cache.rank)) GuardedCache.Create(cache, transform);
+
             foreach (EnemyDef def in EnemyDef.All)
             {
-                if (placed.Contains(def.name)) continue;
+                if (placed.Contains(def.name) || !HasRoom(def.rank)) continue;
                 for (int i = 0; i < def.count; i++)
                 {
                     if (!TryFindHome(def, out Vector3 home)) continue;
@@ -92,10 +106,21 @@ namespace RogueAI
             };
         }
 
+        /// <summary>True if the floor plan has a room of this rank, so nothing is put down for a room that is not there.</summary>
+        static bool HasRoom(int rank)
+        {
+            foreach (Territory.Room room in Territory.Rooms)
+                if (room.rank == rank) return true;
+            return false;
+        }
+
         bool TryFindHome(EnemyDef def, out Vector3 home)
         {
-            for (int tries = 0; tries < 80; tries++)
+            // When a room is too full for the usual spacing, a second pass settles for less
+            // rather than leaving the kind out.
+            for (int tries = 0; tries < 160; tries++)
             {
+                float ease = tries < 80 ? 1f : 0.6f;
                 Vector3 p = Territory.RandomPoint(def.rank, 1.5f);
                 if (p.magnitude < def.minDockDistance) continue;
                 if (Physics.CheckSphere(p + Vector3.up * 1f, 0.8f)) continue; // inside an obstacle
@@ -103,8 +128,9 @@ namespace RogueAI
                 bool crowded = false;
                 for (int i = 0; i < slots.Count; i++)
                 {
-                    float spacing = def.passive || slots[i].def.passive ? objectSpacing : minHomeSpacing;
-                    if ((slots[i].home - p).magnitude < spacing) { crowded = true; break; }
+                    // A machine with a set spot only needs elbow room, or the rooms near the dock would fill up.
+                    float spacing = def.passive || slots[i].def.passive || slots[i].fixedPlace ? objectSpacing : minHomeSpacing;
+                    if ((slots[i].home - p).magnitude < spacing * ease) { crowded = true; break; }
                 }
                 if (crowded) continue;
 

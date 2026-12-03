@@ -1,0 +1,253 @@
+{
+  "levelGap": {
+    "gapAtLeast": [0, 3, 6, 10, 15],
+    "damageShare": [1.0, 0.7, 0.4, 0.15, 0.05],
+    "stretchGap": 3,
+    "dangerGap": 10,
+    "tagDistance": 11.0
+  },
+
+  "levels": [
+    { "name": "Sweeper", "level": 2 },
+    { "name": "Sentry", "level": 8 },
+    { "name": "Enforcer", "level": 14 },
+    { "name": "Turret Mk2", "level": 22 },
+    { "name": "Crusher", "level": 32 },
+    { "name": "Siege Unit", "level": 42 }
+  ],
+
+  "bossRepeatShare": 0.25,
+  "guardedColor": { "r": 0.2, "g": 0.95, "b": 0.6, "a": 1.0 },
+
+  "enemies": [
+    {
+      "name": "Foreman", "kind": "boss", "level": 8, "rank": 1, "size": 1.5,
+      "maxHealth": 400, "damage": 9, "attackInterval": 1.0, "attackRange": 1.9, "ranged": false,
+      "speed": 3.0, "aggroRadius": 4.5, "leash": 10, "reward": 60,
+      "dropBatteries": 2, "dropPieces": 4, "count": 0, "respawnDelay": 300,
+      "regenDelay": 10, "regenPerSecond": 0.25,
+      "model": "Foreman", "modelHeight": 1.0,
+      "color": { "r": 0.9, "g": 0.55, "b": 0.1, "a": 1 }
+    },
+    {
+      "name": "Forklift", "kind": "boss", "level": 10, "rank": 1, "size": 1.6,
+      "maxHealth": 700, "damage": 10, "attackInterval": 1.0, "attackRange": 2.0, "ranged": false,
+      "speed": 3.4, "aggroRadius": 5.0, "leash": 10, "reward": 90,
+      "dropBatteries": 2, "dropPieces": 4, "count": 0, "respawnDelay": 300,
+      "regenDelay": 10, "regenPerSecond": 0.25,
+      "model": "Forklift", "modelHeight": 1.25,
+      "color": { "r": 0.85, "g": 0.7, "b": 0.1, "a": 1 }
+    },
+    {
+      "name": "Gatekeeper", "kind": "boss", "level": 12, "rank": 1, "size": 1.5,
+      "maxHealth": 700, "damage": 13, "attackInterval": 1.2, "attackRange": 4.5, "ranged": true,
+      "speed": 1.8, "aggroRadius": 5.0, "leash": 7, "reward": 140,
+      "dropBatteries": 3, "dropPieces": 5, "count": 0, "respawnDelay": 300,
+      "regenDelay": 10, "regenPerSecond": 0.25,
+      "model": "Gatekeeper", "modelHeight": 1.5,
+      "color": { "r": 0.75, "g": 0.2, "b": 0.6, "a": 1 }
+    },
+    {
+      "name": "Mainframe", "kind": "boss", "level": 22, "rank": 2, "size": 1.9,
+      "maxHealth": 3000, "damage": 18, "attackInterval": 1.0, "attackRange": 5.5, "ranged": true,
+      "speed": 1.6, "aggroRadius": 6.0, "leash": 8, "reward": 1500,
+      "dropBatteries": 3, "dropPieces": 5, "count": 0, "respawnDelay": 300,
+      "regenDelay": 10, "regenPerSecond": 0.25,
+      "model": "Mainframe", "modelHeight": 1.6,
+      "color": { "r": 0.15, "g": 0.35, "b": 0.9, "a": 1 }
+    },
+    {
+      "name": "Chiller", "kind": "boss", "level": 25, "rank": 2, "size": 1.9,
+      "maxHealth": 3600, "damage": 20, "attackInterval": 0.9, "attackRange": 2.4, "ranged": false,
+      "speed": 3.8, "aggroRadius": 5.5, "leash": 10, "reward": 2200,
+      "dropBatteries": 3, "dropPieces": 5, "count": 0, "respawnDelay": 300,
+      "regenDelay": 10, "regenPerSecond": 0.25,
+      "model": "Chiller", "modelHeight": 1.05,
+      "color": { "r": 0.2, "g": 0.75, "b": 0.85, "a": 1 }
+    },
+    {
+      "name": "Prototype Zero", "kind": "boss", "level": 45, "rank": 3, "size": 2.3,
+      "maxHealth": 10000, "damage": 55, "attackInterval": 1.0, "attackRange": 6.5, "ranged": true,
+      "speed": 3.0, "aggroRadius": 8.0, "leash": 14, "reward": 20000,
+      "dropBatteries": 3, "dropPieces": 5, "count": 0, "respawnDelay": 300,
+      "regenDelay": 10, "regenPerSecond": 0.25,
+      "model": "PrototypeZero", "modelHeight": 1.5,
+      "color": { "r": 0.9, "g": 0.2, "b": 0.5, "a": 1 }
+    },
+    {
+      "name": "Core Guardian", "kind": "boss", "level": 60, "rank": 4, "size": 2.6,
+      "maxHealth": 20000, "damage": 110, "attackInterval": 1.0, "attackRange": 3.0, "ranged": false,
+      "speed": 3.6, "aggroRadius": 8.0, "leash": 12, "reward": 400000,
+      "dropBatteries": 3, "dropPieces": 5, "count": 0, "respawnDelay": 300,
+      "regenDelay": 10, "regenPerSecond": 0.25,
+      "model": "CoreGuardian", "modelHeight": 1.45,
+      "color": { "r": 1.0, "g": 0.45, "b": 0.05, "a": 1 }
+    },
+
+    {
+      "name": "Scuttler", "level": 2, "rank": 1, "size": 0.75,
+      "maxHealth": 10, "damage": 2, "attackInterval": 0.6, "attackRange": 1.0, "ranged": false,
+      "speed": 5.2, "aggroRadius": 5.0, "dropBatteries": 0, "dropPieces": 2,
+      "count": 0, "respawnDelay": 25,
+      "model": "Scuttler", "modelHeight": 0.42,
+      "color": { "r": 0.7, "g": 0.75, "b": 0.15, "a": 1 }
+    },
+    {
+      "name": "Bulwark", "level": 18, "rank": 2, "size": 1.5,
+      "maxHealth": 900, "damage": 40, "attackInterval": 1.4, "attackRange": 1.9, "ranged": false,
+      "speed": 1.6, "aggroRadius": 6.0, "turnRate": 60,
+      "frontArc": 180, "frontShare": 0.3,
+      "dropBatteries": 3, "dropPieces": 5, "count": 3, "minDockDistance": 0, "respawnDelay": 30,
+      "model": "Bulwark", "modelHeight": 0.95,
+      "color": { "r": 0.3, "g": 0.4, "b": 0.5, "a": 1 }
+    },
+
+    {
+      "name": "Strongbox", "kind": "vault", "level": 10, "rank": 1, "size": 1.25,
+      "maxHealth": 600, "damage": 12, "attackInterval": 1.0, "attackRange": 2.6, "attackArc": 100,
+      "speed": 0, "aggroRadius": 4.0, "turnRate": 45,
+      "rearArc": 90, "rearTimes": 4, "rearIgnoresGap": true, "reward": 40,
+      "count": 0, "respawnDelay": 240, "regenDelay": 8, "regenPerSecond": 0.2,
+      "model": "Vault", "modelHeight": 1.15,
+      "color": { "r": 0.62, "g": 0.64, "b": 0.68, "a": 1 }
+    },
+    {
+      "name": "Data Vault", "kind": "vault", "level": 25, "rank": 2, "size": 1.5,
+      "maxHealth": 5000, "damage": 45, "attackInterval": 1.0, "attackRange": 3.0, "attackArc": 100,
+      "speed": 0, "aggroRadius": 4.5, "turnRate": 45,
+      "rearArc": 90, "rearTimes": 4, "rearIgnoresGap": true, "reward": 600,
+      "count": 0, "respawnDelay": 240, "regenDelay": 8, "regenPerSecond": 0.2,
+      "model": "Vault", "modelHeight": 1.15,
+      "color": { "r": 0.25, "g": 0.5, "b": 0.95, "a": 1 }
+    },
+    {
+      "name": "Prototype Vault", "kind": "vault", "level": 45, "rank": 3, "size": 1.8,
+      "maxHealth": 30000, "damage": 150, "attackInterval": 1.0, "attackRange": 3.5, "attackArc": 100,
+      "speed": 0, "aggroRadius": 5.0, "turnRate": 45,
+      "rearArc": 90, "rearTimes": 4, "rearIgnoresGap": true, "reward": 8000,
+      "count": 0, "respawnDelay": 240, "regenDelay": 8, "regenPerSecond": 0.2,
+      "model": "Vault", "modelHeight": 1.15,
+      "color": { "r": 0.95, "g": 0.35, "b": 0.7, "a": 1 }
+    },
+    {
+      "name": "Slag Vault", "kind": "vault", "level": 60, "rank": 4, "size": 2.0,
+      "maxHealth": 90000, "damage": 320, "attackInterval": 1.0, "attackRange": 3.8, "attackArc": 100,
+      "speed": 0, "aggroRadius": 5.5, "turnRate": 45,
+      "rearArc": 90, "rearTimes": 4, "rearIgnoresGap": true, "reward": 40000,
+      "count": 0, "respawnDelay": 240, "regenDelay": 8, "regenPerSecond": 0.2,
+      "model": "Vault", "modelHeight": 1.15,
+      "color": { "r": 1.0, "g": 0.5, "b": 0.1, "a": 1 }
+    },
+
+    {
+      "name": "Warden", "kind": "warden", "level": 10, "rank": 1, "size": 1.1,
+      "maxHealth": 300, "damage": 14, "attackInterval": 0.9, "attackRange": 1.5, "ranged": false,
+      "speed": 3.4, "aggroRadius": 5.0, "leash": 9,
+      "dropBatteries": 1, "dropPieces": 3, "count": 0, "respawnDelay": 60,
+      "model": "Warden", "modelHeight": 1.2,
+      "color": { "r": 0.62, "g": 0.64, "b": 0.68, "a": 1 }
+    },
+    {
+      "name": "Warden Mk2", "kind": "warden", "level": 25, "rank": 2, "size": 1.4,
+      "maxHealth": 2500, "damage": 60, "attackInterval": 0.9, "attackRange": 1.8, "ranged": false,
+      "speed": 3.8, "aggroRadius": 6.0, "leash": 10,
+      "dropBatteries": 1, "dropPieces": 3, "count": 0, "respawnDelay": 60,
+      "model": "Warden", "modelHeight": 1.2,
+      "color": { "r": 0.25, "g": 0.5, "b": 0.95, "a": 1 }
+    },
+    {
+      "name": "Warden Mk3", "kind": "warden", "level": 45, "rank": 3, "size": 1.8,
+      "maxHealth": 12000, "damage": 250, "attackInterval": 0.9, "attackRange": 2.2, "ranged": false,
+      "speed": 4.5, "aggroRadius": 7.0, "leash": 11,
+      "dropBatteries": 1, "dropPieces": 3, "count": 0, "respawnDelay": 60,
+      "model": "Warden", "modelHeight": 1.2,
+      "color": { "r": 0.95, "g": 0.35, "b": 0.7, "a": 1 }
+    },
+    {
+      "name": "Warden Mk4", "kind": "warden", "level": 60, "rank": 4, "size": 2.0,
+      "maxHealth": 30000, "damage": 600, "attackInterval": 0.9, "attackRange": 2.4, "ranged": false,
+      "speed": 4.0, "aggroRadius": 7.0, "leash": 11,
+      "dropBatteries": 1, "dropPieces": 3, "count": 0, "respawnDelay": 60,
+      "model": "Warden", "modelHeight": 1.2,
+      "color": { "r": 1.0, "g": 0.5, "b": 0.1, "a": 1 }
+    },
+
+    {
+      "name": "Slagger", "level": 52, "rank": 4, "size": 1.9,
+      "maxHealth": 5000, "damage": 160, "attackInterval": 0.9, "attackRange": 2.2, "ranged": false,
+      "speed": 3.8, "aggroRadius": 8.0, "dropBatteries": 1, "dropPieces": 3,
+      "count": 5, "minDockDistance": 0, "respawnDelay": 20,
+      "model": "Slagger", "modelHeight": 0.75,
+      "color": { "r": 0.75, "g": 0.25, "b": 0.05, "a": 1 }
+    },
+    {
+      "name": "Arc Caster", "level": 57, "rank": 4, "size": 1.9,
+      "maxHealth": 9000, "damage": 240, "attackInterval": 1.2, "attackRange": 6.5, "ranged": true,
+      "speed": 2.6, "aggroRadius": 8.5, "dropBatteries": 3, "dropPieces": 5,
+      "count": 2, "minDockDistance": 0, "respawnDelay": 20,
+      "model": "ArcCaster", "modelHeight": 1.7,
+      "color": { "r": 0.9, "g": 0.6, "b": 0.1, "a": 1 }
+    },
+    {
+      "name": "Smelter", "passive": true, "rank": 4, "size": 1.8,
+      "maxHealth": 1800, "dropBatteries": 0, "dropPieces": 5,
+      "count": 0, "respawnDelay": 9,
+      "model": "Smelter", "modelHeight": 1.4,
+      "color": { "r": 1.0, "g": 0.5, "b": 0.1, "a": 1 }
+    },
+    {
+      "name": "Ore Cart", "passive": true, "flees": true, "rank": 4, "size": 1.5,
+      "maxHealth": 1400, "speed": 3.4, "dropBatteries": 0, "dropPieces": 4,
+      "count": 5, "minDockDistance": 0, "respawnDelay": 10,
+      "model": "OreCart", "modelHeight": 0.9,
+      "color": { "r": 1.0, "g": 0.5, "b": 0.1, "a": 1 }
+    }
+  ],
+
+  "places": [
+    { "def": "Sweeper", "x": -9.0, "z": 0.5, "yaw": 90 },
+    { "def": "Strongbox", "x": 9.5, "z": 1.5, "yaw": 270 },
+
+    { "def": "Foreman", "x": -19.5, "z": -7.0, "yaw": 0 },
+    { "def": "Scuttler", "x": -15.0, "z": 7.0, "yaw": 200 },
+    { "def": "Scuttler", "x": -14.2, "z": 6.0, "yaw": 230 },
+    { "def": "Scuttler", "x": -15.6, "z": 5.8, "yaw": 180 },
+
+    { "def": "Forklift", "x": 0.0, "z": -18.8, "yaw": 0 },
+    { "def": "Scuttler", "x": -4.0, "z": -11.5, "yaw": 90 },
+    { "def": "Scuttler", "x": -4.8, "z": -12.4, "yaw": 60 },
+    { "def": "Scuttler", "x": -3.4, "z": -12.6, "yaw": 120 },
+
+    { "def": "Gatekeeper", "x": 10.0, "z": 12.5, "yaw": 270 },
+    { "def": "Warden", "x": -23.0, "z": 11.6, "yaw": 90 },
+
+    { "def": "Mainframe", "x": -10.0, "z": 28.0, "yaw": 180 },
+    { "def": "Data Vault", "x": -16.5, "z": 19.5, "yaw": 180 },
+    { "def": "Warden Mk2", "x": -6.5, "z": 34.5, "yaw": 180 },
+
+    { "def": "Chiller", "x": 5.5, "z": 34.0, "yaw": 180 },
+
+    { "def": "Prototype Zero", "x": 28.0, "z": -4.0, "yaw": 0 },
+    { "def": "Prototype Vault", "x": 21.5, "z": 12.5, "yaw": 270 },
+    { "def": "Warden Mk3", "x": 31.5, "z": -18.0, "yaw": 0 },
+
+    { "def": "Core Guardian", "x": 28.0, "z": 53.0, "yaw": 180 },
+    { "def": "Slag Vault", "x": 18.5, "z": 47.5, "yaw": 90 },
+    { "def": "Warden Mk4", "x": 37.0, "z": 55.0, "yaw": 180 },
+    { "def": "Smelter", "x": 15.2, "z": 42.0, "yaw": 90 },
+    { "def": "Smelter", "x": 15.2, "z": 52.5, "yaw": 90 },
+    { "def": "Smelter", "x": 15.2, "z": 56.5, "yaw": 90 },
+    { "def": "Smelter", "x": 40.8, "z": 42.0, "yaw": 270 },
+    { "def": "Smelter", "x": 40.8, "z": 46.0, "yaw": 270 },
+    { "def": "Smelter", "x": 40.8, "z": 50.0, "yaw": 270 },
+    { "def": "Smelter", "x": 21.0, "z": 57.2, "yaw": 180 },
+    { "def": "Smelter", "x": 35.0, "z": 57.2, "yaw": 180 }
+  ],
+
+  "caches": [
+    { "room": "Main Corridor", "x": -24.6, "z": 11.6, "rank": 1, "pieces": 10, "valueTimes": 4, "refillSeconds": 180, "guard": "Warden" },
+    { "room": "Server Hall", "x": -4.6, "z": 35.6, "rank": 2, "pieces": 10, "valueTimes": 4, "refillSeconds": 180, "guard": "Warden Mk2" },
+    { "room": "Prototype Hangar", "x": 33.5, "z": -19.0, "rank": 3, "pieces": 10, "valueTimes": 4, "refillSeconds": 180, "guard": "Warden Mk3" },
+    { "room": "Foundry", "x": 39.5, "z": 56.0, "rank": 4, "pieces": 10, "valueTimes": 4, "refillSeconds": 180, "guard": "Warden Mk4" }
+  ]
+}

@@ -95,6 +95,8 @@ namespace RogueAI
             float fill = stats != null && stats.Capacity > 0 ? Mathf.Clamp01((float)load.Count / stats.Capacity) : 0f;
             Sfx.Play(Sfx.Id.Collect, 0.85f + 0.5f * fill);
             Telemetry.ScrapCollected();
+            if (p.Cache != null) p.Cache.Took(p);
+            Missions.Count("pieces");
             Absorbed?.Invoke();
         }
 

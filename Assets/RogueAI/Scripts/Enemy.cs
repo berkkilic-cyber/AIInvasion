@@ -16,6 +16,7 @@ namespace RogueAI
     /// keeps moving while it does. Only a robot whose Range beats that reach, and which
     /// keeps backing away, can hit it without being hit.
     /// </summary>
+    [System.Serializable]
     public class EnemyDef
     {
         public string name;
@@ -37,6 +38,39 @@ namespace RogueAI
         public float respawnDelay = 20f;
         public Color color;
 
+        // ---- Added in 1.1. The machines that use these are listed in Resources/Balance/balance.json. ----
+        /// <summary>Compared with the robot's level to decide how much damage lands. 0: no level (lab objects).</summary>
+        public int level;
+        /// <summary>"boss", "vault", "warden", or empty for an ordinary target.</summary>
+        public string kind = "";
+        /// <summary>Scrap paid straight into the wallet when it is destroyed.</summary>
+        public int reward;
+        /// <summary>Its prefab under Resources/Models, and how tall that model is before scaling.</summary>
+        public string model = "";
+        public float modelHeight;
+        public bool spinAroundX;
+        /// <summary>Degrees a second it can turn. 0: turns as fast as it likes.</summary>
+        public float turnRate;
+        /// <summary>Hits from inside this arc ahead of it only do frontShare of their damage.</summary>
+        public float frontArc;
+        public float frontShare = 1f;
+        /// <summary>Hits from inside this arc behind it do rearTimes their damage: the weak point.</summary>
+        public float rearArc;
+        public float rearTimes = 1f;
+        /// <summary>True: a hit on the weak point is not reduced by the level gap, so skill beats it early.</summary>
+        public bool rearIgnoresGap;
+        /// <summary>It can only attack what stands inside this arc ahead of it. 0: any direction.</summary>
+        public float attackArc;
+        /// <summary>How far from home it follows the robot. 0: the usual distance.</summary>
+        public float leash;
+        /// <summary>Seconds out of combat before it repairs itself, and the share of its health a second. 0: the usual.</summary>
+        public float regenDelay;
+        public float regenPerSecond;
+
+        public bool IsBoss => kind == "boss";
+        public bool IsVault => kind == "vault";
+        public bool IsWarden => kind == "warden";
+
         // Passive objects wear the colour of the scrap they drop.
         static readonly Color Rank1Object = new Color(0.62f, 0.64f, 0.68f);
         static readonly Color Rank2Object = new Color(0.25f, 0.5f, 0.95f);
@@ -49,7 +83,25 @@ namespace RogueAI
             return null;
         }
 
-        public static readonly EnemyDef[] All =
+        static EnemyDef[] all;
+
+        /// <summary>Every kind of target: the ones below, then the ones in balance.json.</summary>
+        public static EnemyDef[] All
+        {
+            get
+            {
+                if (all == null)
+                {
+                    var list = new List<EnemyDef>(BuiltIn);
+                    foreach (EnemyDef def in BuiltIn) def.level = Balance.LevelOf(def.name);
+                    list.AddRange(Balance.Data.enemies);
+                    all = list.ToArray();
+                }
+                return all;
+            }
+        }
+
+        static readonly EnemyDef[] BuiltIn =
         {
             // Hostile machines come first so they get their widely spaced homes before the
             // objects fill in around them.
@@ -202,7 +254,37 @@ namespace RogueAI
         public float Height => height;
         public bool IsDead => dead;
 
+        /// <summary>Its level, or 0 if it has none.</summary>
+        public int Level => Def == null ? 0 : Def.level;
+        /// <summary>How many levels it is above the robot. 0 or less: an even fight or easier.</summary>
+        public int Gap => Def == null || Def.level <= 0 ? 0 : Def.level - Balance.RobotLevel;
+        /// <summary>True while it is fighting the robot or was hit a moment ago: the HUD shows a boss's bar.</summary>
+        public bool Engaged => !dead && (chasing || Time.time - LastHitTime < 4f);
+        /// <summary>The last hit landed on the weak point.</summary>
+        public bool LastHitWeak { get; private set; }
+        /// <summary>Share of the last hit's damage that landed, after the level gap and armour.</summary>
+        public float LastHitShare { get; private set; } = 1f;
+        /// <summary>What destroying it pays into the wallet right now: a boss pays less after the first time.</summary>
+        public int RewardNow
+        {
+            get
+            {
+                if (Def == null || Def.reward <= 0) return 0;
+                if (Def.IsBoss && Balance.BossDefeats(Def.name) > 0) return Mathf.RoundToInt(Def.reward * Balance.Data.bossRepeatShare);
+                return Def.reward;
+            }
+        }
+
         public event System.Action<Enemy> Died;
+
+        // A machine far too strong says so once per kind each session.
+        static readonly HashSet<string> warned = new HashSet<string>();
+        bool fighting;          // from the first blow until it has repaired itself
+        float fightStart;
+        float rearDamage, allDamage;
+        Transform cone;
+        Material coneMaterial;
+        float coneFlashUntil;
 
         CharacterController cc;
         Vector3 home;
@@ -258,6 +340,7 @@ namespace RogueAI
             BuildBar();
             if (def.passive) BuildAlarm();
             if (def.ranged) BuildBeam();
+            if (def.attackArc > 0f) BuildCone();
 
             float radius = 0.42f * def.size;
             cc = gameObject.AddComponent<CharacterController>();
@@ -298,44 +381,54 @@ namespace RogueAI
 
             if (chasing)
             {
-                bool tooFar = fromHome.magnitude > LeashRadius || dist > Def.aggroRadius * 2f;
+                bool tooFar = fromHome.magnitude > (Def.leash > 0f ? Def.leash : LeashRadius) || dist > Def.aggroRadius * 2f;
                 if (playerSafe || tooFar) GiveUp();
             }
             else if (!playerSafe && dist < Def.aggroRadius && Time.time >= ignoreUntil)
             {
-                chasing = true;
+                StartChase();
             }
 
             Vector3 move = Vector3.zero;
             Vector3 face = Vector3.zero;
+            bool mobile = Def.speed > 0f;
             if (chasing)
             {
                 lastCombatTime = Time.time;
                 face = toPlayer;
 
                 // Keeps closing in while it attacks; there is no pause to exploit.
-                if (dist > Def.attackRange * 0.85f && dist > 0.01f) move = toPlayer / dist;
+                if (mobile && dist > Def.attackRange * 0.85f && dist > 0.01f) move = toPlayer / dist;
+                // One that only strikes ahead of itself can be dodged by getting round it.
+                bool inArc = Def.attackArc <= 0f || Vector3.Angle(transform.forward, toPlayer) <= Def.attackArc * 0.5f;
                 // A wall protects both ways: it cannot hit through one either.
-                if (dist <= Def.attackRange && Time.time >= nextAttack && !Territory.WallBetween(pos, player.transform.position)) Attack(player);
+                if (dist <= Def.attackRange && inArc && Time.time >= nextAttack && !Territory.WallBetween(pos, player.transform.position)) Attack(player);
             }
             else
             {
-                if (Time.time >= nextWander)
+                if (mobile)
                 {
-                    Vector2 r = Random.insideUnitCircle * 3f;
-                    wanderTarget = home + new Vector3(r.x, 0f, r.y);
-                    nextWander = Time.time + Random.Range(2f, 5f);
+                    if (Time.time >= nextWander)
+                    {
+                        Vector2 r = Random.insideUnitCircle * 3f;
+                        wanderTarget = home + new Vector3(r.x, 0f, r.y);
+                        nextWander = Time.time + Random.Range(2f, 5f);
+                    }
+                    Vector3 toWander = wanderTarget - pos;
+                    toWander.y = 0f;
+                    if (toWander.magnitude > 0.3f) move = toWander.normalized * 0.5f;
+                    face = move;
                 }
-                Vector3 toWander = wanderTarget - pos;
-                toWander.y = 0f;
-                if (toWander.magnitude > 0.3f) move = toWander.normalized * 0.5f;
-                face = move;
 
-                if (Health < Def.maxHealth && Time.time - lastCombatTime > RegenDelay)
+                float delay = Def.regenDelay > 0f ? Def.regenDelay : RegenDelay;
+                if (Health < Def.maxHealth && Time.time - lastCombatTime > delay)
                 {
-                    Health = Mathf.Min(Def.maxHealth, Health + Def.maxHealth * RegenPerSecond * Time.deltaTime);
+                    float rate = Def.regenPerSecond > 0f ? Def.regenPerSecond : RegenPerSecond;
+                    Health = Mathf.Min(Def.maxHealth, Health + Def.maxHealth * rate * Time.deltaTime);
                     UpdateBar();
                 }
+                // Repaired: the next blow starts a new fight.
+                if (fighting && Health >= Def.maxHealth) fighting = false;
             }
 
             cc.Move((move * Def.speed + Vector3.down * 9f) * Time.deltaTime);
@@ -343,8 +436,53 @@ namespace RogueAI
             if (face.sqrMagnitude > 0.01f)
             {
                 Quaternion look = Quaternion.LookRotation(face);
-                transform.rotation = Quaternion.Slerp(transform.rotation, look, 10f * Time.deltaTime);
+                transform.rotation = Def.turnRate > 0f
+                    ? Quaternion.RotateTowards(transform.rotation, look, Def.turnRate * Time.deltaTime)
+                    : Quaternion.Slerp(transform.rotation, look, 10f * Time.deltaTime);
             }
+
+            if (cone != null)
+            {
+                if (cone.gameObject.activeSelf != chasing) cone.gameObject.SetActive(chasing);
+                if (chasing && coneMaterial != null)
+                {
+                    // Brightens as the next strike comes due, and flashes when it lands.
+                    float charge = Mathf.Clamp01(1f - (nextAttack - Time.time) / Mathf.Max(0.1f, Def.attackInterval));
+                    float alpha = Time.time < coneFlashUntil ? 0.75f : Mathf.Lerp(0.14f, 0.38f, charge);
+                    coneMaterial.color = new Color(1f, 0.22f, 0.15f, alpha);
+                }
+            }
+        }
+
+        /// <summary>It has noticed the robot. The first time in a fight, it says so.</summary>
+        void StartChase()
+        {
+            if (chasing) return;
+            chasing = true;
+            if (fighting) return;
+
+            fighting = true;
+            fightStart = Time.time;
+            rearDamage = allDamage = 0f;
+            if (WarnTooStrong()) return;
+            if (Def.IsBoss)
+            {
+                Hud.Log(Def.name + " online. Level " + Def.level + " boss.");
+                Telemetry.BossStarted(Balance.Id(Def.name), Territory.RoomAt(home).name, Balance.RobotLevel,
+                    PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0);
+            }
+            else if (Def.IsVault) Hud.Log(Def.name + ". Armoured in front: get behind it.");
+        }
+
+        /// <summary>The "too strong" hint, once per kind of machine each session. True if it was shown.</summary>
+        bool WarnTooStrong()
+        {
+            if (Gap < Balance.Data.levelGap.dangerGap || warned.Contains(Def.name)) return false;
+            warned.Add(Def.name);
+            Hud.Log(Def.IsVault
+                ? Def.name + " is level " + Def.level + ": too strong head on. Its back is the weak point."
+                : Def.name + " is level " + Def.level + ": too strong for now. Grab the scrap and run.");
+            return true;
         }
 
         /// <summary>
@@ -513,7 +651,40 @@ namespace RogueAI
                 beam.enabled = true;
                 beamUntil = Time.time + 0.12f;
             }
+            if (cone != null)
+            {
+                coneFlashUntil = Time.time + 0.15f;
+                Fx.Burst(player.transform.position + Vector3.up * 0.4f, new Color(1f, 0.35f, 0.2f), 8);
+            }
             player.TakeDamage(Def.damage, Def.name);
+        }
+
+        /// <summary>
+        /// A hit from the robot. How much of it lands depends on the level gap (a machine
+        /// well above the robot shrugs most of it off) and on where it comes from: armour
+        /// in front, a weak point behind.
+        /// </summary>
+        public void TakeHit(float amount, Vector3 from)
+        {
+            if (dead || Def == null) return;
+
+            float gapShare = Def.level > 0 ? Balance.DamageShare(Gap) : 1f;
+            Vector3 toAttacker = from - transform.position;
+            toAttacker.y = 0f;
+            float angle = toAttacker.sqrMagnitude > 0.0001f ? Vector3.Angle(transform.forward, toAttacker) : 0f; // 0: dead ahead
+
+            bool rear = Def.rearTimes > 1f && angle >= 180f - Def.rearArc * 0.5f;
+            bool front = Def.frontShare < 1f && angle <= Def.frontArc * 0.5f;
+            float share = rear
+                ? Def.rearTimes * (Def.rearIgnoresGap ? 1f : gapShare)
+                : gapShare * (front ? Def.frontShare : 1f);
+
+            LastHitWeak = rear;
+            LastHitShare = share;
+            allDamage += amount * share;
+            if (rear) rearDamage += amount * share;
+            if (!Def.passive && !rear) WarnTooStrong();
+            TakeDamage(amount * share);
         }
 
         public void TakeDamage(float amount)
@@ -529,7 +700,7 @@ namespace RogueAI
             // Being shot always gets its attention, even from outside the aggro radius.
             PlayerHealth player = PlayerHealth.Instance;
             if (!Def.passive && player != null && !HomeDock.IsSafe(player.transform.position) && Time.time >= ignoreUntil)
-                chasing = true;
+                StartChase();
 
             // A passive object visibly shrinks as it is consumed.
             if (Def.passive && body != null)
@@ -545,11 +716,88 @@ namespace RogueAI
             Haptics.Light();
             Fx.Burst(transform.position + Vector3.up * (height * 0.5f), Def.color, 16);
             Pickup.Drop(transform.position, Def.rank, Def.dropBatteries, Def.dropPieces, 0.9f * Def.size, LootLifetime);
+            PayReward();
+            Missions.Count(Def.passive ? "objects" : "machines");
             Died?.Invoke(this);
             Destroy(gameObject);
         }
 
+        /// <summary>A boss or a vault pays straight into the wallet, so the prize cannot be lost on the way home.</summary>
+        void PayReward()
+        {
+            if (Def.reward <= 0) return;
+
+            int paid = RewardNow;
+            string room = Territory.RoomAt(home).name;
+            if (Wallet.Instance != null) Wallet.Instance.Add(paid);
+            Sfx.Play(Sfx.Id.Supply);
+            Haptics.Success();
+            Fx.Burst(transform.position + Vector3.up * (height * 0.6f), new Color(1f, 0.82f, 0.15f), 30);
+
+            if (Def.IsBoss)
+            {
+                bool first = Balance.BossDefeats(Def.name) == 0;
+                Balance.CountBossDefeat(Def.name);
+                Hud.Log(Def.name + " destroyed. +" + paid.ToString("N0") + " scrap.");
+                Telemetry.BossDefeated(Balance.Id(Def.name), room, Balance.RobotLevel, Mathf.RoundToInt(Time.time - fightStart), first, paid);
+                Missions.Count("bosses");
+                Missions.Reach("boss_" + Balance.Id(Def.name), 1);
+            }
+            else
+            {
+                Hud.Log(Def.name + " cracked. +" + paid.ToString("N0") + " scrap.");
+                string method = allDamage > 0f && rearDamage / allDamage > 0.5f ? "weak_point" : "damage";
+                Telemetry.ToughTargetDestroyed(Balance.Id(Def.name), room, Balance.RobotLevel, method, paid);
+                Missions.Count("vaults");
+            }
+        }
+
         // ---------- Visuals ----------
+
+        /// <summary>The floor in front of a machine that only strikes ahead: stay out of the red.</summary>
+        void BuildCone()
+        {
+            const int segments = 14;
+            var go = new GameObject("StrikeZone");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+
+            float half = Def.attackArc * 0.5f * Mathf.Deg2Rad;
+            var verts = new Vector3[segments + 2];
+            var tris = new int[segments * 3];
+            verts[0] = Vector3.zero;
+            for (int i = 0; i <= segments; i++)
+            {
+                float a = Mathf.Lerp(-half, half, i / (float)segments);
+                verts[i + 1] = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * Def.attackRange;
+            }
+            for (int i = 0; i < segments; i++)
+            {
+                tris[i * 3] = 0;
+                tris[i * 3 + 1] = i + 1;
+                tris[i * 3 + 2] = i + 2;
+            }
+            var mesh = new Mesh { vertices = verts, triangles = tris };
+            mesh.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            Shader shader = Shader.Find("Sprites/Default");
+            if (shader != null)
+            {
+                coneMaterial = new Material(shader) { color = new Color(1f, 0.22f, 0.15f, 0.2f) };
+                renderer.sharedMaterial = coneMaterial;
+            }
+            cone = go.transform;
+            go.SetActive(false);
+        }
+
+        void OnDestroy()
+        {
+            if (coneMaterial != null) Destroy(coneMaterial);
+        }
 
         void BuildBody()
         {
@@ -628,7 +876,14 @@ namespace RogueAI
             // Each kind has its own model; height is where the health bar goes.
             string model;
             float modelHeight;
-            switch (Def.name)
+            if (!string.IsNullOrEmpty(Def.model))
+            {
+                // A 1.1 machine names its model in balance.json.
+                model = Def.model;
+                modelHeight = Def.modelHeight;
+                spinAroundX = Def.spinAroundX;
+            }
+            else switch (Def.name)
             {
                 case "Sweeper": model = "Sweeper"; modelHeight = 0.52f; break;
                 case "Sentry": model = "Sentry"; modelHeight = 1.4f; break;
