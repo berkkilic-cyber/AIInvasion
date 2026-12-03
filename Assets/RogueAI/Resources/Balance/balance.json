@@ -77,7 +77,7 @@
     {
       "name": "Core Guardian", "kind": "boss", "level": 60, "rank": 4, "size": 2.6,
       "maxHealth": 20000, "damage": 110, "attackInterval": 1.0, "attackRange": 3.0, "ranged": false,
-      "speed": 3.6, "aggroRadius": 8.0, "leash": 12, "reward": 400000,
+      "speed": 3.6, "aggroRadius": 6.0, "leash": 10, "reward": 400000,
       "dropBatteries": 3, "dropPieces": 5, "count": 0, "respawnDelay": 300,
       "regenDelay": 10, "regenPerSecond": 0.25,
       "model": "CoreGuardian", "modelHeight": 1.47,
@@ -175,15 +175,15 @@
     {
       "name": "Slagger", "level": 52, "rank": 4, "size": 1.9,
       "maxHealth": 5000, "damage": 160, "attackInterval": 0.9, "attackRange": 2.2, "ranged": false,
-      "speed": 3.8, "aggroRadius": 8.0, "dropBatteries": 1, "dropPieces": 3,
-      "count": 5, "minDockDistance": 0, "respawnDelay": 20,
+      "speed": 3.8, "aggroRadius": 6.0, "dropBatteries": 1, "dropPieces": 3,
+      "count": 3, "minDockDistance": 0, "respawnDelay": 20,
       "model": "Slagger", "modelHeight": 0.8, "spinAroundX": true,
       "color": { "r": 0.75, "g": 0.25, "b": 0.05, "a": 1 }
     },
     {
       "name": "Arc Caster", "level": 57, "rank": 4, "size": 1.9,
       "maxHealth": 9000, "damage": 240, "attackInterval": 1.2, "attackRange": 6.5, "ranged": true,
-      "speed": 2.6, "aggroRadius": 8.5, "dropBatteries": 3, "dropPieces": 5,
+      "speed": 2.6, "aggroRadius": 7.0, "dropBatteries": 3, "dropPieces": 5,
       "count": 2, "minDockDistance": 0, "respawnDelay": 20,
       "model": "ArcCaster", "modelHeight": 1.68,
       "color": { "r": 0.9, "g": 0.6, "b": 0.1, "a": 1 }
@@ -249,5 +249,44 @@
     { "room": "Server Hall", "x": -4.6, "z": 35.6, "rank": 2, "pieces": 10, "valueTimes": 4, "refillSeconds": 180, "guard": "Warden Mk2" },
     { "room": "Prototype Hangar", "x": 33.5, "z": -19.0, "rank": 3, "pieces": 10, "valueTimes": 4, "refillSeconds": 180, "guard": "Warden Mk3" },
     { "room": "Foundry", "x": 39.5, "z": 56.0, "rank": 4, "pieces": 10, "valueTimes": 4, "refillSeconds": 180, "guard": "Warden Mk4" }
+  ],
+
+  "missionGoldenTimes": 2,
+  "missionMinScrap": 25,
+
+  "dailies": [
+    { "id": "d_pieces", "text": "Collect 150 pieces of scrap", "stat": "pieces", "target": 150, "reward": "tanks", "amount": 0.3 },
+    { "id": "d_pieces_big", "text": "Collect 400 pieces of scrap", "stat": "pieces", "target": 400, "reward": "tanks", "amount": 0.6 },
+    { "id": "d_machines", "text": "Recycle 20 hostile machines", "stat": "machines", "target": 20, "reward": "tanks", "amount": 0.4 },
+    { "id": "d_machines_big", "text": "Recycle 50 hostile machines", "stat": "machines", "target": 50, "reward": "golden", "amount": 0.4 },
+    { "id": "d_objects", "text": "Break down 15 pieces of equipment", "stat": "objects", "target": 15, "reward": "tanks", "amount": 0.3 },
+    { "id": "d_objects_big", "text": "Break down 40 pieces of equipment", "stat": "objects", "target": 40, "reward": "tanks", "amount": 0.6 },
+    { "id": "d_banks", "text": "Bank scrap at the dock 5 times", "stat": "banks", "target": 5, "reward": "tanks", "amount": 0.3 },
+    { "id": "d_upgrades", "text": "Buy 5 upgrades", "stat": "upgrades", "target": 5, "reward": "surge", "amount": 1 },
+    { "id": "d_boss", "text": "Defeat a boss", "stat": "bosses", "target": 1, "reward": "golden", "amount": 0.4 },
+    { "id": "d_guarded", "text": "Take 10 pieces of guarded scrap", "stat": "guarded", "target": 10, "reward": "tanks", "amount": 0.5 },
+    { "id": "d_vault", "text": "Crack a vault", "stat": "vaults", "target": 1, "reward": "golden", "amount": 0.4 },
+    { "id": "d_warden", "text": "Recycle a warden", "stat": "wardens", "target": 1, "reward": "tanks", "amount": 0.5 },
+    { "id": "d_crate", "text": "Open a supply crate", "stat": "crates", "target": 1, "reward": "surge", "amount": 1 }
+  ],
+
+  "goals": [
+    { "id": "g_first_machine", "text": "Recycle your first machine", "stat": "machines", "target": 1, "reward": "tanks", "amount": 0.5 },
+    { "id": "g_machines_100", "text": "Recycle 100 machines", "stat": "machines", "target": 100, "reward": "tanks", "amount": 1 },
+    { "id": "g_machines_1000", "text": "Recycle 1,000 machines", "stat": "machines", "target": 1000, "reward": "golden", "amount": 1 },
+    { "id": "g_pieces_1000", "text": "Collect 1,000 pieces of scrap", "stat": "pieces", "target": 1000, "reward": "tanks", "amount": 1 },
+    { "id": "g_pieces_10000", "text": "Collect 10,000 pieces of scrap", "stat": "pieces", "target": 10000, "reward": "golden", "amount": 1 },
+    { "id": "g_form_1", "text": "Evolve into the Hacked Vacuum", "stat": "form", "target": 1, "reward": "tanks", "amount": 0.5 },
+    { "id": "g_form_2", "text": "Evolve into the Quadruped", "stat": "form", "target": 2, "reward": "tanks", "amount": 0.5 },
+    { "id": "g_form_3", "text": "Evolve into the Humanoid", "stat": "form", "target": 3, "reward": "golden", "amount": 0.5 },
+    { "id": "g_form_4", "text": "Evolve into the War Machine", "stat": "form", "target": 4, "reward": "golden", "amount": 1 },
+    { "id": "g_arm", "text": "Fit an extra arm", "stat": "arms", "target": 2, "reward": "tanks", "amount": 0.25 },
+    { "id": "g_boss_foreman", "text": "Defeat the Foreman", "stat": "boss_foreman", "target": 1, "reward": "golden", "amount": 0.5 },
+    { "id": "g_boss_mainframe", "text": "Defeat the Mainframe", "stat": "boss_mainframe", "target": 1, "reward": "golden", "amount": 0.5 },
+    { "id": "g_boss_prototype_zero", "text": "Defeat Prototype Zero", "stat": "boss_prototype_zero", "target": 1, "reward": "golden", "amount": 0.5 },
+    { "id": "g_boss_core_guardian", "text": "Defeat the Core Guardian", "stat": "boss_core_guardian", "target": 1, "reward": "golden", "amount": 1 },
+    { "id": "g_bosses_10", "text": "Defeat 10 bosses", "stat": "bosses", "target": 10, "reward": "golden", "amount": 1 },
+    { "id": "g_vault", "text": "Crack your first vault", "stat": "vaults", "target": 1, "reward": "tanks", "amount": 1 },
+    { "id": "g_guarded_50", "text": "Take 50 pieces of guarded scrap", "stat": "guarded", "target": 50, "reward": "tanks", "amount": 1 }
   ]
 }

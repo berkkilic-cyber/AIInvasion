@@ -61,6 +61,9 @@ namespace RogueAI
             public EnemyDef[] enemies = new EnemyDef[0];
             public Place[] places = new Place[0];
             public Cache[] caches = new Cache[0];
+            /// <summary>A mission's golden crate is worth this many times its plain scrap; no reward is below the minimum.</summary>
+            public float missionGoldenTimes = 2f;
+            public int missionMinScrap = 25;
             public Missions.Def[] dailies = new Missions.Def[0];
             public Missions.Def[] goals = new Missions.Def[0];
         }

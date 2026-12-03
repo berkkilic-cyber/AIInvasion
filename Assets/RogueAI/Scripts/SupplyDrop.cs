@@ -68,6 +68,12 @@ namespace RogueAI
         /// <summary>Multiplies every hit the player lands while a surge runs.</summary>
         public static float DamageMultiplier => SurgeActive ? SurgeDamage : 1f;
 
+        /// <summary>A surge from somewhere other than a crate (a mission reward). It adds to one that is running.</summary>
+        public static void GrantSurge(int times = 1)
+        {
+            surgeUntil = Mathf.Max(Time.time, surgeUntil) + SurgeSeconds * Mathf.Max(1, times);
+        }
+
         // ---- The pad ----
         public bool PadReady => Time.time >= padReadyAt;
         public float PadSecondsLeft => Mathf.Max(0f, padReadyAt - Time.time);
@@ -240,6 +246,7 @@ namespace RogueAI
         {
             Sfx.Play(Sfx.Id.Supply);
             Haptics.Success();
+            Missions.Count("crates");
             if (reward == Reward.Surge)
             {
                 surgeUntil = Time.time + SurgeSeconds;

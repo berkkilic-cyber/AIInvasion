@@ -62,10 +62,14 @@ namespace RogueAI
         static readonly Color SurgeColor = new Color(0.9f, 0.25f, 0.2f);
         static readonly Color DangerColor = new Color(0.82f, 0.14f, 0.14f, 0.95f);
         static readonly Color BossColor = new Color(0.86f, 0.2f, 0.3f);
-        GUIStyle tagText;
+        GUIStyle tagText, smallRight, missionButton;
         Texture2D warningIcon;
         float bossShift; // how far the log line and the surge pill move down while a boss bar shows
         bool settingsOpen;
+        bool missionsOpen;
+        float hudBottom;  // level tags keep out of the status rows above this line
+        Rect lowRect;     // and off the load bar
+        Rect missionsRect;
         float eraseArmedUntil = -1f; // the erase button has to be tapped twice
         string logLine;
         float logUntil;
@@ -105,8 +109,8 @@ namespace RogueAI
             Vector2 p = new Vector2(screenPos.x / Scale, (Screen.height - screenPos.y) / Scale);
             if (Ads.Instance != null && Ads.Instance.Modal) return true;
             if (Shop.Instance != null && Shop.Instance.Open) return true;
-            if (Instance.settingsOpen) return true;
-            if (Instance.resetRect.Contains(p) || Instance.shopRect.Contains(p)) return true;
+            if (Instance.settingsOpen || Instance.missionsOpen) return true;
+            if (Instance.resetRect.Contains(p) || Instance.shopRect.Contains(p) || Instance.missionsRect.Contains(p)) return true;
             if (Instance.claimRect.Contains(p) || Instance.flashRect.Contains(p)) return true;
             if (!HomeDock.PlayerInRange) return false;
             for (int i = 0; i < Instance.panelButtons.Count; i++)
@@ -145,17 +149,22 @@ namespace RogueAI
 
             Enemy boss = EngagedBoss();
             bossShift = boss != null ? BossBarHeight : 0f;
-            if (!modal && !settingsOpen && !shopOpen) DrawLevelTags(scale);
+            Missions.Sync();
+            bool panelOpen = settingsOpen || shopOpen || missionsOpen;
+            hudBottom = top + 172f + bossShift;
+            if (!modal && !panelOpen) DrawLevelTags(scale);
+            lowRect = new Rect();
             DrawTargetProgress(scale);
             DrawStatus(stats, wallet, collector, left, right, top, width);
             if (boss != null) DrawBossBar(boss, left, top + 136f, width);
             if (ads != null && ads.BoostActive) DrawBoostPill(ads, right, top);
             if (SupplyDrop.SurgeActive) DrawSurgePill(right, top);
-            if (SupplyDrop.Instance != null && !modal && !shopOpen && !settingsOpen) DrawSupply(SupplyDrop.Instance, scale, left, width, top, bottom);
+            if (SupplyDrop.Instance != null && !modal && !panelOpen) DrawSupply(SupplyDrop.Instance, scale, left, width, top, bottom);
 
             if (modal) DrawModal(ads, collector, Screen.width / scale, Screen.height / scale);
             else if (settingsOpen) DrawSettings(stats, wallet, Screen.width / scale, Screen.height / scale);
             else if (shopOpen) DrawShop(shop, Screen.width / scale, Screen.height / scale);
+            else if (missionsOpen) DrawMissions(Screen.width / scale, Screen.height / scale);
             else if (HomeDock.PlayerInRange) DrawUpgradePanel(stats, wallet, left, width, bottom);
             else DrawLoad(stats, collector, left, width, top, bottom);
         }
@@ -177,7 +186,7 @@ namespace RogueAI
 
             resetRect = new Rect(right - 104f, top + 5f, 104f, 32f);
             GUI.backgroundColor = Tint(PillColor);
-            bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen;
+            bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen && !missionsOpen;
             if (Press(resetRect, "SETTINGS", buy) && free)
             {
                 settingsOpen = true;
@@ -228,8 +237,23 @@ namespace RogueAI
             }
             DrawBar(new Rect(left, top + 104f, width, 26f), goalFrac, GoalColor * 0.8f, goal);
 
+            // Missions: under the goal bar at the right, with the number of rewards waiting.
+            missionsRect = new Rect(right - 112f, top + 138f + bossShift, 112f, 30f);
+            int waiting = Missions.ClaimableCount;
+            GUI.backgroundColor = Tint(waiting > 0 ? BuyColor : PillColor);
+            if (Press(missionsRect, "MISSIONS", missionButton) && free) missionsOpen = true;
+            GUI.backgroundColor = Color.white;
+            if (waiting > 0)
+            {
+                Rect badge = new Rect(missionsRect.x - 9f, missionsRect.y - 7f, 22f, 22f);
+                GUI.backgroundColor = Tint(DangerColor);
+                GUI.Box(badge, GUIContent.none, round);
+                GUI.backgroundColor = Color.white;
+                GUI.Label(badge, waiting.ToString(), tagText);
+            }
+
             if (Time.time < logUntil && !string.IsNullOrEmpty(logLine))
-                Shadowed(new Rect(left, top + 136f + bossShift, width, 48f), "> " + logLine, logText);
+                Shadowed(new Rect(left, top + 136f + bossShift, width - 120f, 48f), "> " + logLine, logText);
         }
 
         // ---------- Low on the screen, near the thumb: the load ----------
@@ -239,6 +263,7 @@ namespace RogueAI
             float barWidth = Mathf.Min(width, 290f);
             float y = Portrait ? top + (bottom - top) * 0.68f : bottom - 62f;
             Rect bar = new Rect(left + (width - barWidth) * 0.5f, y, barWidth, 30f);
+            lowRect = new Rect(bar.x - 4f, bar.y - 4f, bar.width + 8f, 62f);
 
             float frac = stats.Capacity > 0 ? Mathf.Clamp01((float)collector.Filled / stats.Capacity) : 0f;
             DrawBar(bar, frac, LoadColor, "LOAD  " + collector.Filled + " / " + stats.Capacity);
@@ -338,6 +363,7 @@ namespace RogueAI
                 float iconRoom = danger ? 19f : 0f;
                 float w = tagText.CalcSize(new GUIContent(text)).x + 16f + iconRoom;
                 Rect r = new Rect(Mathf.Clamp(sp.x / scale - w * 0.5f, 4f, Mathf.Max(4f, Screen.width / scale - w - 4f)), (Screen.height - sp.y) / scale - 11f, w, 22f);
+                if (r.y < hudBottom || r.Overlaps(lowRect)) continue;
                 Fill(r, danger ? DangerColor : PillColor);
                 if (danger) Picture(new Rect(r.x + 6f, r.y + 3f, 16f, 16f), warningIcon);
                 GUI.contentColor = Tint(danger ? Color.white : gap >= rule.stretchGap ? GoalColor : TextColor);
@@ -358,6 +384,7 @@ namespace RogueAI
                 string text = full ? "GUARDED SCRAP  x" + cache.Def.valueTimes.ToString("0.#") : "REFILL  " + Clock(cache.RefillSecondsLeft);
                 float w = tagText.CalcSize(new GUIContent(text)).x + 16f;
                 Rect r = new Rect(Mathf.Clamp(sp.x / scale - w * 0.5f, 4f, Mathf.Max(4f, Screen.width / scale - w - 4f)), (Screen.height - sp.y) / scale - 11f, w, 22f);
+                if (r.y < hudBottom || r.Overlaps(lowRect)) continue;
                 Fill(r, PillColor);
                 GUI.contentColor = Tint(full ? Balance.Data.guardedColor : DimText);
                 GUI.Label(r, text, tagText);
@@ -506,10 +533,10 @@ namespace RogueAI
             Shadowed(r, "x" + ads.Multiplier.ToString("0.#") + "  " + Clock(ads.BoostSecondsLeft), barText);
         }
 
-        /// <summary>Under the goal bar, at the right.</summary>
+        /// <summary>Under the MISSIONS button, at the right.</summary>
         void DrawSurgePill(float right, float top)
         {
-            Rect r = new Rect(right - 124f, top + 136f + bossShift, 124f, 30f);
+            Rect r = new Rect(right - 124f, top + 174f + bossShift, 124f, 30f);
             Fill(r, SurgeColor);
             Shadowed(r, "DMG x3  " + Clock(SupplyDrop.SurgeSecondsLeft), barText);
         }
@@ -695,6 +722,96 @@ namespace RogueAI
             bool pressed = Press(new Rect(row.xMax - 114f, row.y + 8f, 106f, row.height - 16f), button, buy);
             GUI.backgroundColor = Color.white;
             return pressed;
+        }
+
+        /// <summary>
+        /// Missions: today's three, then the goals nearest to done. A finished one is claimed
+        /// with one tap; after that the same button offers the reward again for an ad.
+        /// </summary>
+        void DrawMissions(float screenWidth, float screenHeight)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0f, 0f, screenWidth, screenHeight), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            const float rowHeight = 64f;
+            System.Collections.Generic.List<Missions.Entry> dailies = Missions.Dailies;
+            System.Collections.Generic.List<Missions.Entry> goals = Missions.ShownGoals(4);
+            float w = Mathf.Min(screenWidth - 24f, 430f);
+            float h = 46f + 10f + 26f + rowHeight * dailies.Count + 4f + (goals.Count > 0 ? 26f + rowHeight * goals.Count : 0f) + 8f + 46f + 14f;
+            Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
+            Fill(card, PanelColor);
+            Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), "MISSIONS", header);
+
+            float y = card.y + 56f;
+            MissionHeading(card, y, "TODAY", "NEW IN " + LongClock(Missions.SecondsToMidnight));
+            y += 26f;
+            for (int i = 0; i < dailies.Count; i++, y += rowHeight) MissionRow(card, y, dailies[i]);
+            y += 4f;
+
+            if (goals.Count > 0)
+            {
+                MissionHeading(card, y, "GOALS", Missions.GoalsClaimed + " / " + Missions.Goals.Count + " DONE");
+                y += 26f;
+                for (int i = 0; i < goals.Count; i++, y += rowHeight) MissionRow(card, y, goals[i]);
+            }
+
+            GUI.backgroundColor = Tint(CardColor);
+            if (Press(new Rect(card.x + 20f, y + 8f, w - 40f, 46f), "CLOSE", buy))
+            {
+                missionsOpen = false;
+                Missions.Closed();
+            }
+            GUI.backgroundColor = Color.white;
+        }
+
+        void MissionHeading(Rect card, float y, string name, string note)
+        {
+            GUI.Label(new Rect(card.x + 20f, y, card.width - 40f, 24f), name, small);
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(card.x + 20f, y, card.width - 40f, 24f), note, smallRight);
+            GUI.contentColor = Color.white;
+        }
+
+        void MissionRow(Rect card, float y, Missions.Entry e)
+        {
+            Rect row = new Rect(card.x + 8f, y, card.width - 16f, 58f);
+            Fill(row, CardColor);
+            int done = Missions.Progress(e);
+            GUI.Label(new Rect(row.x + 12f, row.y + 5f, row.width - 134f, 24f), e.def.text, small);
+            GUI.contentColor = Tint(DimText);
+            GUI.Label(new Rect(row.x + 12f, row.y + 29f, row.width - 134f, 24f),
+                Short(done) + " / " + Short(e.def.target) + "    " + Missions.RewardLabel(e.def), small);
+            GUI.contentColor = Color.white;
+
+            Rect button = new Rect(row.xMax - 114f, row.y + 8f, 106f, row.height - 16f);
+            if (Missions.Claimable(e))
+            {
+                GUI.backgroundColor = Tint(BuyColor);
+                if (Press(button, Ads.Skipped ? "CLAIM x2" : "CLAIM", buy)) Missions.Claim(e);
+            }
+            else if (Missions.CanDouble(e))
+            {
+                GUI.backgroundColor = Tint(GoalColor * 0.85f);
+                if (Press(button, "x2  AD", buy)) Missions.Double(e);
+            }
+            else
+            {
+                // Not a button: how far along it is, or that it is done.
+                Fill(button, CannotBuyColor);
+                GUI.contentColor = Tint(DimText);
+                GUI.Label(button, Missions.IsClaimed(e) ? "DONE" : Mathf.FloorToInt(100f * done / e.def.target) + "%", chip);
+                GUI.contentColor = Color.white;
+            }
+            GUI.backgroundColor = Color.white;
+        }
+
+        static string LongClock(float seconds)
+        {
+            int minutes = Mathf.CeilToInt(seconds / 60f);
+            return minutes >= 60 ? (minutes / 60) + "H " + (minutes % 60) + "M" : minutes + "M";
         }
 
         /// <summary>The shop: a card over the game. Only what is on sale is listed, at the store's own price.</summary>
@@ -1078,6 +1195,8 @@ namespace RogueAI
             buy.hover.background = buy.active.background = buy.focused.background = roundTex;
             buy.hover.textColor = buy.focused.textColor = Color.white;
             buy.active.textColor = new Color(1f, 1f, 1f, 0.7f);
+            smallRight = new GUIStyle(small) { alignment = TextAnchor.UpperRight };
+            missionButton = new GUIStyle(buy) { fontSize = 17 };
         }
     }
 }

@@ -228,6 +228,23 @@ namespace RogueAI
 
         static readonly Door[] GatedDoors = System.Array.FindAll(Doors, d => d.gated);
 
+        /// <summary>True while the zone of this rank is shut behind its gate: its machines then leave the robot alone.</summary>
+        public static bool Sealed(int rank)
+        {
+            for (int d = 0; d < GatedDoors.Length; d++)
+                if (GatedDoors[d].rank == rank && GatedDoors[d].locked) return true;
+            return false;
+        }
+
+        /// <summary>How far a point is from the nearest gate into the zone of this rank; a long way if it has none.</summary>
+        public static float GateDistance(int rank, Vector3 p)
+        {
+            float best = float.MaxValue;
+            for (int d = 0; d < GatedDoors.Length; d++)
+                if (GatedDoors[d].rank == rank) best = Mathf.Min(best, (GatedDoors[d].Center - p).magnitude);
+            return best;
+        }
+
         /// <summary>
         /// True if a wall stands between two points. Doorways are open, so a shot through
         /// one still lands. Used to stop anything attacking through a wall.

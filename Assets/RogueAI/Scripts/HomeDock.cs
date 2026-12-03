@@ -51,6 +51,7 @@ namespace RogueAI
                 if (ads != null) amount = Mathf.RoundToInt(amount * ads.BankMultiplier); // the ad boost and the shop double pay out here
                 Wallet.Instance.Add(amount);
                 Telemetry.ScrapBanked(amount);
+                Missions.Count("banks");
                 Sfx.Play(Sfx.Id.Bank);
                 Haptics.Medium();
                 StartCoroutine(Pour(collector.transform, pieces));

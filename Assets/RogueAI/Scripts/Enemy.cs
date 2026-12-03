@@ -384,7 +384,7 @@ namespace RogueAI
                 bool tooFar = fromHome.magnitude > (Def.leash > 0f ? Def.leash : LeashRadius) || dist > Def.aggroRadius * 2f;
                 if (playerSafe || tooFar) GiveUp();
             }
-            else if (!playerSafe && dist < Def.aggroRadius && Time.time >= ignoreUntil)
+            else if (!playerSafe && dist < Def.aggroRadius && Time.time >= ignoreUntil && !Territory.Sealed(Def.rank))
             {
                 StartChase();
             }
@@ -718,6 +718,7 @@ namespace RogueAI
             Pickup.Drop(transform.position, Def.rank, Def.dropBatteries, Def.dropPieces, 0.9f * Def.size, LootLifetime);
             PayReward();
             Missions.Count(Def.passive ? "objects" : "machines");
+            if (Def.IsWarden) Missions.Count("wardens");
             Died?.Invoke(this);
             Destroy(gameObject);
         }

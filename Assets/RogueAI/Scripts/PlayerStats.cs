@@ -230,6 +230,7 @@ namespace RogueAI
             LastUpgrade = (int)t;
             Save();
             Telemetry.UpgradeBought(t.ToString().ToLowerInvariant(), levels[(int)t], spent, form);
+            Missions.Count("upgrades");
             Sfx.Play(Sfx.Id.Buy);
             Haptics.Light();
             Changed?.Invoke();
