@@ -191,12 +191,13 @@ namespace RogueAI
         public bool TryBuyArm()
         {
             if (ArmsMaxed) return false;
-            if (Wallet.Instance == null || !Wallet.Instance.TrySpend(ArmCost)) return false;
+            int spent = ArmCost;
+            if (Wallet.Instance == null || !Wallet.Instance.TrySpend(spent)) return false;
 
             extraArms++;
             LastUpgrade = ArmUpgrade;
             Save();
-            Telemetry.ArmBought(Arms, form);
+            Telemetry.ArmBought(Arms, spent, form);
             Sfx.Play(Sfx.Id.Buy);
             Haptics.Light();
             Changed?.Invoke();
@@ -216,12 +217,13 @@ namespace RogueAI
         public bool TryUpgrade(StatType t)
         {
             if (IsMaxed(t)) return false;
-            if (Wallet.Instance == null || !Wallet.Instance.TrySpend(Cost(t))) return false;
+            int spent = Cost(t);
+            if (Wallet.Instance == null || !Wallet.Instance.TrySpend(spent)) return false;
 
             levels[(int)t]++;
             LastUpgrade = (int)t;
             Save();
-            Telemetry.UpgradeBought(t.ToString(), levels[(int)t], form);
+            Telemetry.UpgradeBought(t.ToString().ToLowerInvariant(), levels[(int)t], spent, form);
             Sfx.Play(Sfx.Id.Buy);
             Haptics.Light();
             Changed?.Invoke();
@@ -237,7 +239,7 @@ namespace RogueAI
             // The new body comes fully fitted: any stat left behind is lifted to the old cap.
             for (int i = 0; i < StatCount; i++) levels[i] = Mathf.Max(levels[i], LevelFloor);
             Save();
-            Telemetry.Evolved(form, FormName);
+            Telemetry.FormReached(form, FormName);
             Sfx.Play(Sfx.Id.Evolve);
             Haptics.Heavy();
             Changed?.Invoke();

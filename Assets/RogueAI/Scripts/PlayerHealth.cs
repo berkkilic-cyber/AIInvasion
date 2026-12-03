@@ -22,6 +22,8 @@ namespace RogueAI
         public event System.Action Died;
 
         float invulnerableUntil;
+        string destroyedBy = "unknown";
+        bool reviveOffered;
 
         void Awake()
         {
@@ -35,11 +37,15 @@ namespace RogueAI
                 Current = Mathf.Min(Max, Current + Max * dockHealPerSecond * Time.deltaTime);
 
             if (Current > Max) Current = Max; // after a reset
+
+            Telemetry.Tick(transform.position, Time.deltaTime);
         }
 
-        public void TakeDamage(float amount)
+        /// <param name="source">What dealt the damage, for the statistics: an enemy's name.</param>
+        public void TakeDamage(float amount, string source = null)
         {
             if (Invulnerable || amount <= 0f) return;
+            if (source != null) destroyedBy = source;
 
             Current -= amount;
             if (Current <= 0f)
@@ -57,12 +63,9 @@ namespace RogueAI
 
         void Die()
         {
-            Collector load = GetComponent<Collector>();
-            Telemetry.UnitDestroyed(PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0,
-                Territory.RoomAt(transform.position).name, load != null ? load.Carried : 0);
-
             // One chance per outing to get up on the spot for an ad; otherwise back to the dock.
-            if (Ads.Instance != null && Ads.Instance.OfferRevive(Revive, Respawn))
+            reviveOffered = Ads.Instance != null && Ads.Instance.OfferRevive(Revive, Respawn);
+            if (reviveOffered)
             {
                 Current = 0f;
                 return;
@@ -70,8 +73,17 @@ namespace RogueAI
             Respawn();
         }
 
+        /// <summary>Tells the statistics how this destruction ended, wherever the robot still lies.</summary>
+        void Report(int scrapLost)
+        {
+            Telemetry.RobotDestroyed(Territory.RoomAt(transform.position).name, destroyedBy, scrapLost,
+                PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0);
+        }
+
         void Revive()
         {
+            Report(0);
+            Telemetry.ReviveUsed(true, Ads.Skipped ? "free" : "ad", true);
             Current = Max;
             invulnerableUntil = Time.time + (Ads.Instance != null ? Ads.Instance.ReviveShield : respawnInvulnerability);
             Hud.Log("Emergency reboot. Load intact.");
@@ -83,6 +95,8 @@ namespace RogueAI
 
             Collector collector = GetComponent<Collector>();
             int lost = collector != null ? collector.DropLoad(where) : 0;
+            Report(lost);
+            Telemetry.ReviveUsed(false, "none", reviveOffered);
 
             // A CharacterController ignores direct position changes while enabled.
             CharacterController cc = GetComponent<CharacterController>();

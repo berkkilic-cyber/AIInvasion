@@ -513,7 +513,7 @@ namespace RogueAI
                 beam.enabled = true;
                 beamUntil = Time.time + 0.12f;
             }
-            player.TakeDamage(Def.damage);
+            player.TakeDamage(Def.damage, Def.name);
         }
 
         public void TakeDamage(float amount)

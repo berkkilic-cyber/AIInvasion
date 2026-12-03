@@ -53,6 +53,7 @@ namespace RogueAI
         float padReadyAt;
         Reward padReward;
         float flashAt, flashUntil = -1f;
+        bool flashOpen, padOpen; // an ad offer is on screen, for the statistics
         Reward flashReward;
         static float surgeUntil = -1f;
 
@@ -123,7 +124,24 @@ namespace RogueAI
                     flashReward = Random.value < FlashSurgeChance && !SurgeActive ? Reward.Surge : Reward.Scrap;
                     flashUntil = Time.time + FlashSeconds;
                     flashAt = flashUntil + Random.Range(FlashMinGap, FlashMaxGap);
+                    flashOpen = !Ads.Skipped;
+                    if (flashOpen) Telemetry.AdOffered("supply_flash");
                 }
+            }
+            if (flashOpen && !FlashActive)
+            {
+                flashOpen = false;
+                Telemetry.AdSkipped("supply_flash", "expired");
+            }
+
+            // The pad's offer is made when the robot stands on a ready pad, and turned
+            // down when it walks off again.
+            if (Ads.Instance == null || !Ads.Instance.Modal) // an ad on screen changes nothing
+            {
+                bool onOffer = PadReady && PlayerOnPad && Ads.Available && !Ads.Skipped;
+                if (onOffer && !padOpen) Telemetry.AdOffered("supply_pad");
+                else if (!onOffer && padOpen) Telemetry.AdSkipped("supply_pad", "declined");
+                padOpen = onOffer;
             }
 
             bool ready = PadReady;
@@ -158,7 +176,8 @@ namespace RogueAI
         {
             if (!PadReady || !PlayerOnPad) return;
             Reward reward = padReward;
-            AfterAd(() =>
+            padOpen = false;
+            AfterAd("supply_pad", () =>
             {
                 Pay(reward, PadShare);
                 padReadyAt = Time.time + PadCooldown;
@@ -172,13 +191,14 @@ namespace RogueAI
             if (!FlashActive) return;
             Reward reward = flashReward;
             flashUntil = -1f;
-            AfterAd(() => Pay(reward, FlashShare));
+            flashOpen = false;
+            AfterAd("supply_flash", () => Pay(reward, FlashShare));
         }
 
         /// <summary>Without an ad system the reward is simply free.</summary>
-        static void AfterAd(System.Action reward)
+        static void AfterAd(string placement, System.Action reward)
         {
-            if (Ads.Instance != null) Ads.Instance.Watch(reward);
+            if (Ads.Instance != null) Ads.Instance.Watch(reward, placement);
             else reward();
         }
 

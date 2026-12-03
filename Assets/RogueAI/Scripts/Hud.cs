@@ -175,7 +175,11 @@ namespace RogueAI
             }
             shopRect = Shop.Instance != null ? new Rect(resetRect.x - 80f, resetRect.y, 72f, 32f) : new Rect();
             GUI.backgroundColor = Tint(GoalColor * 0.85f);
-            if (Shop.Instance != null && Press(shopRect, "SHOP", buy) && free) Shop.Instance.Open = true;
+            if (Shop.Instance != null && Press(shopRect, "SHOP", buy) && free)
+            {
+                Shop.Instance.Open = true;
+                Telemetry.ShopOpened();
+            }
             GUI.backgroundColor = Color.white;
 
             // Who and where: form, rank, zone.

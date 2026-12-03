@@ -129,6 +129,8 @@ namespace RogueAI
         void PurchasePending(PendingOrder order)
         {
             Grant(order, true);
+            foreach (CartItem item in order.CartOrdered.Items())
+                if (Index(item.Product) >= 0) Telemetry.PurchaseCompleted(item.Product.definition.id);
             store.ConfirmPurchase(order);
             Busy = false;
         }
@@ -226,6 +228,7 @@ namespace RogueAI
                 return;
             }
             Busy = true;
+            Telemetry.PurchaseStarted(StoreIds[product]);
             store.PurchaseProduct(item);
         }
 

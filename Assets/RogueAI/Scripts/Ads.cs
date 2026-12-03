@@ -37,6 +37,9 @@ namespace RogueAI
         System.Action onRevive, onDecline;
 
         System.Action reward, fallback;
+        string placement;   // which offer the running ad belongs to, for the statistics
+        bool realAd;        // false when the no-ads pass paid out without one
+        bool loadFailed;    // the ad network had nothing to show
         bool editorAd;
         float adEnds;
         float timeScaleBefore = 1f;
@@ -81,6 +84,13 @@ namespace RogueAI
         {
             if (HomeDock.PlayerInRange) reviveUsed = false; // a fresh outing
 
+            // An offer left to run out counts as skipped.
+            if (haulOffer > 0 && Time.time >= haulOfferUntil)
+            {
+                haulOffer = 0;
+                if (!Skipped) Telemetry.AdSkipped("haul", "expired");
+            }
+
             AdNetwork.Tick();
             if (Playing && editorAd && Time.unscaledTime >= adEnds) Finish(true);
         }
@@ -90,6 +100,14 @@ namespace RogueAI
         {
             Playing = false;
             Time.timeScale = timeScaleBefore;
+            if (realAd)
+            {
+                if (earned) Telemetry.AdWatched(placement);
+                else Telemetry.AdSkipped(placement, loadFailed ? "load_failed" : "closed_early");
+            }
+            // Every reward paid out, with or without an ad in front of it.
+            if (earned) Telemetry.RewardClaimed(placement, realAd ? "ad" : "free");
+            realAd = loadFailed = false;
             System.Action next = earned ? reward : fallback;
             reward = fallback = null;
             if (next != null) next();
@@ -103,7 +121,7 @@ namespace RogueAI
                 boostsWatched++;
                 boostUntil = Time.time + BoostDuration;
                 Hud.Log("Overclock engaged. Scrap value x" + Multiplier.ToString("0.#") + " for five minutes.");
-            });
+            }, "boost");
         }
 
         /// <summary>Called by the dock after a load is banked.</summary>
@@ -112,6 +130,7 @@ namespace RogueAI
             if (amount <= 0 || pieces < capacity * HaulOfferMinFill) return;
             haulOffer = amount;
             haulOfferUntil = Time.time + HaulOfferSeconds;
+            if (!Skipped) Telemetry.AdOffered("haul");
         }
 
         public void WatchHaul()
@@ -123,7 +142,7 @@ namespace RogueAI
             {
                 if (Wallet.Instance != null) Wallet.Instance.Add(amount);
                 Hud.Log("Haul duplicated. +" + amount + " scrap.");
-            });
+            }, "haul");
         }
 
         /// <summary>
@@ -139,6 +158,7 @@ namespace RogueAI
             DeathPrompt = true;
             timeScaleBefore = Time.timeScale;
             Time.timeScale = 0f;
+            if (!Skipped) Telemetry.AdOffered("revive");
             return true;
         }
 
@@ -149,7 +169,7 @@ namespace RogueAI
             reviveUsed = true;
             // The pause carries straight on into the ad. An ad that fails or is closed
             // early counts as declining.
-            Show(onRevive, onDecline, true);
+            Show(onRevive, "revive", onDecline, true);
         }
 
         public void DeclineRevive()
@@ -157,15 +177,16 @@ namespace RogueAI
             if (!DeathPrompt) return;
             DeathPrompt = false;
             Time.timeScale = timeScaleBefore;
+            if (!Skipped) Telemetry.AdSkipped("revive", "declined");
             if (onDecline != null) onDecline();
         }
 
         public float ReviveShield => ReviveInvulnerability;
 
         /// <summary>Any other offer: shows an ad, then runs the reward.</summary>
-        public void Watch(System.Action then)
+        public void Watch(System.Action then, string placement)
         {
-            Show(then);
+            Show(then, placement);
         }
 
         /// <summary>
@@ -173,12 +194,14 @@ namespace RogueAI
         /// reward was earned, or <paramref name="otherwise"/> if not. With the no-ads pass it
         /// pays at once. <paramref name="paused"/> says the game is paused already.
         /// </summary>
-        void Show(System.Action then, System.Action otherwise = null, bool paused = false)
+        void Show(System.Action then, string where, System.Action otherwise = null, bool paused = false)
         {
             if (Modal) return;
             if (!paused) timeScaleBefore = Time.timeScale;
             reward = then;
             fallback = otherwise;
+            placement = where;
+            realAd = !Skipped;
 
             if (Skipped)
             {
@@ -190,7 +213,11 @@ namespace RogueAI
             Playing = true;
             editorAd = Application.isEditor;
             if (editorAd) adEnds = Time.unscaledTime + PlaceholderAdSeconds;
-            else if (!AdNetwork.Show(Finish)) Finish(false);
+            else if (!AdNetwork.Show(Finish))
+            {
+                loadFailed = true;
+                Finish(false);
+            }
         }
     }
 }

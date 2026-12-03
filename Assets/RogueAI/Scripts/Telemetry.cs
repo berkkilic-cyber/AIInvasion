@@ -79,38 +79,186 @@ namespace RogueAI
             }
         }
 
+        // ---------- Clocks the events read ----------
+
+        const string PlayKey = "rogueai.playseconds";
+        const string FirstKey = "rogueai.first.";
+        const float SaveEvery = 30f;
+        const float RoomSettle = 1f; // a doorway brushed in passing is not a visit
+
+        static float playSeconds = -1f, savedAt, runStart;
+        static bool onDock = true;
+        static string room, roomCandidate;
+        static readonly System.Collections.Generic.HashSet<string> firstSent = new System.Collections.Generic.HashSet<string>();
+        static float roomCandidateAt;
+
+        /// <summary>Time actually played on this install, in seconds. Pauses and ads do not count.</summary>
+        static float PlaySeconds
+        {
+            get
+            {
+                if (playSeconds < 0f) playSeconds = savedAt = PlayerPrefs.GetFloat(PlayKey, 0f);
+                return playSeconds;
+            }
+        }
+
+        static int MinutesPlayed => Mathf.FloorToInt(PlaySeconds / 60f);
+
+        /// <summary>
+        /// Called every frame by the robot. Keeps the play clock, times each outing from
+        /// the dock, and reports a room once the robot has settled in it.
+        /// </summary>
+        public static void Tick(Vector3 position, float deltaTime)
+        {
+            playSeconds = PlaySeconds + deltaTime;
+            if (playSeconds - savedAt >= SaveEvery)
+            {
+                savedAt = playSeconds;
+                PlayerPrefs.SetFloat(PlayKey, playSeconds);
+            }
+
+            bool docked = HomeDock.PlayerInRange;
+            if (onDock && !docked) runStart = playSeconds;
+            onDock = docked;
+
+            string here = Territory.RoomAt(position).name;
+            if (room == null) room = here; // where the game starts is not an entry
+            if (here == room) roomCandidate = null;
+            else if (here != roomCandidate)
+            {
+                roomCandidate = here;
+                roomCandidateAt = playSeconds;
+            }
+            else if (playSeconds - roomCandidateAt >= RoomSettle)
+            {
+                room = here;
+                roomCandidate = null;
+                PlayerStats stats = PlayerStats.Instance;
+                Send(new CustomEvent("room_entered") { { "room", room }, { "form", stats != null ? stats.Form : 0 } });
+            }
+        }
+
         // ---------- What the game reports ----------
+        // Names and parameters are lowercase with underscores. Nothing here identifies
+        // a person: only what happened in the game.
 
-        public static void UpgradeBought(string stat, int level, int form)
+        public static void UpgradeBought(string stat, int level, int scrapSpent, int form)
         {
-            Send(new CustomEvent("upgradeBought") { { "stat", stat }, { "level", level }, { "form", form } });
+            Send(new CustomEvent("upgrade_bought") { { "stat", stat }, { "level", level }, { "scrap_spent", scrapSpent }, { "form", form } });
+            First("first_upgrade");
         }
 
-        public static void ArmBought(int arms, int form)
+        public static void ArmBought(int arms, int scrapSpent, int form)
         {
-            Send(new CustomEvent("armBought") { { "arms", arms }, { "form", form } });
+            Send(new CustomEvent("arm_bought") { { "arms", arms }, { "scrap_spent", scrapSpent }, { "form", form } });
+            First("first_upgrade");
         }
 
-        public static void Evolved(int form, string formName)
+        public static void FormReached(int form, string formName)
         {
-            Send(new CustomEvent("evolved") { { "form", form }, { "formName", formName } });
+            Send(new CustomEvent("form_reached") { { "form", form }, { "form_name", formName }, { "minutes_played", MinutesPlayed } });
         }
 
-        public static void UnitDestroyed(int form, string room, int carried)
+        public static void ScrapCollected()
         {
-            Send(new CustomEvent("unitDestroyed") { { "form", form }, { "room", room }, { "carried", carried } });
+            First("first_scrap_collected");
         }
 
-        static void Send(CustomEvent e)
+        public static void ScrapBanked(int amount)
         {
-            if (!Live || !Enabled || !allowed) return;
+            Send(new CustomEvent("scrap_banked") { { "amount", amount }, { "run_seconds", Mathf.RoundToInt(PlaySeconds - runStart) } });
+            First("first_bank");
+        }
+
+        /// <summary>Sent once the outcome is known, so the scrap lost is what really stayed behind.</summary>
+        public static void RobotDestroyed(string room, string destroyedBy, int scrapLost, int form)
+        {
+            Send(new CustomEvent("robot_destroyed") { { "room", room }, { "destroyed_by", destroyedBy }, { "scrap_lost", scrapLost }, { "form", form } });
+        }
+
+        /// <summary>How a destruction ended. Method is "ad", "free" (no-ads pass) or "none".</summary>
+        public static void ReviveUsed(bool used, string method, bool offered)
+        {
+            Send(new CustomEvent("revive_used") { { "used", used }, { "method", method }, { "offered", offered } });
+        }
+
+        public static void AdOffered(string placement)
+        {
+            Send(new CustomEvent("ad_offered") { { "placement", placement } });
+        }
+
+        public static void AdWatched(string placement)
+        {
+            Send(new CustomEvent("ad_watched") { { "placement", placement } });
+        }
+
+        /// <summary>Reason is "declined", "expired", "closed_early" or "load_failed".</summary>
+        public static void AdSkipped(string placement, string reason)
+        {
+            Send(new CustomEvent("ad_skipped") { { "placement", placement }, { "reason", reason } });
+        }
+
+        /// <summary>A reward was paid out. Method is "ad", or "free" for owners of the no-ads pass.</summary>
+        public static void RewardClaimed(string placement, string method)
+        {
+            Send(new CustomEvent("reward_claimed") { { "placement", placement }, { "method", method } });
+        }
+
+        public static void ShopOpened()
+        {
+            Send(new CustomEvent("shop_opened"));
+        }
+
+        public static void PurchaseStarted(string productId)
+        {
+            Send(new CustomEvent("purchase_started") { { "product_id", productId } });
+        }
+
+        public static void PurchaseCompleted(string productId)
+        {
+            Send(new CustomEvent("purchase_completed") { { "product_id", productId } });
+        }
+
+        /// <summary>
+        /// A first-session step, reported once per install. A player who already had
+        /// progress when these events arrived (an update from 1.0) is not a first session.
+        /// </summary>
+        static void First(string step)
+        {
+            if (firstSent.Contains(step) || !Live || !Enabled || !allowed) return;
+            if (PlayerPrefs.GetInt(FirstKey + "checked", 0) == 0)
+            {
+                PlayerPrefs.SetInt(FirstKey + "checked", 1);
+                PlayerStats stats = PlayerStats.Instance;
+                bool veteran = (stats != null && (stats.Form > 0 || stats.TotalLevel > 0 || stats.Arms > 1))
+                    || (Wallet.Instance != null && Wallet.Instance.Scrap > 0);
+                if (veteran)
+                    foreach (string s in new[] { "first_scrap_collected", "first_bank", "first_upgrade" })
+                        PlayerPrefs.SetInt(FirstKey + s, 1);
+            }
+
+            if (PlayerPrefs.GetInt(FirstKey + step, 0) == 1)
+            {
+                firstSent.Add(step);
+                return;
+            }
+            if (!Send(new CustomEvent(step) { { "seconds_played", Mathf.RoundToInt(PlaySeconds) } })) return;
+            PlayerPrefs.SetInt(FirstKey + step, 1); // only once it has really gone out
+            firstSent.Add(step);
+        }
+
+        static bool Send(CustomEvent e)
+        {
+            if (!Live || !Enabled || !allowed) return false;
             try
             {
                 AnalyticsService.Instance.RecordEvent(e);
+                return true;
             }
             catch (Exception ex)
             {
                 Debug.LogWarning("Analytics event dropped: " + ex.Message);
+                return false;
             }
         }
     }
