@@ -377,8 +377,9 @@ tables, product list and event list, is `docs/night-1.1/REPORT-build12.md`; in s
   unboosted and 4 hours at x4 to reach the final form (`economy/retune13.py`), then set again
   from two scripted games played start to finish (`economy/run-*-b12.log`, `economy/measured.py`,
   `economy/retune14.py`): form multipliers 0.28, 4.32, 20.02, 29.76, 13.7 and Evolve prices
-  120, 20,000, 1,000,000, 1,420,000. The scripted player reaches the final form in about 3.9
-  hours with every boost (ads included) and 14.3 hours with none. The tables in 6e and 6f are
+  120, 20,000, 1,000,000, 1,420,000. The scripted player reaches the final form in 2.2 hours
+  of play with every boost (3.4 hours counting its ads; played on these prices) and about 14.3
+  hours with none (projected). The tables in 6e and 6f are
   superseded by the ones in the report.
 - **Frenzy Room.** Its level follows the robot (one below it) until something in it is
   destroyed; rewards are sized in tanks; stages count clears; new entry card and clear screen.

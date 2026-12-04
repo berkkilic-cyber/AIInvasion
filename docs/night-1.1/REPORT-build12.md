@@ -6,7 +6,7 @@
 - **Nothing was uploaded, submitted, published or pushed.** Ad unit IDs, the two existing product IDs, signing and bundle settings are untouched.
 - **Purchasing is in the archive:** `UnityFramework` links `StoreKit.framework`, Unity IAP's code is in the build, and all ten product IDs are in it.
 - **Parts A to G are all done.** Nothing was skipped. What could only be partly proven without a phone, a store or a dashboard is listed under "Partly done, skipped, not verified".
-- **The economy was set twice.** Part A solved prices from a model. Two scripted games, played start to finish, then showed the game was still about half as long as you asked (final form in 88 minutes of play with every boost, 8 hours with none), so the middle three forms were raised by 1.65. On the final prices the scripted player reaches the final form in **about 3.9 hours with every boost (ads included) and 14.3 hours with none**; a player at 90% of its pace takes 4.4 and 15.9. Both tables, the measured times and how to change the pace with one command are under "Scripted games and the final prices".
+- **The economy was set twice.** Part A solved prices from a model. Two scripted games, played start to finish, then showed the game was still about half as long as you asked (final form in 88 minutes of play with every boost, 8 hours with none), so the middle three forms were raised by 1.65. On the final prices the every-boost game was played again and reached the final form in **2.2 hours of play, 3.4 hours with its 142 ads**; the no-boost game is projected at **14.3 hours** (not replayed). A player at 85% of the script's pace takes 4.0 and 16.9. The two ranges you gave cannot both be hit by one player, and why is explained with the tables. Both tables, the measured times and how to change the pace with one command are under "Scripted games and the final prices".
 - **Your editor save** was backed up before the night (`docs/night-1.1/save-backup/`), checked on the final prices (Quadruped, levels 35/30/45/45, 11,693 scrap, 4 arms, 5 cores paid on load, no errors or warnings) and put back exactly as it was.
 - **Three things only you can do before submitting:** create the eight new products in App Store Connect or switch off the ones you do not want (Part E); define the events in Event Manager (Part G, item 24); play it on a phone in the order under "What to test first on your phone".
 - **One gap left open on purpose:** a War Machine with everything at MAX has nothing to spend scrap on. It is described, with the smallest fix, under "Never a point with nothing to spend on or aim for".
@@ -340,16 +340,22 @@ Each of the three middle forms now costs the scripted player 1.65 times the scra
 
 ### Time table 1: a player using every boost (Double Scrap and every ad)
 
-| Form | Scripted player, play | Scripted player, with ads |
-|---|---|---|
-| Vacuum Unit | 0.4 min | 1 min |
-| Hacked Vacuum | 6 min | 10 min |
-| Quadruped | 26 min | 41 min |
-| Humanoid | 119 min | 3 h 5 min |
-| **Reach the final form** | **2.5 h** | **3.9 h** (about 168 ads) |
-| War Machine, everything MAX | + 2.9 h | + about 4.5 h |
+Measured: the script played this game on the final prices (`economy/run-boosted-final-b12.log`).
+
+| Form | Play | Ads taken | With ads at 30 s each |
+|---|---|---|---|
+| Vacuum Unit | 0.5 min | 8 | 4.5 min |
+| Hacked Vacuum | 5.4 min | 10 | 10 min |
+| Quadruped | 35.6 min | 36 | 54 min |
+| Humanoid | 93.2 min | 88 | 2 h 17 min |
+| **Reach the final form** | **134.6 min (2.2 h)** | **142** | **3.4 h** |
+| War Machine, everything MAX | + 2.9 h (30.5 million scrap left at 177,000 a minute) | | + about 4.2 h |
+
+Destroyed once (a Crusher in the Quadruped form; revived with an ad).
 
 ### Time table 2: a player using no boost
+
+Projected from the measured no-boost game (not replayed: it is four to five hours of editor time).
 
 | Form | Scripted player |
 |---|---|
@@ -360,31 +366,44 @@ Each of the three middle forms now costs the scripted player 1.65 times the scra
 | **Reach the final form** | **14.3 h** |
 | War Machine, everything MAX | + about 31 h |
 
-How these were made: the measured time in each form, plus the extra scrap the form now costs divided by the rate the script was banking in the last 40% of that form (`economy/measured.py`). The every-boost game was then played again on the final prices; see "Check run" below.
+How table 2 was made: the measured time in each form, plus the extra scrap the form now costs divided by the rate the script was banking in the last 40% of that form (`economy/measured.py`). The same method put the every-boost game at 2.5 h of play; played for real it took 2.2 h, with single forms off by up to a third in either direction (see "Check run" below). Read table 2 as 13 to 15 hours.
 
 The same two numbers for players slower than the script:
 
 | Pace against the script | Every boost, with ads | No boost |
 |---|---|---|
-| the script itself | 3.9 h | 14.3 h |
-| 90% | 4.4 h | 15.9 h |
-| 80% | 4.9 h | 17.9 h |
-| 60% | 6.6 h | 23.9 h |
+| the script itself | 3.4 h | 14.3 h |
+| 90% | 3.8 h | 15.9 h |
+| 85% | 4.0 h | 16.9 h |
+| 70% | 4.9 h | 20.5 h |
+| 60% | 5.7 h | 23.9 h |
 
 Decisions made for you here:
-- **Whose 4 to 5 hours.** Your ranges do not say how good the player is, and the price that fits depends on it entirely. I tuned for a player a little slower than the script (about 90%): 4.4 h with every boost, 15.9 h with none. My reason: your own 55 minutes on build 11 is about what the script would have done there, so you play close to its pace; and since late income is limited by respawn, an attentive player cannot be far below it either.
+- **Whose 4 to 5 hours.** Your ranges do not say how good the player is, and the price that fits depends on it entirely. I aimed at a player a little slower than the script. Where it landed: with no boost the script and anyone down to 90% of its pace are inside 12 to 16 hours; with every boost the script itself is under your range (3.4 h) and players at 70 to 85% of its pace are inside it. My reason for not aiming at a slow player: by my rough estimate your own 55 minutes on build 11 is about what the script would have done there, so you play close to its pace; and since late income is limited by respawn, an attentive player cannot be far below it either.
 - **"Hours of play" with every boost includes watching the ads**, as your 55 minutes did. In pure play the every-boost game is 2.5 h.
-- **The two ranges cannot both sit in the middle.** 12 to 16 against 4 to 5 is about 3 to 1; the game as built is 3.5 to 1. I put the every-boost player at the low edge of its range and the no-boost one in the middle of its own, rather than weaken the bonus haul or the crates, which you asked for as they are.
+- **The two ranges cannot both be met by one player.** 12 to 16 against 4 to 5 is about 3 to 1; the game as built is about 4 to 1 (14.3 h against 3.4 h). Prices move both together. I left the every-boost player a little under its range and the no-boost one inside its own, rather than push the no-boost player past 16 hours or weaken the bonus haul and the crates, which you asked for as they are. **This is the one call in the report I would ask you to look at first:** if the every-boost time matters more to you, a higher K lengthens both (see the command below); if you would rather close the gap between the two players, the bonus haul is the reward to shrink.
 - **Evolve to Humanoid is 1,000,000, not 781,000 x 1.65.** Scaled it would have passed your 1,420,000 for the War Machine. The Quadruped's upgrades carry the rest, which also shortens the stretch where the no-boost player has nothing to buy and only saves for Evolve (it was 76 of the 109 minutes).
 - **The War Machine's levels went up by a fifth** (multiplier 11.42 to 13.7) so they do not fall too far under the Humanoid's dearer ones. Its first Capacity level is still about half the price of the Humanoid's last, as before it was two thirds.
 - **An unboosted War Machine needs about 31 hours more to MAX everything.** That is the tail you asked for after "nothing to spend on", but it is long. One number if you want it shorter: the last value of `formCostMultiplier` (13.7; at 11.42 it is about 27 hours).
 - The other rewards (crates, flash crates, bonus haul, missions, Frenzy, the vault, the packs' "2 hours of scrap") are sized in tanks or in minutes of collecting, not in prices, so none of them needed re-sizing for this pass.
 
-**To change the pace yourself:** `python3 docs/night-1.1/economy/measured.py docs/night-1.1/economy/run-boosted-b12.log docs/night-1.1/economy/run-unboosted-b12.log K 120,20000,1000000,1420000 1.2` prints the multipliers and both projected times for any K (tonight's K is 1.65). For reference: K 1.5 gives 3.6 h and 12.9 h; K 1.7 gives 4.1 h and 14.8 h; K 2.0 gives 4.8 h and 17.7 h. Put the printed multipliers into `economy.formCostMultiplier` in `balance.json`; nothing else changes and saves are not affected.
+**To change the pace yourself:** `python3 docs/night-1.1/economy/measured.py docs/night-1.1/economy/run-boosted-b12.log docs/night-1.1/economy/run-unboosted-b12.log K 120,20000,1000000,1420000 1.2` prints the multipliers and both projected times for any K (tonight's K is 1.65). For reference, as projected: K 1.5 gives 3.6 h and 12.9 h; K 1.7 gives 4.1 h and 14.8 h; K 2.0 gives 4.8 h and 17.7 h. The every-boost game came in about an eighth under its projection when played (3.4 h against 3.9 h at tonight's K), so take an eighth off the first number of each pair. Put the printed multipliers into `economy.formCostMultiplier` in `balance.json`; nothing else changes and saves are not affected.
 
 ### Check run on the final prices
 
-The every-boost game is being played again on the final prices as this is committed; its result is added here in the next commit.
+After the final prices went into the build, the every-boost game was played again from an empty save (`economy/run-boosted-final-b12.log`, 49 minutes of editor time at x2.9).
+
+| Form | Projected | Played |
+|---|---|---|
+| Vacuum Unit | 0.4 min | 0.5 min |
+| Hacked Vacuum | 6.1 min | 5.4 min |
+| Quadruped | 26.2 min | 35.6 min |
+| Humanoid | 118.6 min | 93.2 min |
+| Reach the final form | 151.3 min, 168 ads, 3.9 h with ads | **134.6 min, 142 ads, 3.4 h with ads** |
+
+- The total came out 11% under the projection. The Quadruped took a third longer than projected (the robot was destroyed once and spent longer saving for the 1,000,000 Evolve), the Humanoid a fifth less. Two games by the same script differ by this much; none of the numbers in this report is better than about 15% either way.
+- Compared with the same game on the Part A prices: 88.1 minutes then, 134.6 now (x1.53 in play time for x1.65 in scrap).
+- The prices were **not** changed again after this run. The archive holds the prices this run was played on.
 
 ## Quality checks
 
@@ -420,7 +439,7 @@ Nothing in the work order was skipped. What is only partly proven:
 | Real ads on the four new placements (Part E) | built, tested with the editor's placeholder ad | the rule is that I never tap a live ad |
 | Analytics upload when the app is put away (item 23) | built, not seen working | nothing is sent from the editor; needs a phone and the dashboard |
 | The 1.0.0 missing events (item 23) | diagnosed from the SDK's code, not proven | the likely cause is on the dashboard (events not defined), which I cannot see |
-| Scripted games | both played start to end at the first-pass prices; the every-boost game played again on the final prices; the no-boost game on the final prices is scaled from its measured run, not replayed | a no-boost game on the final prices is about four hours of editor time |
+| Scripted games | both played start to end at the first-pass prices; the every-boost game played again on the final prices; the no-boost game on the final prices is scaled from its measured run, not replayed | a no-boost game on the final prices is four to five hours of editor time |
 | Speed of the scripted games | about 10 frames a second, game time x3.2 | the Mac's screen was locked, and Unity slows an editor that is not in front. Movement and steering were coarser than on a phone; the measured times are in game minutes |
 | A use for scrap after everything is MAX | found, not built | see "Never a point with nothing to spend on" |
 | `05-missions.png` | reads "WAR MACHINE LV 38" | staged shot; say if you want it retaken |
