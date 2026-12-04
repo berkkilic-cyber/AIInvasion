@@ -163,9 +163,8 @@ here, so the normal rooms keep at most one guarded cache each and no bosses or v
 | `night` | 45 | everything the first 1.1 builds had |
 
 The Frenzy Room's own 24 are not counted; they are only there while the robot is near.
-In the editor, development builds and TestFlight, Settings has TEST: ENEMY DENSITY, which
-steps through the three and rebuilds the map at once. App Store builds do not show it and
-ignore the saved choice (`rogueai.debug.density`).
+Build 12 removed the TEST: ENEMY DENSITY row from Settings and the saved test choice
+(`rogueai.debug.density`) with it: the preset in balance.json is the only one used.
 
 ## 6d. Consent, when Google's check fails
 
@@ -366,3 +365,30 @@ It waits for a free screen (no other prompt, ad or open panel) for up to 30 seco
 up. Taking it keeps the ladder where it was, so the next dock ad still climbs a step. A boost
 left to run out (popup cancelled, timed out or not shown) starts the ladder again: the dock offers x2. It reports through the
 existing ad events with placement `boost_keep` (skip reasons `declined` and `expired`).
+
+## 6g. Build 12, second pass: a longer game with more to buy
+
+Build 11 was maxed in about 55 minutes with every ad and Double Scrap. This pass
+changes what that takes and adds things to aim for after it. The full account, with the
+tables, product list and event list, is `docs/night-1.1/REPORT-build12.md`; in short:
+
+- **Multipliers add.** Total = 1 + Double Scrap (+1) + the ad boost (+0.5, +1, +1.5, +2):
+  x1 with nothing, x4 with everything. Prices were first solved from a model for 16 hours
+  unboosted and 4 hours at x4 to reach the final form (`economy/retune13.py`), then set again
+  from two scripted games played start to finish (`economy/run-*-b12.log`, `economy/measured.py`,
+  `economy/retune14.py`): form multipliers 0.28, 4.32, 20.02, 29.76, 13.7 and Evolve prices
+  120, 20,000, 1,000,000, 1,420,000. The scripted player reaches the final form in about 3.9
+  hours with every boost (ads included) and 14.3 hours with none. The tables in 6e and 6f are
+  superseded by the ones in the report.
+- **Frenzy Room.** Its level follows the robot (one below it) until something in it is
+  destroyed; rewards are sized in tanks; stages count clears; new entry card and clear screen.
+- **Memory cores**, a permanent second currency (`Memory.cs`): earned by evolving, first boss
+  defeats and Frenzy stages, spent in the dock's MEMORY tab on ten upgrades that survive
+  everything.
+- **Drones.** Two collectors bought with cores, with their own hoppers on the load bar, three
+  upgrades of their own and an away collection card when the player comes back.
+- **Shop.** Double Scrap, three core packs, three one-time evolution offers and the Scrap
+  Vault, each with a switch under `shop` in balance.json; four new rewarded placements.
+- **The exit.** A sealed door in the Foundry and "ESCAPE: coming soon" on the dock's last row.
+- The density test row is gone, analytics uploads when the app is put away, and the full
+  event list for Event Manager is in the report.

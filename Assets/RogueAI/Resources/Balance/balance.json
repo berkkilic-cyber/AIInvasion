@@ -37,8 +37,8 @@
     "rangeGrowth": [1.18, 1.18, 1.18, 1.05, 1.03],
     "speedGrowth": [1.11, 1.11, 1.11, 1.11, 1.06],
     "damageGrowth": [1.11, 1.11, 1.11, 1.11, 1.06],
-    "formCostMultiplier": [0.28, 2.24, 8.0, 17.75, 11.42],
-    "evolveCosts": [120, 12600, 781000, 1420000],
+    "formCostMultiplier": [0.28, 4.32, 20.02, 29.76, 13.7],
+    "evolveCosts": [120, 20000, 1000000, 1420000],
     "dropTanks": [3.0, 0.8, 0.25, 0.2, 0.2],
     "awayMinutesPerHour": 1.5
   },

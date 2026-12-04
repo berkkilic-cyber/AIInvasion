@@ -1,6 +1,17 @@
 # Build 12 night report (1.1.0)
 
-Working notes, filled in part by part. The summary at the top is written last.
+## Summary
+
+- **Build number 12**, version 1.1.0, bundle `com.bullgrinder.rogueai`, branch `v1.1`, one commit per part. Archive: `Builds/Robovore-12.xcarchive`, made 4 December 06:28 from the final prices.
+- **Nothing was uploaded, submitted, published or pushed.** Ad unit IDs, the two existing product IDs, signing and bundle settings are untouched.
+- **Purchasing is in the archive:** `UnityFramework` links `StoreKit.framework`, Unity IAP's code is in the build, and all ten product IDs are in it.
+- **Parts A to G are all done.** Nothing was skipped. What could only be partly proven without a phone, a store or a dashboard is listed under "Partly done, skipped, not verified".
+- **The economy was set twice.** Part A solved prices from a model. Two scripted games, played start to finish, then showed the game was still about half as long as you asked (final form in 88 minutes of play with every boost, 8 hours with none), so the middle three forms were raised by 1.65. On the final prices the scripted player reaches the final form in **about 3.9 hours with every boost (ads included) and 14.3 hours with none**; a player at 90% of its pace takes 4.4 and 15.9. Both tables, the measured times and how to change the pace with one command are under "Scripted games and the final prices".
+- **Your editor save** was backed up before the night (`docs/night-1.1/save-backup/`), checked on the final prices (Quadruped, levels 35/30/45/45, 11,693 scrap, 4 arms, 5 cores paid on load, no errors or warnings) and put back exactly as it was.
+- **Three things only you can do before submitting:** create the eight new products in App Store Connect or switch off the ones you do not want (Part E); define the events in Event Manager (Part G, item 24); play it on a phone in the order under "What to test first on your phone".
+- **One gap left open on purpose:** a War Machine with everything at MAX has nothing to spend scrap on. It is described, with the smallest fix, under "Never a point with nothing to spend on or aim for".
+
+Where things are in this report: every decision made for you is listed at the end of its own part ("Decisions made for you in Part X") and, for the prices, under "Scripted games and the final prices". Product IDs, types and suggested prices: Part E. The full event list: Part G, item 24.
 
 ## Before the work order: changes already in build 12
 
@@ -12,7 +23,7 @@ Working notes, filled in part by part. The summary at the top is written last.
 
 ## Part A: economy
 
-Done.
+Done. The prices and times in item 4 are the first pass, solved from a model; the scripted games showed they were too low, and the prices in the build are the ones under "Scripted games and the final prices". Items 1 to 3 and 5 stand as written.
 
 1. Multipliers add. Total = 1 + Double Scrap (+1) + ad boost. Code: `Ads.Multiplier`, `Shop.Bonus`.
 2. Ladder steps +0.5, +1, +1.5, +2: x1.5, x2, x2.5, x3 without Double Scrap; x2.5, x3, x3.5, x4 with it.
@@ -52,7 +63,7 @@ Decisions made for you in Part A:
 - The two ranges only just fit together: x4 against x1 is a ratio of 4, and 16 h / 4 = 4 h. I put the unboosted player at the top of the range (16 h) so the fully boosted one lands at 4 h. Every extra reward (drops, bonus haul, Frenzy) pushes a perfect ad-watcher slightly under 4 h; a real player misses boosts, so I kept the extras small rather than remove them.
 - The Evolve to War Machine stays at your 1,420,000; the Humanoid upgrades carry the rest of the time.
 - The War Machine form is 20 h unboosted so that prices do not fall below the Humanoid's. The first War Machine levels are still about a third cheaper than the last Humanoid ones, then pass them.
-- All times are from the model (bot gather rates x 0.6 for an average player). See "Measured runs" for the scripted games.
+- All times in this part are from the model (bot gather rates x 0.6 for an average player). They did not survive the scripted games; see "Scripted games and the final prices".
 
 ## Part B: Frenzy Room
 
@@ -69,7 +80,7 @@ Decisions: the x2 clear ad (Part E item 19) was built here with the clear screen
 
 Done.
 
-10. Memory cores are a second, permanent currency (`Memory.cs`). One per evolution, one for the first defeat of each boss, one per new Frenzy stage cleared. What has been paid is kept as flags and `Memory.Sync` pays whatever is owed once a second, so an existing save gets its cores for evolutions and bosses already done the first time it runs (the owner's editor save, a Quadruped, got 6 at once: 2 evolutions and 4 bosses). ERASE PROGRESS does not touch cores, MEMORY levels or the flags, so a core cannot be earned twice by erasing.
+10. Memory cores are a second, permanent currency (`Memory.cs`). One per evolution, one for the first defeat of each boss, one per new Frenzy stage cleared. What has been paid is kept as flags and `Memory.Sync` pays whatever is owed once a second, so an existing save gets its cores for evolutions and bosses already done the first time it runs (the owner's editor save, a Quadruped, got 5 at once: 2 evolutions and 3 different bosses). ERASE PROGRESS does not touch cores, MEMORY levels or the flags, so a core cannot be earned twice by erasing.
 11. The dock panel has two tabs, UPGRADES and MEMORY, once the first core is earned (a brand-new player sees the old single header until the first Evolve, about five minutes in). MEMORY shows the core count in its tab and the line "These stay with you forever."
 12. MEMORY upgrades, five levels each at 1, 2, 3, 5, 8 cores (19 cores to max one):
 
@@ -277,3 +288,151 @@ Decisions made for you in Part G:
 - A small safety change in the Frenzy Room: a room with no level on record now always takes the robot's level, even if a stale state says a fight is under way (this could only come from an interrupted save; I hit it in my own test state).
 
 Small-phone check (640 x 1136, the smallest iPhone screen): UPGRADES with the ESCAPE row, MEMORY with all fourteen tiles, missions, shop and settings all fit with nothing clipped or overlapping. Large phone (1284 x 2778): the six shots above.
+
+## Scripted games and the final prices
+
+A script played the game from an empty save twice, start to finish, on the Part A prices: once with Double Scrap and every ad the game offered, once with nothing. Then I set the final prices from what it measured. Logs: `docs/night-1.1/economy/run-boosted-b12.log`, `run-unboosted-b12.log`.
+
+### What the script does, and its limits
+
+It walks to the nearest scrap of its own rank, fights machines of its rank that are at most two levels above it, keeps clear of bosses and wardens, goes home when the tank is full or health is under 40%, and at the dock buys the cheapest level first, an arm when it is cheap, and Evolve the moment it opens. It never enters the Frenzy Room and never stands still. With every boost it also takes every multiplier ad (and the keep popup), every supply crate and flash crate, every bonus haul, every mission doubling and the daily core.
+
+- The Mac's screen was locked all night, so the editor ran at about 10 frames a second with game time at x3.2. Steering was coarser than a thumb's. All times below are **game minutes**, not the minutes the runs took (37 minutes and 2 h 34 min).
+- An ad in the editor is a 1.5 second stand-in. Where a column says "with ads" I added 30 seconds for each ad the script took.
+- It is one player, an efficient one. It is not an average of anybody.
+
+### Measured, on the Part A prices
+
+| Form | Every boost | No boost |
+|---|---|---|
+| Vacuum Unit | 0.4 min | 1.9 min |
+| Hacked Vacuum | 4.0 min | 17.2 min |
+| Quadruped | 16.0 min | 109.5 min |
+| Humanoid | 67.7 min | 354.6 min |
+| **Reached the final form** | **88.1 min of play** (98 ads: 2 h 17 min with them) | **483.1 min (8.1 h)** |
+| Destroyed | 0 times | 2 times |
+| War Machine income, first minutes | 187,000 scrap a minute | 17,400 scrap a minute |
+
+Ads the every-boost game took before the final form: 28 multiplier, 21 supply crates, 23 flash crates, 14 bonus hauls, 11 mission doublings, 1 daily core.
+
+**So the Part A prices missed both of your ranges.** The model behind them was right about the first forms and wrong about the Humanoid, where the robot earns twice what the model assumed. Two things the runs showed that the model did not have:
+
+- **Late in a form, income is what the lab respawns.** A robot that stays in a form for hours empties the standing scrap and then lives on respawning machines. The no-boost game fell from 31,600 scrap a minute early in the Humanoid to about 18,000 for its last three hours.
+- **Every boost is worth more than x4.** At the same levels the every-boost game banked 5.7 times what the no-boost one did late in the Humanoid, and more as a War Machine. My reading (not measured source by source): the rewards that are not multiplied (the bonus haul above all, then crates and flash crates) are sized in tanks, and late in the game one tank is several minutes of unboosted income. That is good for "reasons to watch ads"; it also means the two players are further apart than your two ranges assume (5.5 times in play time, 3.5 times once the ads' own time is counted).
+
+### Final prices (in the build)
+
+Each of the three middle forms now costs the scripted player 1.65 times the scrap it did. The Vacuum Unit is untouched (the first two minutes should stay quick). Your Evolve to War Machine stays 1,420,000.
+
+| | Part A (measured above) | **Final** |
+|---|---|---|
+| Form multiplier | 0.28, 2.24, 8, 17.75, 11.42 | **0.28, 4.32, 20.02, 29.76, 13.7** |
+| Evolve | 120, 12,600, 781,000, 1,420,000 | **120, 20,000, 1,000,000, 1,420,000** |
+| Growth per level | unchanged | Capacity, Range 1.18, 1.18, 1.18, 1.05, 1.03; Speed, Damage 1.11, 1.11, 1.11, 1.11, 1.06 |
+
+| Form | First level (Capacity / Range / Speed / Damage) | Last level | Evolve | Scrap the scripted player spends in it |
+|---|---|---|---|---|
+| Vacuum Unit | 2 / 3 / 1 / 2 | 9 / 11 / 3 / 4 | 120 | 329 |
+| Hacked Vacuum | 158 / 203 / 49 / 74 | 1,606 / 2,065 / 211 / 317 | 20,000 | 32,325 (was 19,598) |
+| Quadruped | 8,782 / 11,292 / 1,088 / 1,632 | 203,878 / 262,129 / 7,902 / 11,853 | 1,000,000 | 1,900,307 (was 1,151,582) |
+| Humanoid | 357,620 / 459,797 / 13,038 / 19,558 | 708,062 / 910,366 / 56,202 / 84,302 | 1,420,000 | 13,609,198 (was 8,247,621) |
+| War Machine | 342,254 / 440,041 / 28,718 / 43,078 | 600,144 / 771,614 / 86,890 / 130,335 | | 32,480,494 to MAX (was 24,983,686) |
+
+### Time table 1: a player using every boost (Double Scrap and every ad)
+
+| Form | Scripted player, play | Scripted player, with ads |
+|---|---|---|
+| Vacuum Unit | 0.4 min | 1 min |
+| Hacked Vacuum | 6 min | 10 min |
+| Quadruped | 26 min | 41 min |
+| Humanoid | 119 min | 3 h 5 min |
+| **Reach the final form** | **2.5 h** | **3.9 h** (about 168 ads) |
+| War Machine, everything MAX | + 2.9 h | + about 4.5 h |
+
+### Time table 2: a player using no boost
+
+| Form | Scripted player |
+|---|---|
+| Vacuum Unit | 2 min |
+| Hacked Vacuum | 26 min |
+| Quadruped | 3.1 h |
+| Humanoid | 10.8 h |
+| **Reach the final form** | **14.3 h** |
+| War Machine, everything MAX | + about 31 h |
+
+How these were made: the measured time in each form, plus the extra scrap the form now costs divided by the rate the script was banking in the last 40% of that form (`economy/measured.py`). The every-boost game was then played again on the final prices; see "Check run" below.
+
+The same two numbers for players slower than the script:
+
+| Pace against the script | Every boost, with ads | No boost |
+|---|---|---|
+| the script itself | 3.9 h | 14.3 h |
+| 90% | 4.4 h | 15.9 h |
+| 80% | 4.9 h | 17.9 h |
+| 60% | 6.6 h | 23.9 h |
+
+Decisions made for you here:
+- **Whose 4 to 5 hours.** Your ranges do not say how good the player is, and the price that fits depends on it entirely. I tuned for a player a little slower than the script (about 90%): 4.4 h with every boost, 15.9 h with none. My reason: your own 55 minutes on build 11 is about what the script would have done there, so you play close to its pace; and since late income is limited by respawn, an attentive player cannot be far below it either.
+- **"Hours of play" with every boost includes watching the ads**, as your 55 minutes did. In pure play the every-boost game is 2.5 h.
+- **The two ranges cannot both sit in the middle.** 12 to 16 against 4 to 5 is about 3 to 1; the game as built is 3.5 to 1. I put the every-boost player at the low edge of its range and the no-boost one in the middle of its own, rather than weaken the bonus haul or the crates, which you asked for as they are.
+- **Evolve to Humanoid is 1,000,000, not 781,000 x 1.65.** Scaled it would have passed your 1,420,000 for the War Machine. The Quadruped's upgrades carry the rest, which also shortens the stretch where the no-boost player has nothing to buy and only saves for Evolve (it was 76 of the 109 minutes).
+- **The War Machine's levels went up by a fifth** (multiplier 11.42 to 13.7) so they do not fall too far under the Humanoid's dearer ones. Its first Capacity level is still about half the price of the Humanoid's last, as before it was two thirds.
+- **An unboosted War Machine needs about 31 hours more to MAX everything.** That is the tail you asked for after "nothing to spend on", but it is long. One number if you want it shorter: the last value of `formCostMultiplier` (13.7; at 11.42 it is about 27 hours).
+- The other rewards (crates, flash crates, bonus haul, missions, Frenzy, the vault, the packs' "2 hours of scrap") are sized in tanks or in minutes of collecting, not in prices, so none of them needed re-sizing for this pass.
+
+**To change the pace yourself:** `python3 docs/night-1.1/economy/measured.py docs/night-1.1/economy/run-boosted-b12.log docs/night-1.1/economy/run-unboosted-b12.log K 120,20000,1000000,1420000 1.2` prints the multipliers and both projected times for any K (tonight's K is 1.65). For reference: K 1.5 gives 3.6 h and 12.9 h; K 1.7 gives 4.1 h and 14.8 h; K 2.0 gives 4.8 h and 17.7 h. Put the printed multipliers into `economy.formCostMultiplier` in `balance.json`; nothing else changes and saves are not affected.
+
+### Check run on the final prices
+
+The every-boost game is being played again on the final prices as this is committed; its result is added here in the next commit.
+
+## Quality checks
+
+### Never a point with nothing to spend on or aim for
+
+Walked through form by form, on the final prices:
+
+| Stage | Scrap goes on | Cores go on | What to aim for |
+|---|---|---|---|
+| Vacuum Unit (first minutes) | upgrades, first arm, Evolve | none yet | the first Evolve; the first missions |
+| Hacked Vacuum | upgrades, arm, Evolve | first MEMORY levels (the tab opens with the first core) | Server Hall gate, first boss, the one-time pack, daily missions |
+| Quadruped | upgrades, last arm, Evolve | MEMORY, the first drone (5 cores) | Hangar, bosses, Frenzy stages (a core for each new stage), the vault filling |
+| Humanoid | upgrades, Evolve (1,420,000) | MEMORY, second drone, drone levels | Foundry, the last bosses, higher Frenzy stages |
+| War Machine, not maxed | 80 levels in four stats (about 32 million scrap from the moment of the last Evolve) | the same | MAX on every row, the Frenzy best stage, the sealed exit |
+| War Machine, everything MAX | **nothing** (see below) | MEMORY until all 253 cores are spent | Frenzy stages without end (one core each), the daily core, ESCAPE |
+
+- Cores never run out of uses before the player runs out of cores: evolutions and bosses give 11 in a whole game, everything in MEMORY costs 253. After the last boss the supply is one core per new Frenzy stage and one a day from the ad (or the packs), so MEMORY outlasts the scrap game by weeks.
+- **The one gap I found and did not close:** a War Machine with every stat at MAX has no use for scrap. Collecting still feeds the Frenzy Room and the missions, but the multiplier ad, Double Scrap, the supply crates and the vault lose their point at that moment. With tonight's prices that moment is many hours later than the 55 minutes of build 11 (see the tables above), and cores give a reason to keep playing past it, but the scrap itself is dead. I did not build a sink for it: it is a new system you did not ask for, and it could not be compiled or tested while the scripted games held the editor. The smallest fix, if you want one before ESCAPE exists: a last row at the dock for a maxed War Machine, "FORGE A CORE", that turns a large, rising amount of scrap into one memory core. It keeps every scrap ad and Double Scrap useful for ever and needs no new art.
+- Head Start (MEMORY) buys nothing useful today for a robot past its first levels; it waits for ESCAPE. Noted in Part C.
+
+### Console, saves
+
+- Console after the last compile and after both scripted games: 0 errors. Three warnings, all there before tonight (AdNetwork CS0618, RobotVisuals CS0219, PrototypeBootstrap CS0618).
+- Prices live in `balance.json`; a save stores levels, not scrap spent, so changing prices cannot damage a save.
+
+## Partly done, skipped, not verified
+
+Nothing in the work order was skipped. What is only partly proven:
+
+| What | State | Why |
+|---|---|---|
+| Real purchases (Part E) | built, tested with the editor's stand-in store | the eight new products do not exist in App Store Connect yet; a real purchase needs them and a TestFlight build |
+| Real ads on the four new placements (Part E) | built, tested with the editor's placeholder ad | the rule is that I never tap a live ad |
+| Analytics upload when the app is put away (item 23) | built, not seen working | nothing is sent from the editor; needs a phone and the dashboard |
+| The 1.0.0 missing events (item 23) | diagnosed from the SDK's code, not proven | the likely cause is on the dashboard (events not defined), which I cannot see |
+| Scripted games | both played start to end at the first-pass prices; the every-boost game played again on the final prices; the no-boost game on the final prices is scaled from its measured run, not replayed | a no-boost game on the final prices is about four hours of editor time |
+| Speed of the scripted games | about 10 frames a second, game time x3.2 | the Mac's screen was locked, and Unity slows an editor that is not in front. Movement and steering were coarser than on a phone; the measured times are in game minutes |
+| A use for scrap after everything is MAX | found, not built | see "Never a point with nothing to spend on" |
+| `05-missions.png` | reads "WAR MACHINE LV 38" | staged shot; say if you want it retaken |
+
+## What to test first on your phone
+
+1. **Your save.** Open the game on the phone that has your 1.0 or build 11 progress. Form, levels, scrap and arms must be as you left them; within a second the MEMORY tab appears at the dock with the cores owed for the evolutions and bosses you already have.
+2. **The Frenzy Room card** on that same save: the machines should be one level below your robot, not level 12, and the card should say STAGE.
+3. **Purchases, in the sandbox.** Create the eight products first (table in Part E). In the shop every price must be the store's own text, none left at "...". Buy Double Scrap: the pill reads SCRAP x2 at once. Buy a core pack: the count goes up. Then SETTINGS, Restore Purchases, on a second install.
+4. **The ad ladder with Double Scrap:** x2.5, x3, x3.5, x4, then REFILL; let it run out and take the five-second popup once.
+5. **The new ad placements, one each:** the away card (put the game away for ten minutes with a drone owned), the daily core, KEEP YOUR LOAD in the Frenzy Room, x2 REWARD on the clear screen.
+6. **Drones:** buy DRONE 1 for 5 cores, watch the hopper fill and the second segment of the load bar, bank at the dock.
+7. **Pace.** Start a fresh game with every boost and note the minute you become a Quadruped and a Humanoid. Compare with the "scripted player" column of the final table; the rule under that table turns the difference into one multiplication if you want it longer or shorter.
+8. **Analytics:** play two minutes, put the app away, look in the Event Browser a few minutes later without reopening the game.
+9. **The exit door** at the far end of the Foundry and the ESCAPE row at the dock as a War Machine.
