@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Build number 12**, version 1.1.0, bundle `com.bullgrinder.rogueai`, branch `v1.1`, one commit per part. Archive: `Builds/Robovore-12.xcarchive`, made 4 December 06:28 from the final prices.
+- **Build number 12**, version 1.1.0, bundle `com.bullgrinder.rogueai`, branch `v1.1`, one commit per part. Archive: `Builds/Robovore-12.xcarchive`, made 4 December 07:29 from the final prices, with the Ad-Free Pass name (item 26) in it.
 - **Nothing was uploaded, submitted, published or pushed.** Ad unit IDs, the two existing product IDs, signing and bundle settings are untouched.
 - **Purchasing is in the archive:** `UnityFramework` links `StoreKit.framework`, Unity IAP's code is in the build, and all ten product IDs are in it.
 - **Parts A to G are all done.** Nothing was skipped. What could only be partly proven without a phone, a store or a dashboard is listed under "Partly done, skipped, not verified".
