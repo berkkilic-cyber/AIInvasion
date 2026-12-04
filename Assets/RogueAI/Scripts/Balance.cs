@@ -98,6 +98,12 @@ namespace RogueAI
             /// the late forms half an hour of scrap per crate. These are about one minute of unboosted play each.
             /// </summary>
             public float[] dropTanks = { 5f, 2f, 0.5f, 0.4f, 0.4f };
+            /// <summary>
+            /// FORGE A CORE, the dock row of a War Machine with everything at MAX: scrap for the
+            /// first memory core, and how much more each one after it costs than the one before.
+            /// </summary>
+            public int forgeCost = 2500000;
+            public float forgeGrowth = 1.15f;
         }
 
         [Serializable]
@@ -162,6 +168,11 @@ namespace RogueAI
             /// <summary>Paid on clearing the room, in full tanks, and the golden crate that comes with it.</summary>
             public float clearTanks = 2f;
             public float crateTanks = 1f;
+            /// <summary>
+            /// What the scrap a machine drops in here is worth, against the same piece outside. It
+            /// lies in gold, takes one slot each, and is carried, banked and lost like any other load.
+            /// </summary>
+            public float dropFactor = 1.1f;
         }
 
         [Serializable]
@@ -176,11 +187,11 @@ namespace RogueAI
             public bool offerHackedVacuum = true, offerQuadruped = true, offerHumanoid = true;
             public bool vault = true;
             /// <summary>Memory cores in the small, medium and large pack.</summary>
-            public int[] coresInPack = { 10, 30, 80 };
+            public int[] coresInPack = { 5, 15, 40 };
             /// <summary>Memory cores in the Hacked Vacuum, Quadruped and Humanoid offer.</summary>
             public int[] offerCores = { 3, 5, 8 };
-            /// <summary>Scrap in an evolution offer, in minutes of unboosted play at that form.</summary>
-            public float offerScrapMinutes = 120f;
+            /// <summary>Scrap in the Hacked Vacuum, Quadruped and Humanoid offer, in minutes of unboosted play at the robot's form.</summary>
+            public float[] offerScrapMinutes = { 30f, 60f, 120f };
             /// <summary>The share of every banked load (its plain value) that also goes into the vault.</summary>
             public float vaultShare = 0.25f;
             /// <summary>What the vault holds when full, in minutes of unboosted play.</summary>

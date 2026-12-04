@@ -68,7 +68,7 @@ namespace RogueAI
         public static int Earned => PlayerPrefs.GetInt(EarnedKey, 0);
         public static bool Unlocked => Earned > 0;
 
-        /// <summary>Adds cores. Source is "evolution", "boss", "frenzy_stage", "daily_ad", "purchase" or "offer".</summary>
+        /// <summary>Adds cores. Source is "evolution", "boss", "frenzy_stage", "daily_ad", "purchase", "offer" or "forge".</summary>
         public static void Earn(int amount, string source, bool announce = true)
         {
             if (amount <= 0) return;
@@ -99,8 +99,76 @@ namespace RogueAI
         public static int Cost(Up up) => Maxed(up) ? 0 : Costs(up)[Level(up)];
         public static bool CanBuy(Up up) => !Maxed(up) && Cores >= Cost(up);
 
+        /// <summary>
+        /// Head Start only matters to a game that starts over, and nothing starts one until
+        /// ESCAPE exists. Until then it is not listed, and a save that bought it gets its cores back.
+        /// </summary>
+        static readonly bool HeadStartOnSale = false;
+
         /// <summary>The drones' own upgrades are only listed once a drone is owned.</summary>
-        public static bool Shown(Up up) => (up != Up.PodSize && up != Up.PickupSpeed && up != Up.AwayHours) || Level(Up.Drones) > 0;
+        public static bool Shown(Up up)
+        {
+            if (up == Up.HeadStart) return HeadStartOnSale;
+            return (up != Up.PodSize && up != Up.PickupSpeed && up != Up.AwayHours) || Level(Up.Drones) > 0;
+        }
+
+        /// <summary>Gives back every core spent on Head Start and takes its levels away.</summary>
+        static void RefundHeadStart()
+        {
+            string key = LevelKey + Ids[(int)Up.HeadStart];
+            int level = Mathf.Clamp(PlayerPrefs.GetInt(key, 0), 0, Standard.Length);
+            if (level <= 0) return;
+            int refund = 0;
+            for (int i = 0; i < level; i++) refund += Standard[i];
+            PlayerPrefs.DeleteKey(key);
+            PlayerPrefs.SetInt(CoresKey, Cores + refund);
+            PlayerPrefs.Save();
+            Changed?.Invoke();
+        }
+
+        // ---------- Forging: scrap into cores, once there is nothing else to buy ----------
+
+        const string ForgedKey = FlagKey + "forged";
+        const int ForgeCostMax = 1000000000;
+
+        /// <summary>Cores forged so far. Kept for good, like the cores themselves, so the price never falls back.</summary>
+        public static int Forged => PlayerPrefs.GetInt(ForgedKey, 0);
+
+        /// <summary>True for a War Machine with all four stats and its arms at MAX: scrap has nothing else to buy.</summary>
+        public static bool ForgeOpen
+        {
+            get
+            {
+                PlayerStats stats = PlayerStats.Instance;
+                if (stats == null || !stats.IsFinalForm || !stats.ArmsMaxed) return false;
+                for (int i = 0; i < PlayerStats.StatCount; i++)
+                    if (!stats.IsMaxed((StatType)i)) return false;
+                return true;
+            }
+        }
+
+        /// <summary>Scrap for the next forged core: large, and dearer each time (to the nearest 10,000).</summary>
+        public static int ForgeCost
+        {
+            get
+            {
+                Balance.Economy e = Balance.Data.economy;
+                double cost = e.forgeCost * System.Math.Pow(Mathf.Max(1f, e.forgeGrowth), Forged);
+                cost = System.Math.Round(cost / 10000.0) * 10000.0;
+                return (int)System.Math.Max(1.0, System.Math.Min(ForgeCostMax, cost));
+            }
+        }
+
+        /// <summary>Turns scrap into one memory core.</summary>
+        public static bool Forge()
+        {
+            if (!ForgeOpen) return false;
+            if (Wallet.Instance == null || !Wallet.Instance.TrySpend(ForgeCost)) return false;
+            PlayerPrefs.SetInt(ForgedKey, Forged + 1);
+            Earn(1, "forge");
+            Haptics.Success();
+            return true;
+        }
 
         public static bool Buy(Up up)
         {
@@ -188,6 +256,7 @@ namespace RogueAI
         {
             if (Time.unscaledTime < nextSync) return;
             nextSync = Time.unscaledTime + 1f;
+            if (!HeadStartOnSale) RefundHeadStart();
             PlayerStats stats = PlayerStats.Instance;
             if (stats == null) return;
 

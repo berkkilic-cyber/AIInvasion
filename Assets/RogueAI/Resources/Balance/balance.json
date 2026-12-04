@@ -25,9 +25,9 @@
     "offerQuadruped": true,
     "offerHumanoid": true,
     "vault": true,
-    "coresInPack": [10, 30, 80],
+    "coresInPack": [5, 15, 40],
     "offerCores": [3, 5, 8],
-    "offerScrapMinutes": 120,
+    "offerScrapMinutes": [30, 60, 120],
     "vaultShare": 0.25,
     "vaultMinutes": 90
   },
@@ -40,7 +40,9 @@
     "formCostMultiplier": [0.28, 4.32, 20.02, 29.76, 13.7],
     "evolveCosts": [120, 20000, 1000000, 1420000],
     "dropTanks": [3.0, 0.8, 0.25, 0.2, 0.2],
-    "awayMinutesPerHour": 1.5
+    "awayMinutesPerHour": 1.5,
+    "forgeCost": 2500000,
+    "forgeGrowth": 1.15
   },
 
   "density": {
@@ -76,7 +78,8 @@
     ],
     "bosses": ["Foreman", "Forklift", "Gatekeeper", "Mainframe", "Chiller", "Prototype Zero", "Core Guardian"],
     "clearTanks": 0.5,
-    "crateTanks": 0.15
+    "crateTanks": 0.15,
+    "dropFactor": 1.1
   },
 
   "bossRepeatShare": 0.25,

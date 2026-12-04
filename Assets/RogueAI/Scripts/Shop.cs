@@ -269,9 +269,17 @@ namespace RogueAI
             }
         }
 
+        /// <summary>Minutes of unboosted play an evolution offer's scrap is worth: more for each later form.</summary>
+        public static float OfferMinutes(int product)
+        {
+            float[] minutes = Balance.Data.shop.offerScrapMinutes;
+            if (!IsOffer(product) || minutes == null || minutes.Length == 0) return 0f;
+            return minutes[Mathf.Min(product - OfferHacked, minutes.Length - 1)];
+        }
+
         public int Scrap(int product)
         {
-            if (IsOffer(product)) return Mathf.Max(MinPack, Mathf.RoundToInt(MinuteOfPlay * Balance.Data.shop.offerScrapMinutes));
+            if (IsOffer(product)) return Mathf.Max(MinPack, Mathf.RoundToInt(MinuteOfPlay * OfferMinutes(product)));
             if (product == Vault) return VaultScrap;
             if (ScrapShare[product] <= 0f) return 0;
             PlayerStats stats = PlayerStats.Instance;

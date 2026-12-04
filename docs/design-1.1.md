@@ -393,3 +393,29 @@ tables, product list and event list, is `docs/night-1.1/REPORT-build12.md`; in s
 - **The exit.** A sealed door in the Foundry and "ESCAPE: coming soon" on the dock's last row.
 - The density test row is gone, analytics uploads when the app is put away, and the full
   event list for Event Manager is in the report.
+
+## 6h. Build 13: forge, offers, core packs, golden Frenzy scrap
+
+- **FORGE A CORE.** A War Machine with all four stats and its arms at MAX gets one more dock
+  row, between ARMS and ESCAPE: scrap for one memory core (`Memory.Forge`). The first costs
+  `economy.forgeCost` (2,500,000) and each one after costs `economy.forgeGrowth` (1.15) times
+  the last, rounded to 10,000. The count is kept in `rogueai.core.forged` and, like the cores,
+  survives ERASE PROGRESS, so the price never falls back. Event: `core_earned` with source
+  `forge`.
+- **Head Start is off sale** until ESCAPE exists (`Memory.HeadStartOnSale`, false). It is not
+  listed in the MEMORY tab, and a save that bought it gets its cores back the first time the
+  game runs (1, 2, 3, 5, 8 for the levels bought), with no notice. Levels it already lifted stay.
+- **Evolution offers** hold 30, 60 and 120 minutes of unboosted collecting at the robot's
+  form (`shop.offerScrapMinutes`, one figure per offer); the card says which.
+- **Core packs** hold 5, 15 and 40 cores (`shop.coresInPack`). Product IDs and prices are as
+  they were.
+- **Frenzy Room scrap is golden.** Every piece a Frenzy machine drops is worth
+  `frenzy.dropFactor` times a piece of its rank and is drawn in the golden crate's colour
+  (`Pickup.CreateRich`). It still takes one slot in the tank and is ordinary load: banked at the
+  dock with the multiplier, lost if the robot is destroyed inside. The entry card says so.
+  The factor is **1.1** ("Machines here drop 10% richer scrap."). At 2 the scripted every-boost
+  game that farms the room reached the final form in 76.7 minutes against 138.2 at 1, far more
+  than the 10% the change was allowed to cost; see the build 13 section of the night report.
+- **The drones** are rebuilt as war drones (same asset names and pivots, 2,252 triangles):
+  dark armour with hazard stripes, armour skirts, rotors in guard rings and a missile pod with
+  two red warheads on each flank.

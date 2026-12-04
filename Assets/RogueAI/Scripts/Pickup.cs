@@ -105,14 +105,33 @@ namespace RogueAI
         }
 
         /// <summary>Loot from a destroyed enemy: ranked pieces around a point that fade after a while.</summary>
-        public static void Drop(Vector3 center, int rank, int batteries, int pieces, float radius, float lifetime)
+        public static void Drop(Vector3 center, int rank, int batteries, int pieces, float radius, float lifetime, float valueTimes = 1f)
         {
+            bool rich = valueTimes > 1.001f;
             for (int i = 0; i < batteries + pieces; i++)
             {
                 Vector2 r = Random.insideUnitCircle * radius;
-                Pickup p = Create(null, new Vector3(center.x + r.x, 0f, center.z + r.y), rank, i < batteries);
+                Vector3 ground = new Vector3(center.x + r.x, 0f, center.z + r.y);
+                Pickup p = rich ? CreateRich(null, ground, rank, i < batteries, valueTimes) : Create(null, ground, rank, i < batteries);
                 p.Lifetime = lifetime;
             }
+        }
+
+        /// <summary>The gold of a golden crate: scrap in this colour is worth more than its rank's.</summary>
+        public static readonly Color GoldenColor = new Color(1f, 0.8f, 0.15f);
+
+        /// <summary>
+        /// Frenzy Room loot: a piece of its rank worth several, in gold so it reads as richer.
+        /// It takes one slot in the tank and is carried, banked and lost like any other piece.
+        /// </summary>
+        public static Pickup CreateRich(Transform parent, Vector3 ground, int rank, bool battery, float valueTimes)
+        {
+            rank = Mathf.Clamp(rank, 1, MaxRank);
+            Pickup p = Build(parent, ground, battery, RankSize[rank - 1], GoldenColor);
+            p.Rank = rank;
+            p.Value = Mathf.Max(1, Mathf.RoundToInt(ValueOf(rank, battery) * valueTimes));
+            p.name = (battery ? "Golden battery" : "Golden scrap") + " R" + rank;
+            return p;
         }
 
         static Pickup Build(Transform parent, Vector3 ground, bool cylinder, float size, Color color)

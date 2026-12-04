@@ -610,7 +610,7 @@ namespace RogueAI
                 if (Memory.Shown((Memory.Up)i)) tiles++;
             float ph = memoryTab
                 ? headerHeight + MemoryNoteHeight + TileHeight * ((tiles + 1) / 2) + 6f
-                : headerHeight + 8f + RowHeight * (PlayerStats.StatCount + 2) + 4f;
+                : headerHeight + 8f + RowHeight * (PlayerStats.StatCount + 2 + (Memory.ForgeOpen ? 1 : 0)) + 4f;
             Rect body = new Rect(left + (width - pw) * 0.5f, bottom - ph, pw, ph);
 
             // The ad offer sits on top of the panel.
@@ -677,6 +677,16 @@ namespace RogueAI
                     armsMaxed ? "MAX" : Short(stats.ArmCost), !armsMaxed && wallet.Scrap >= stats.ArmCost))
                 stats.TryBuyArm();
             y += RowHeight;
+
+            // A War Machine with everything at MAX: its scrap forges memory cores, dearer each time.
+            if (Memory.ForgeOpen)
+            {
+                int price = Memory.ForgeCost;
+                if (DrawRow(y, ForgeChipColor, coreIcon, "", "FORGE A CORE", Memory.Forged > 0 ? Memory.Forged + " forged" : "",
+                        "+1 memory core, price rises", CoreColor, Short(price), wallet.Scrap >= price))
+                    Memory.Forge();
+                y += RowHeight;
+            }
 
             DrawEvolveRow(stats, wallet, y);
         }
@@ -765,6 +775,8 @@ namespace RogueAI
         const float MemoryNoteHeight = 38f;
         const float TileHeight = 54f;
         static readonly Color CoreColor = new Color(0.35f, 0.9f, 1f);
+        /// <summary>Behind the core on the FORGE A CORE row: dark, so the bright chip stands out.</summary>
+        static readonly Color ForgeChipColor = new Color(0.05f, 0.3f, 0.42f);
         static readonly Color PodColor = new Color(0.2f, 0.7f, 0.85f);
         bool memoryTab;
 
@@ -990,7 +1002,7 @@ namespace RogueAI
                 DrawFrenzyClear(frenzy, new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 150f, w, 300f));
                 return;
             }
-            Rect card = new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 200f, w, 400f);
+            Rect card = new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 211f, w, 422f);
             Fill(card, new Color(PanelColor.r, PanelColor.g, PanelColor.b, 1f));
             Fill(new Rect(card.x, card.y, w, 46f), BossColor);
             GUI.Label(new Rect(card.x, card.y, w, 46f), "FRENZY ROOM   STAGE " + FrenzyRoom.Stage, header);
@@ -1021,23 +1033,32 @@ namespace RogueAI
             // What a clear pays, and what comes back after it.
             GUI.contentColor = Tint(GoalColor);
             GUI.Label(new Rect(card.x, card.y + 178f, w, 22f), "CLEAR REWARD  +" + Short(FrenzyRoom.RewardOnOffer) + " SCRAP", centered);
+            // The scrap in here is richer, and lies in gold: said in that gold.
+            float dropFactor = Balance.Data.frenzy.dropFactor;
+            if (dropFactor > 1.001f)
+            {
+                GUI.contentColor = Tint(Pickup.GoldenColor);
+                GUI.Label(new Rect(card.x + 12f, card.y + 200f, w - 24f, 22f),
+                    Mathf.Abs(dropFactor - 2f) < 0.01f ? "Machines here drop double scrap."
+                        : "Machines here drop " + Mathf.RoundToInt((dropFactor - 1f) * 100f) + "% richer scrap.", centered);
+            }
             GUI.contentColor = Tint(DimText);
-            GUI.Label(new Rect(card.x + 12f, card.y + 200f, w - 24f, 22f), "Clear it and it comes back one level stronger.", centered);
+            GUI.Label(new Rect(card.x + 12f, card.y + 222f, w - 24f, 22f), "Clear it and it comes back one level stronger.", centered);
             if (FrenzyRoom.BestStage > 0)
-                GUI.Label(new Rect(card.x, card.y + 222f, w, 20f), "BEST: STAGE " + FrenzyRoom.BestStage + " CLEARED", tinyCentered);
+                GUI.Label(new Rect(card.x, card.y + 244f, w, 20f), "BEST: STAGE " + FrenzyRoom.BestStage + " CLEARED", tinyCentered);
 
             // The stake, in the colour of a warning, with what is in the tank right now.
             GUI.contentColor = Tint(new Color(1f, 0.45f, 0.4f));
-            GUI.Label(new Rect(card.x + 12f, card.y + 246f, w - 24f, 22f), "Destroyed inside, the scrap you carry is lost.", centered);
+            GUI.Label(new Rect(card.x + 12f, card.y + 268f, w - 24f, 22f), "Destroyed inside, the scrap you carry is lost.", centered);
             GUI.contentColor = Tint(DimText);
-            GUI.Label(new Rect(card.x, card.y + 268f, w, 22f),
+            GUI.Label(new Rect(card.x, card.y + 290f, w, 22f),
                 collector.Carried + Drones.Carried > 0 ? "You carry " + (collector.CarriedValue + Drones.CarriedValue).ToString("N0") + " scrap. You can leave at any time." : "Your tank is empty. You can leave at any time.", centered);
             GUI.contentColor = Color.white;
 
             GUI.backgroundColor = Tint(BuyColor);
-            if (Press(new Rect(card.x + 20f, card.y + 298f, w - 40f, 44f), "ENTER", buy)) frenzy.Accept();
+            if (Press(new Rect(card.x + 20f, card.y + 320f, w - 40f, 44f), "ENTER", buy)) frenzy.Accept();
             GUI.backgroundColor = Tint(CardColor);
-            if (Press(new Rect(card.x + 20f, card.y + 348f, w - 40f, 40f), "NOT NOW", buy)) frenzy.Decline();
+            if (Press(new Rect(card.x + 20f, card.y + 370f, w - 40f, 40f), "NOT NOW", buy)) frenzy.Decline();
             GUI.backgroundColor = Color.white;
         }
 
@@ -1597,7 +1618,7 @@ namespace RogueAI
 
             // What is in it, one line each.
             float y = card.y + 82f;
-            OfferLine(card, y, scrapIcon, "+" + shop.Scrap(product).ToString("N0") + " scrap", "about two hours of collecting");
+            OfferLine(card, y, scrapIcon, "+" + shop.Scrap(product).ToString("N0") + " scrap", "about " + PlayTimeText(Shop.OfferMinutes(product)) + " of collecting");
             OfferLine(card, y + 56f, scrapIcon, "A golden crate", "+" + SupplyDrop.GoldenAmount(SupplyDrop.PadShare).ToString("N0") + " scrap on top");
             OfferLine(card, y + 112f, coreIcon, "+" + shop.Cores(product) + " memory cores", "for MEMORY upgrades that stay forever");
 
@@ -1611,6 +1632,14 @@ namespace RogueAI
             GUI.contentColor = Tint(DimText);
             GUI.Label(new Rect(card.x, card.y + 364f, w, 20f), "It stays in the shop for 24 hours.", tinyCentered);
             GUI.contentColor = Color.white;
+        }
+
+        /// <summary>A length of play in words: "30 minutes", "an hour", "2 hours".</summary>
+        static string PlayTimeText(float minutes)
+        {
+            int m = Mathf.RoundToInt(minutes);
+            if (m < 60 || m % 60 != 0) return m + " minutes";
+            return m == 60 ? "an hour" : (m / 60) + " hours";
         }
 
         void OfferLine(Rect card, float y, Texture icon, string what, string note)

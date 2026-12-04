@@ -738,7 +738,9 @@ namespace RogueAI
             Sfx.Play(Sfx.Id.Destroy);
             Haptics.Light();
             Fx.Burst(transform.position + Vector3.up * (height * 0.5f), Def.color, 16);
-            Pickup.Drop(transform.position, Def.rank, Def.dropBatteries, Def.dropPieces, 0.9f * Def.size, LootLifetime);
+            // The Frenzy Room's machines drop richer scrap, in gold.
+            Pickup.Drop(transform.position, Def.rank, Def.dropBatteries, Def.dropPieces, 0.9f * Def.size, LootLifetime,
+                Def.frenzy ? Mathf.Max(1f, Balance.Data.frenzy.dropFactor) : 1f);
             PayReward();
             Missions.Count(Def.passive ? "objects" : "machines");
             if (Def.IsWarden) Missions.Count("wardens");
