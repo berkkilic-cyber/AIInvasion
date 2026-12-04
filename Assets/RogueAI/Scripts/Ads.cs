@@ -51,7 +51,7 @@ namespace RogueAI
 
         System.Action reward, fallback;
         string placement;   // which offer the running ad belongs to, for the statistics
-        bool realAd;        // false when the no-ads pass paid out without one
+        bool realAd;        // false when the Ad-Free Pass paid out without one
         bool loadFailed;    // the ad network had nothing to show
         bool editorAd;
         float adEnds;
@@ -70,7 +70,7 @@ namespace RogueAI
         public float BankMultiplier => Multiplier;
         /// <summary>The total with no ad boost, for a HUD that has no Ads to ask.</summary>
         public static float Standing => Base;
-        /// <summary>True once the no-ads pass is owned: offers pay out at once.</summary>
+        /// <summary>True once the Ad-Free Pass is owned: offers pay out at once.</summary>
         public static bool Skipped => Instance == null || (Shop.Instance != null && Shop.Instance.NoAds);
         /// <summary>
         /// True when an ad offer can be honoured right now: an ad is loaded, or none is
@@ -300,7 +300,7 @@ namespace RogueAI
 
         /// <summary>
         /// Pauses the game, shows a rewarded ad and then runs <paramref name="then"/> if the
-        /// reward was earned, or <paramref name="otherwise"/> if not. With the no-ads pass it
+        /// reward was earned, or <paramref name="otherwise"/> if not. With the Ad-Free Pass it
         /// pays at once. <paramref name="paused"/> says the game is paused already.
         /// </summary>
         void Show(System.Action then, string where, System.Action otherwise = null, bool paused = false)

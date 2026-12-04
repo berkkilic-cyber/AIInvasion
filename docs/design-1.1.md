@@ -227,7 +227,7 @@ are waiting.
 - A goal a 1.0 player had already passed when missions arrive is marked done at once, for
   10% of its reward (`goalCatchUpShare`), all in one payment and one log line.
 - One tap claims. The button then offers the same reward again for a rewarded ad
-  (`x2 AD`). Owners of Remove Ads get the double at once (`CLAIM x2`), no ad.
+  (`x2 AD`). Owners of the Ad-Free Pass (called Remove Ads in 1.0) get the double at once (`CLAIM x2`), no ad.
 
 Daily pool: collect 150 / 400 pieces; recycle 20 / 50 machines; break down 15 / 40 pieces
 of equipment; bank 5 times; buy 5 upgrades; defeat a boss; take 10 guarded pieces; crack a

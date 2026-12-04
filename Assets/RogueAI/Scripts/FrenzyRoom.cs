@@ -120,7 +120,7 @@ namespace RogueAI
             HideCard();
         }
 
-        /// <summary>The clear reward once more, for an ad (or at once with the no-ads pass).</summary>
+        /// <summary>The clear reward once more, for an ad (or at once with the Ad-Free Pass).</summary>
         public void DoubleClear()
         {
             if (!ClearCardUp || ClearDoubled || Ads.Instance == null || !Ads.Available) return;

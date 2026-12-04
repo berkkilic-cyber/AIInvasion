@@ -305,7 +305,7 @@ namespace RogueAI
             Hud.Log("Mission reward: +" + amount.ToString("N0") + " scrap.");
         }
 
-        /// <summary>Takes a finished mission's reward. Owners of the no-ads pass get it doubled at once.</summary>
+        /// <summary>Takes a finished mission's reward. Owners of the Ad-Free Pass get it doubled at once.</summary>
         public static void Claim(Entry e)
         {
             if (!Claimable(e)) return;

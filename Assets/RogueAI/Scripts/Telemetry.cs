@@ -212,7 +212,7 @@ namespace RogueAI
             Send(new CustomEvent("robot_destroyed") { { "room", room }, { "destroyed_by", destroyedBy }, { "scrap_lost", scrapLost }, { "form", form } });
         }
 
-        /// <summary>How a destruction ended. Method is "ad", "free" (no-ads pass) or "none".</summary>
+        /// <summary>How a destruction ended. Method is "ad", "free" (Ad-Free Pass) or "none".</summary>
         public static void ReviveUsed(bool used, string method, bool offered)
         {
             Send(new CustomEvent("revive_used") { { "used", used }, { "method", method }, { "offered", offered } });
@@ -243,7 +243,7 @@ namespace RogueAI
             Send(new CustomEvent("ad_skipped") { { "placement", placement }, { "reason", "load_failed" }, { "error_code", errorCode } });
         }
 
-        /// <summary>A reward was paid out. Method is "ad", or "free" for owners of the no-ads pass.</summary>
+        /// <summary>A reward was paid out. Method is "ad", or "free" for owners of the Ad-Free Pass.</summary>
         public static void RewardClaimed(string placement, string method)
         {
             Send(new CustomEvent("reward_claimed") { { "placement", placement }, { "method", method } });
@@ -335,7 +335,7 @@ namespace RogueAI
             Send(new CustomEvent("mission_completed") { { "mission", mission }, { "kind", kind }, { "reward", reward } });
         }
 
-        /// <summary>Method is "ad", or "free" for owners of the no-ads pass.</summary>
+        /// <summary>Method is "ad", or "free" for owners of the Ad-Free Pass.</summary>
         public static void MissionRewardDoubled(string mission, string method)
         {
             Send(new CustomEvent("mission_reward_doubled") { { "mission", mission }, { "method", method } });

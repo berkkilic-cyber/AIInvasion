@@ -383,7 +383,7 @@ namespace RogueAI
             Pay(1);
         }
 
-        /// <summary>WATCH AD: x2 (or at once with the no-ads pass).</summary>
+        /// <summary>WATCH AD: x2 (or at once with the Ad-Free Pass).</summary>
         public void CollectDouble()
         {
             if (AwayAmount <= 0 || Ads.Instance == null || !Ads.Available) return;

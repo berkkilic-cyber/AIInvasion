@@ -149,10 +149,10 @@ The two existing IDs (`...removeads`, `...starterpack`) are unchanged.
 
 - **Evolution offers.** At the moment the robot becomes a Hacked Vacuum, a Quadruped or a Humanoid a card comes up once: the pack's name, its three contents, GET IT with the store's price, NOT NOW. Dismissed, it sits at the top of the shop with a countdown for 24 hours, then it is gone. A save already past a form never sees that form's offer. "2 hours of scrap" is 120 times the game's minute of unboosted play at the robot's form when it is bought.
 - **Scrap Vault.** A quarter of every load's plain value also goes into the vault when it is banked. It holds 90 minutes of unboosted play at the robot's present form, shows "107K / 351K" on a bar in the shop, and can be opened from one fifth full. Opening it pays the lot and empties it. About 70 minutes of play to the first opening, six hours to full.
-- **Restore Purchases** (in SETTINGS, as before) brings back Remove Ads, Double Scrap, the Starter Pack and the three evolution offers. Core packs and the vault are consumables and are handed over only at the moment they are paid for.
-- If the store cannot fetch the new IDs at all (not created, not approved), the shop asks once more for the two 1.0 products alone, so Remove Ads and the Starter Pack keep working whatever happens to the new ones.
+- **Restore Purchases** (in SETTINGS, as before) brings back the Ad-Free Pass (Remove Ads in 1.0), Double Scrap, the Starter Pack and the three evolution offers. Core packs and the vault are consumables and are handed over only at the moment they are paid for.
+- If the store cannot fetch the new IDs at all (not created, not approved), the shop asks once more for the two 1.0 products alone, so the Ad-Free Pass and the Starter Pack keep working whatever happens to the new ones.
 
-19. Rewarded ad placements. Every one is optional, pays at once for Remove Ads owners, and sends `reward_claimed` (placement, method):
+19. Rewarded ad placements. Every one is optional, pays at once for Ad-Free Pass owners, and sends `reward_claimed` (placement, method):
 
 | Placement | Where | Rule |
 |---|---|---|
@@ -163,7 +163,7 @@ The two existing IDs (`...removeads`, `...starterpack`) are unchanged.
 
 Existing placements are unchanged: `boost`, `boost_keep`, `haul`, `revive`, `supply_flash`, `mission`.
 
-20. Shop layout, top to bottom: any live one-time offer (highlighted, with its countdown), Starter Pack while it is on offer, Remove Ads, Double Scrap, MEMORY CORES (three packs side by side, your core count, the day's free core), the Scrap Vault with its bar, CLOSE. Every price is the store's own text; "..." until the store has answered, and nothing can be bought while it reads "...".
+20. Shop layout, top to bottom: any live one-time offer (highlighted, with its countdown), Starter Pack while it is on offer, Ad-Free Pass, Double Scrap, MEMORY CORES (three packs side by side, your core count, the day's free core), the Scrap Vault with its bar, CLOSE. Every price is the store's own text; "..." until the store has answered, and nothing can be bought while it reads "...".
 
 Decisions made for you in Part E:
 - Destroyed in the Frenzy Room, in this order: Second Chance if owned (free, on the spot), then the usual REVIVE HERE ad (once per outing, as in 1.0), then KEEP YOUR LOAD (once per visit).
@@ -288,6 +288,17 @@ Decisions made for you in Part G:
 - A small safety change in the Frenzy Room: a room with no level on record now always takes the robot's level, even if a stale state says a fight is under way (this could only come from an interrupted save; I hit it in my own test state).
 
 Small-phone check (640 x 1136, the smallest iPhone screen): UPGRADES with the ESCAPE row, MEMORY with all fourteen tiles, missions, shop and settings all fit with nothing clipped or overlapping. Large phone (1284 x 2778): the six shots above.
+
+## Item 26: Remove Ads is now the Ad-Free Pass
+
+Done after the night's parts, in the same build 12.
+
+- The shop row reads **AD-FREE PASS** with the line **"No ads. Every ad reward free."** The purchase message reads "Purchased: AD-FREE PASS." Those were the only two places the game showed the old name; nothing else in the game named it.
+- The product ID is still `com.bullgrinder.rogueai.removeads`, the save key is unchanged, and Restore Purchases returns it as before. A 1.0 owner of Remove Ads owns the pass.
+- **Behaviour with the pass, checked in the code and in play:** nothing pays out or starts by itself. Every reward still has its button, with CLAIM in place of WATCH AD (multiplier boost, the keep popup, bonus haul, supply crate, flash crate, revive, KEEP YOUR LOAD, x2 on the Frenzy clear, x2 on the away card, the daily core). A boost still lasts five minutes, still climbs one step per tap and still runs out; tested: buying the pass started no boost, one tap gave x1.5 for 5:00 with no ad.
+- **One thing to know, left as it was:** with the pass a finished mission has a single button, CLAIM x2, that pays the reward and its double in one tap. Without the pass it is two taps (CLAIM, then x2 AD). It is still a tap for the reward and no ad, so I did not split it into two taps. Say if you want it split.
+- **For you to do:** the name players see on the App Store's purchase sheet comes from App Store Connect (the product's display name and description), not from the game. Change it there to match.
+- Screenshots: `b12-shop-adfree-small.png` (640 x 1136, not owned), `b12-shop-adfree-owned.png`. The line is shorter than the one it replaced, so it fits wherever that did. No new errors or warnings.
 
 ## Scripted games and the final prices
 

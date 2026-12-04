@@ -8,7 +8,8 @@ namespace RogueAI
     /// What the player can buy with real money, through the App Store (Unity IAP).
     ///
     /// Bought once and kept for good (restored by Restore Purchases):
-    ///   - Remove Ads: every ad offer pays out at once, no video.
+    ///   - Ad-Free Pass (store ID ...removeads): no ads; every ad reward is free. The player still
+    ///     taps for each reward and boosts still run on their timers; only the ad is skipped.
     ///   - Double Scrap: all scrap +1x for good.
     ///   - Starter Pack (1.0): Double Scrap and a pile of scrap, offered after the first Evolve.
     ///   - Three evolution offers: a one-time pack shown at the moment the robot becomes a
@@ -52,7 +53,7 @@ namespace RogueAI
         // ---- Tuning ----
         static readonly string[] Names =
         {
-            "REMOVE ADS", "DOUBLE SCRAP", "STARTER PACK", "SCRAP CRATE", "SCRAP CONTAINER", "SCRAP FREIGHTER",
+            "AD-FREE PASS", "DOUBLE SCRAP", "STARTER PACK", "SCRAP CRATE", "SCRAP CONTAINER", "SCRAP FREIGHTER",
             "CORE CHIP", "CORE STACK", "CORE BANK", "HACKED VACUUM PACK", "QUADRUPED PACK", "HUMANOID PACK", "SCRAP VAULT"
         };
         /// <summary>Scrap in each product, as a share of the next goal's price. 0 means none.</summary>
@@ -293,7 +294,7 @@ namespace RogueAI
         {
             switch (product)
             {
-                case NoAdsPass: return "Every ad reward at once, no video";
+                case NoAdsPass: return "No ads. Every ad reward free.";
                 case Double: return "All scrap +1x forever";
                 case Starter: return "All scrap +1x forever  +" + Hud.Short(Scrap(product)) + " scrap";
                 case Vault: return "Fills as you bank. Open it to take the lot.";
@@ -404,7 +405,7 @@ namespace RogueAI
             return n;
         }
 
-        /// <summary>Gets back what was bought before with this Apple account: Remove Ads, Double Scrap, the Starter Pack and the one-time offers.</summary>
+        /// <summary>Gets back what was bought before with this Apple account: the Ad-Free Pass, Double Scrap, the Starter Pack and the one-time offers.</summary>
         public void Restore()
         {
             if (Busy || restoring) return;
@@ -484,7 +485,7 @@ namespace RogueAI
         }
 
         /// <summary>
-        /// For ERASE PROGRESS: forgets Remove Ads, Double Scrap and the Starter Pack on this
+        /// For ERASE PROGRESS: forgets the Ad-Free Pass, Double Scrap and the Starter Pack on this
         /// device (the store gives them back at the next launch, or by Restore) and empties the
         /// vault. The evolution offers stay as they are: their cores are permanent and given once.
         /// </summary>

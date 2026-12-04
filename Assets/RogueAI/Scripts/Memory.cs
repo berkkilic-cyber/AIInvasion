@@ -235,7 +235,7 @@ namespace RogueAI
         /// <summary>True until today's free core has been taken.</summary>
         public static bool DailyCoreReady => PlayerPrefs.GetInt(DailyKey, 0) != Today;
 
-        /// <summary>Once a day: one core for watching an ad (at once with the no-ads pass).</summary>
+        /// <summary>Once a day: one core for watching an ad (at once with the Ad-Free Pass).</summary>
         public static void WatchDailyCore()
         {
             if (!DailyCoreReady || Ads.Instance == null || !Ads.Available) return;
