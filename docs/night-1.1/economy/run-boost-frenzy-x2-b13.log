@@ -1,0 +1,464 @@
+start boost=True frenzy=True dropFactor=2 S=3.2 grid 81x84 blocked 803 reachable from dock 3745 form 0 scrap 0 mult 2 cores 0 doubleScrap True enemies 107 pickups 52
+16s mission claimed: d_upgrades
+16s goal claimed: g_first_machine
+30s EVOLVED to Hacked Vacuum after 0.5 min in the last form; total 0.5 min; deaths 0; ads 8 (boost 4, supply_pad 1, haul 1, mission 2, ); levels 9/6/10/10 arms 1 cores 0 banked 234; frenzy visits 0 clears 0 deaths inside 0 inside 0.0 min, clear rewards 0, golden bonus banked 0 lost 0 expired 0 carried 0 seen 0
+43s memory: scrap_sense level 1
+43s memory: deep_tank level 1
+43s goal claimed: g_form_1
+43s goal claimed: g_arm
+51s frenzy IN: stage 1 room level 10 robot L11 form 1 left 24 load 5/30
+59s frenzy OUT after 8 s: left 17 cleared False load 27/30 worth 513 hp 0.32
+60s beat form 1 L11 lv 10/10/15/11 arms 2 scrap 158 banked 928 x4 hp 0.24 load 27/30 deaths 0 ads 12 (boost 4, supply_pad 1, haul 1, mission 4, daily_core 1, supply_flash 1, ) fr 1/0 gold 0 kind 3 pos -14,34 real 37s speed x1.6 fps 1922.1 exc 0
+76s frenzy IN: stage 1 room level 10 robot L16 form 1 left 17 load 24/33
+80s frenzy OUT after 4 s: left 13 cleared False load 33/33 worth 495 hp 0.85
+94s frenzy IN: stage 1 room level 10 robot L17 form 1 left 13 load 11/35
+101s frenzy OUT after 7 s: left 6 cleared False load 35/35 worth 847 hp 0.75
+107s goal claimed: g_vault
+115s frenzy IN: stage 1 room level 10 robot L20 form 1 left 6 load 26/42
+120s beat form 1 L20 lv 17/16/25/25 arms 3 scrap 392 banked 10048 x4 hp 0.92 load 39/42 deaths 0 ads 13 (boost 4, supply_pad 1, haul 1, mission 5, daily_core 1, supply_flash 1, ) fr 4/0 gold 3344 kind 2 pos -12,54 real 57s speed x2.1 fps 1856.5 exc 0
+123s frenzy OUT after 8 s: left 2 cleared False load 42/42 worth 692 hp 0.92
+129s mission claimed: d_pieces
+136s frenzy IN: stage 1 room level 10 robot L22 form 1 left 2 load 31/62
+143s FRENZY CLEARED stage 1 reward 396 next level 21 robot L22 form 1; frenzy visits 5 clears 1 deaths inside 0 inside 0.6 min, clear rewards 396, golden bonus banked 4470 lost 0 expired 0 carried 152 seen 1168
+144s frenzy OUT after 8 s: left 0 cleared True load 42/62 worth 481 hp 0.76
+153s memory: scrap_sense level 2
+153s goal claimed: g_boss_foreman
+161s frenzy IN: stage 2 room level 21 robot L22 form 1 left 24 load 23/62
+172s frenzy OUT after 12 s: left 12 cleared False load 62/62 worth 1288 hp 0.41
+179s mission claimed: d_machines_big
+180s beat form 1 L22 lv 20/18/25/25 arms 3 scrap 12919 banked 25573 x4 hp 0.61 load 0/62 deaths 0 ads 17 (boost 4, supply_pad 1, haul 1, mission 8, daily_core 1, supply_flash 1, frenzy_clear 1, ) fr 6/1 gold 8019 kind 3 pos 0,2 real 82s speed x2.2 fps 1828.3 exc 0
+188s frenzy IN: stage 2 room level 21 robot L22 form 1 left 12 load 42/62
+197s frenzy OUT after 9 s: left 8 cleared False load 57/62 worth 754 hp 0.46
+211s frenzy IN: stage 2 room level 21 robot L22 form 1 left 8 load 31/62
+219s frenzy OUT after 8 s: left 6 cleared False load 35/62 worth 234 hp 0.41
+234s frenzy IN: stage 2 room level 21 robot L22 form 1 left 6 load 9/62
+240s beat form 1 L22 lv 20/18/25/25 arms 3 scrap 18867 banked 31521 x4 hp 0.62 load 9/62 deaths 0 ads 18 (boost 5, supply_pad 1, haul 1, mission 8, daily_core 1, supply_flash 1, frenzy_clear 1, ) fr 9/1 gold 9056 kind 2 pos -7,51 real 102s speed x2.4 fps 1766.0 exc 0
+243s frenzy OUT after 9 s: left 6 cleared False load 9/62 worth 37 hp 0.49
+249s EVOLVED to Quadruped after 3.7 min in the last form; total 4.2 min; deaths 0; ads 19 (boost 5, supply_pad 2, haul 1, mission 8, daily_core 1, supply_flash 1, frenzy_clear 1, ); levels 20/18/25/25 arms 3 cores 0 banked 32974; frenzy visits 9 clears 1 deaths inside 0 inside 1.2 min, clear rewards 792, golden bonus banked 9056 lost 0 expired 0 carried 0 seen 1984
+251s goal claimed: g_form_2
+258s frenzy IN: stage 2 room level 21 robot L23 form 2 left 6 load 15/68
+276s frenzy OUT after 18 s: left 3 cleared False load 31/68 worth 7271 hp 0.50
+290s frenzy IN: stage 2 room level 21 robot L29 form 2 left 3 load 15/73
+300s beat form 2 L29 lv 25/25/35/32 arms 3 scrap 3765 banked 85790 x4 hp 0.95 load 15/73 deaths 0 ads 21 (boost 5, supply_pad 2, haul 2, mission 9, daily_core 1, supply_flash 1, frenzy_clear 1, ) fr 11/1 gold 26336 kind 2 pos -15,47 real 125s speed x2.4 fps 1712.8 exc 0
+320s FRENZY CLEARED stage 2 reward 7008 next level 28 robot L29 form 2; frenzy visits 11 clears 2 deaths inside 0 inside 2.0 min, clear rewards 7800, golden bonus banked 26336 lost 0 expired 0 carried 1680 seen 7264
+321s frenzy OUT after 31 s: left 0 cleared True load 25/73 worth 3538 hp 0.91
+342s memory: deep_tank level 2
+349s frenzy IN: stage 3 room level 30 robot L31 form 2 left 24 load 30/79
+357s frenzy OUT after 8 s: left 11 cleared False load 76/79 worth 20834 hp 0.48
+360s beat form 2 L31 lv 25/25/40/37 arms 4 scrap 963 banked 138326 x4 hp 0.46 load 79/79 deaths 0 ads 23 (boost 5, supply_pad 2, haul 2, mission 9, daily_core 1, supply_flash 2, frenzy_clear 2, ) fr 12/2 gold 34400 kind 3 pos -8,15 real 147s speed x2.5 fps 1671.2 exc 0
+362s goal claimed: g_machines_100
+369s frenzy IN: stage 3 room level 30 robot L35 form 2 left 11 load 28/84
+401s frenzy OUT after 33 s: left 2 cleared False load 54/84 worth 11267 hp 0.50
+413s frenzy IN: stage 3 room level 30 robot L36 form 2 left 2 load 13/89
+420s beat form 2 L36 lv 29/27/45/45 arms 4 scrap 6388 banked 314294 x4 hp 0.95 load 13/89 deaths 0 ads 25 (boost 6, supply_pad 2, haul 2, mission 10, daily_core 1, supply_flash 2, frenzy_clear 2, ) fr 14/2 gold 110432 kind 2 pos -10,48 real 169s speed x2.5 fps 1638.3 exc 0
+431s FRENZY CLEARED stage 3 reward 8544 next level 35 robot L36 form 2; frenzy visits 14 clears 3 deaths inside 0 inside 3.0 min, clear rewards 23352, golden bonus banked 110432 lost 0 expired 0 carried 2400 seen 25504
+431s frenzy OUT after 19 s: left 0 cleared True load 22/89 worth 4891 hp 0.70
+464s memory: scrap_sense level 3
+471s frenzy IN: stage 4 room level 36 robot L37 form 2 left 24 load 31/118
+480s beat form 2 L37 lv 31/29/45/45 arms 4 scrap 12607 banked 391906 x4 hp 0.49 load 51/118 deaths 0 ads 26 (boost 6, supply_pad 2, haul 2, mission 10, daily_core 1, supply_flash 2, frenzy_clear 3, ) fr 15/3 gold 121952 kind 3 pos -11,46 real 189s speed x2.5 fps 1626.2 exc 0
+481s frenzy OUT after 10 s: left 16 cleared False load 58/118 worth 9819 hp 0.49
+492s frenzy IN: stage 4 room level 36 robot L38 form 2 left 16 load 5/120
+504s frenzy OUT after 12 s: left 9 cleared False load 25/120 worth 7745 hp 0.45
+515s frenzy IN: stage 4 room level 36 robot L38 form 2 left 9 load 10/122
+524s frenzy OUT after 9 s: left 5 cleared False load 22/122 worth 4934 hp 0.48
+529s goal claimed: g_pieces_1000
+535s frenzy IN: stage 4 room level 36 robot L39 form 2 left 5 load 12/126
+540s beat form 2 L39 lv 34/32/45/45 arms 4 scrap 925 banked 543126 x4 hp 0.75 load 12/126 deaths 0 ads 28 (boost 6, supply_pad 3, haul 2, mission 11, daily_core 1, supply_flash 2, frenzy_clear 3, ) fr 18/3 gold 179360 kind 2 pos -14,49 real 211s speed x2.6 fps 1615.5 exc 0
+547s frenzy OUT after 11 s: left 4 cleared False load 24/126 worth 4852 hp 0.42
+558s frenzy IN: stage 4 room level 36 robot L39 form 2 left 4 load 12/126
+572s frenzy OUT after 14 s: left 3 cleared False load 20/126 worth 4867 hp 0.42
+583s frenzy IN: stage 4 room level 36 robot L39 form 2 left 3 load 8/126
+600s beat form 2 L39 lv 34/33/45/45 arms 4 scrap 19946 banked 598116 x4 hp 0.98 load 8/126 deaths 0 ads 29 (boost 6, supply_pad 3, haul 2, mission 11, daily_core 1, supply_flash 3, frenzy_clear 3, ) fr 20/3 gold 204320 kind 2 pos -10,47 real 231s speed x2.6 fps 1616.2 exc 0
+623s FRENZY CLEARED stage 4 reward 12096 next level 38 robot L39 form 2; frenzy visits 20 clears 4 deaths inside 0 inside 4.6 min, clear rewards 43992, golden bonus banked 204320 lost 0 expired 0 carried 2400 seen 43744
+623s frenzy OUT after 40 s: left 0 cleared True load 20/126 worth 4868 hp 0.81
+660s beat form 2 L39 lv 34/33/45/45 arms 4 scrap 50186 banked 628356 x4 hp 0.29 load 121/126 deaths 0 ads 30 (boost 6, supply_pad 3, haul 2, mission 11, daily_core 1, supply_flash 3, frenzy_clear 4, ) fr 20/4 gold 204320 kind 3 pos 25,0 real 251s speed x2.6 fps 1623.6 exc 0
+664s goal claimed: g_boss_mainframe
+671s frenzy IN: stage 5 room level 39 robot L40 form 2 left 24 load 39/132
+680s frenzy OUT after 9 s: left 17 cleared False load 59/132 worth 6501 hp 0.47
+691s frenzy IN: stage 5 room level 39 robot L40 form 2 left 17 load 8/132
+702s frenzy OUT after 11 s: left 9 cleared False load 28/132 worth 6740 hp 0.48
+714s frenzy IN: stage 5 room level 39 robot L40 form 2 left 9 load 8/134
+720s beat form 2 L40 lv 37/35/45/45 arms 4 scrap 25876 banked 835731 x4 hp 0.60 load 14/134 deaths 0 ads 33 (boost 7, supply_pad 3, haul 3, mission 12, daily_core 1, supply_flash 3, frenzy_clear 4, ) fr 23/4 gold 250496 kind 2 pos -22,45 real 274s speed x2.6 fps 1631.0 exc 0
+723s frenzy OUT after 9 s: left 6 cleared False load 22/134 worth 7220 hp 0.47
+734s frenzy IN: stage 5 room level 39 robot L40 form 2 left 6 load 12/134
+740s frenzy OUT after 6 s: left 5 cleared False load 16/134 worth 2080 hp 0.46
+751s frenzy IN: stage 5 room level 39 robot L40 form 2 left 5 load 6/134
+760s frenzy OUT after 9 s: left 4 cleared False load 14/134 worth 4834 hp 0.47
+771s frenzy IN: stage 5 room level 39 robot L40 form 2 left 4 load 11/134
+778s frenzy OUT after 7 s: left 4 cleared False load 11/134 worth 27 hp 0.47
+780s beat form 2 L40 lv 37/36/45/45 arms 4 scrap 48684 banked 917637 x4 hp 0.47 load 19/134 deaths 0 ads 35 (boost 7, supply_pad 4, haul 3, mission 12, daily_core 1, supply_flash 4, frenzy_clear 4, ) fr 26/4 gold 286688 kind 3 pos -11,23 real 296s speed x2.6 fps 1641.8 exc 0
+790s frenzy IN: stage 5 room level 39 robot L40 form 2 left 4 load 18/134
+800s frenzy OUT after 11 s: left 3 cleared False load 26/134 worth 5090 hp 0.47
+812s frenzy IN: stage 5 room level 39 robot L41 form 2 left 3 load 8/138
+840s beat form 2 L41 lv 38/36/45/45 arms 4 scrap 17322 banked 950277 x4 hp 0.96 load 16/138 deaths 0 ads 35 (boost 7, supply_pad 4, haul 3, mission 12, daily_core 1, supply_flash 4, frenzy_clear 4, ) fr 28/4 gold 299168 kind 2 pos -21,47 real 315s speed x2.7 fps 1652.6 exc 0
+845s FRENZY CLEARED stage 5 reward 13248 next level 40 robot L41 form 2; frenzy visits 28 clears 5 deaths inside 0 inside 6.2 min, clear rewards 69336, golden bonus banked 299168 lost 0 expired 0 carried 2400 seen 61984
+845s frenzy OUT after 34 s: left 0 cleared True load 16/138 worth 4928 hp 0.95
+855s frenzy IN: stage 6 room level 40 robot L41 form 2 left 24 load 58/138
+859s frenzy OUT after 4 s: left 23 cleared False load 60/138 worth 6712 hp 0.49
+863s memory: deep_tank level 3
+870s frenzy IN: stage 6 room level 40 robot L41 form 2 left 23 load 12/150
+876s frenzy OUT after 6 s: left 22 cleared False load 16/150 worth 2048 hp 0.46
+887s frenzy IN: stage 6 room level 40 robot L41 form 2 left 22 load 23/150
+897s frenzy OUT after 9 s: left 17 cleared False load 47/150 worth 6947 hp 0.05
+900s beat form 2 L41 lv 38/36/45/45 arms 4 scrap 91642 banked 1024597 x4 hp 0.04 load 62/150 deaths 0 ads 37 (boost 8, supply_pad 4, haul 3, mission 12, daily_core 1, supply_flash 4, frenzy_clear 5, ) fr 31/5 gold 317888 kind 3 pos -8,15 real 337s speed x2.7 fps 1661.9 exc 0
+910s frenzy IN: stage 6 room level 40 robot L41 form 2 left 17 load 14/150
+920s frenzy OUT after 10 s: left 16 cleared False load 22/150 worth 4886 hp 0.49
+932s frenzy IN: stage 6 room level 40 robot L41 form 2 left 16 load 15/150
+942s frenzy OUT after 10 s: left 14 cleared False load 29/150 worth 5403 hp 0.48
+953s frenzy IN: stage 6 room level 40 robot L41 form 2 left 14 load 13/150
+959s frenzy OUT after 6 s: left 11 cleared False load 23/150 worth 4409 hp 0.46
+960s beat form 2 L41 lv 38/36/45/45 arms 4 scrap 183858 banked 1116813 x4 hp 0.46 load 23/150 deaths 0 ads 37 (boost 8, supply_pad 4, haul 3, mission 12, daily_core 1, supply_flash 4, frenzy_clear 5, ) fr 34/5 gold 361568 kind 3 pos -12,26 real 355s speed x2.7 fps 1669.4 exc 0
+970s frenzy IN: stage 6 room level 40 robot L41 form 2 left 11 load 6/150
+979s frenzy OUT after 9 s: left 5 cleared False load 18/150 worth 2946 hp 0.41
+991s frenzy IN: stage 6 room level 40 robot L41 form 2 left 5 load 12/150
+1013s FRENZY CLEARED stage 6 reward 14400 next level 41 robot L41 form 2; frenzy visits 36 clears 6 deaths inside 0 inside 7.5 min, clear rewards 96984, golden bonus banked 380288 lost 0 expired 0 carried 5040 seen 80224
+1013s frenzy OUT after 22 s: left 0 cleared True load 30/150 worth 10304 hp 0.57
+1020s beat form 2 L41 lv 38/36/45/45 arms 4 scrap 262432 banked 1195387 x4 hp 0.48 load 80/150 deaths 0 ads 40 (boost 8, supply_pad 5, haul 3, mission 12, daily_core 1, supply_flash 5, frenzy_clear 6, ) fr 36/6 gold 380288 kind 2 pos 25,26 real 379s speed x2.7 fps 1679.2 exc 0
+1025s goal claimed: g_boss_prototype_zero
+1032s frenzy IN: stage 7 room level 40 robot L41 form 2 left 24 load 21/150
+1041s frenzy OUT after 9 s: left 15 cleared False load 57/150 worth 14615 hp 0.49
+1052s frenzy IN: stage 7 room level 40 robot L41 form 2 left 15 load 23/150
+1063s frenzy OUT after 11 s: left 7 cleared False load 41/150 worth 5375 hp 0.47
+1074s frenzy IN: stage 7 room level 40 robot L41 form 2 left 7 load 16/150
+1080s beat form 2 L41 lv 38/36/45/45 arms 4 scrap 498585 banked 1431540 x4 hp 0.77 load 18/150 deaths 0 ads 43 (boost 9, supply_pad 5, haul 4, mission 13, daily_core 1, supply_flash 5, frenzy_clear 6, ) fr 39/6 gold 457664 kind 2 pos -8,46 real 402s speed x2.7 fps 1686.0 exc 0
+1084s frenzy OUT after 10 s: left 5 cleared False load 26/150 worth 5340 hp 0.45
+1095s frenzy IN: stage 7 room level 40 robot L41 form 2 left 5 load 21/150
+1103s frenzy OUT after 7 s: left 5 cleared False load 23/150 worth 171 hp 0.46
+1114s frenzy IN: stage 7 room level 40 robot L41 form 2 left 5 load 3/150
+1121s frenzy OUT after 7 s: left 4 cleared False load 7/150 worth 1923 hp 0.42
+1133s frenzy IN: stage 7 room level 40 robot L41 form 2 left 4 load 11/150
+1140s beat form 2 L41 lv 38/36/45/45 arms 4 scrap 538881 banked 1471836 x4 hp 0.54 load 19/150 deaths 0 ads 43 (boost 9, supply_pad 5, haul 4, mission 13, daily_core 1, supply_flash 5, frenzy_clear 6, ) fr 42/6 gold 476384 kind 2 pos -12,49 real 421s speed x2.7 fps 1690.8 exc 0
+1143s frenzy OUT after 10 s: left 3 cleared False load 19/150 worth 4843 hp 0.47
+1154s frenzy IN: stage 7 room level 40 robot L41 form 2 left 3 load 8/150
+1189s FRENZY CLEARED stage 7 reward 14400 next level 41 robot L41 form 2; frenzy visits 43 clears 7 deaths inside 0 inside 9.0 min, clear rewards 125784, golden bonus banked 488864 lost 0 expired 0 carried 2400 seen 98464
+1189s frenzy OUT after 35 s: left 0 cleared True load 16/150 worth 4896 hp 0.94
+1198s frenzy IN: stage 8 room level 40 robot L41 form 2 left 24 load 50/150
+1200s beat form 2 L41 lv 38/36/45/45 arms 4 scrap 603867 banked 1536822 x4 hp 0.79 load 50/150 deaths 0 ads 45 (boost 9, supply_pad 5, haul 4, mission 13, daily_core 1, supply_flash 6, frenzy_clear 7, ) fr 44/7 gold 488864 kind 2 pos -12,40 real 443s speed x2.7 fps 1698.7 exc 0
+1206s frenzy OUT after 8 s: left 20 cleared False load 78/150 worth 13616 hp 0.47
+1211s memory: scrap_sense level 4
+1211s goal claimed: g_boss_core_guardian
+1218s frenzy IN: stage 8 room level 40 robot L41 form 2 left 20 load 5/150
+1227s frenzy OUT after 9 s: left 16 cleared False load 17/150 worth 4865 hp 0.48
+1238s frenzy IN: stage 8 room level 40 robot L41 form 2 left 16 load 12/150
+1250s frenzy OUT after 12 s: left 10 cleared False load 32/150 worth 8800 hp 0.47
+1260s beat form 2 L41 lv 38/36/45/45 arms 4 scrap 829807 banked 1762762 x4 hp 0.97 load 4/150 deaths 0 ads 47 (boost 9, supply_pad 6, haul 4, mission 14, daily_core 1, supply_flash 6, frenzy_clear 7, ) fr 46/7 gold 558944 kind 6 pos -12,27 real 464s speed x2.7 fps 1702.9 exc 0
+1262s frenzy IN: stage 8 room level 40 robot L41 form 2 left 10 load 12/150
+1269s frenzy OUT after 8 s: left 8 cleared False load 18/150 worth 2560 hp 0.46
+1280s frenzy IN: stage 8 room level 40 robot L41 form 2 left 8 load 10/150
+1290s frenzy OUT after 9 s: left 3 cleared False load 25/150 worth 5542 hp 0.48
+1301s frenzy IN: stage 8 room level 40 robot L41 form 2 left 3 load 9/150
+1320s beat form 2 L41 lv 38/36/45/45 arms 4 scrap 876627 banked 1809582 x4 hp 0.97 load 9/150 deaths 0 ads 48 (boost 10, supply_pad 6, haul 4, mission 14, daily_core 1, supply_flash 6, frenzy_clear 7, ) fr 49/7 gold 581120 kind 2 pos -10,47 real 485s speed x2.7 fps 1709.2 exc 0
+1344s frenzy OUT after 43 s: left 2 cleared False load 12/150 worth 2668 hp 0.49
+1355s frenzy IN: stage 8 room level 40 robot L41 form 2 left 2 load 3/150
+1380s beat form 2 L41 lv 38/36/45/45 arms 4 scrap 899557 banked 1832512 x4 hp 0.71 load 3/150 deaths 0 ads 49 (boost 10, supply_pad 6, haul 4, mission 14, daily_core 1, supply_flash 7, frenzy_clear 7, ) fr 50/7 gold 588512 kind 2 pos -19,50 real 505s speed x2.7 fps 1715.0 exc 0
+1387s FRENZY CLEARED stage 8 reward 14400 next level 41 robot L41 form 2; frenzy visits 50 clears 8 deaths inside 0 inside 11.0 min, clear rewards 154584, golden bonus banked 588512 lost 0 expired 0 carried 1680 seen 115984
+1388s frenzy OUT after 32 s: left 0 cleared True load 9/150 worth 3367 hp 0.49
+1399s frenzy IN: stage 9 room level 40 robot L41 form 2 left 23 load 6/150
+1403s frenzy OUT after 4 s: left 21 cleared False load 14/150 worth 3844 hp 0.48
+1414s frenzy IN: stage 9 room level 40 robot L41 form 2 left 21 load 8/150
+1423s frenzy OUT after 9 s: left 16 cleared False load 28/150 worth 6880 hp 0.50
+1428s EVOLVED to Humanoid after 19.6 min in the last form; total 23.8 min; deaths 0; ads 50 (boost 10, supply_pad 6, haul 4, mission 14, daily_core 1, supply_flash 7, frenzy_clear 8, ); levels 38/36/46/45 arms 4 cores 1 banked 1950300; frenzy visits 52 clears 8 deaths inside 0 inside 11.2 min, clear rewards 168984, golden bonus banked 628832 lost 0 expired 0 carried 0 seen 121504
+1430s goal claimed: g_form_3
+1437s frenzy IN: stage 9 room level 40 robot L42 form 3 left 16 load 9/150
+1440s beat form 3 L42 lv 38/36/49/46 arms 4 scrap 8395 banked 2022316 x4 hp 0.87 load 9/150 deaths 0 ads 51 (boost 10, supply_pad 6, haul 4, mission 15, daily_core 1, supply_flash 7, frenzy_clear 8, ) fr 53/8 gold 628832 kind 2 pos -18,44 real 527s speed x2.7 fps 1715.5 exc 0
+1451s frenzy OUT after 15 s: left 9 cleared False load 31/150 worth 18337 hp 0.48
+1465s frenzy IN: stage 9 room level 40 robot L43 form 3 left 9 load 7/150
+1483s frenzy OUT after 18 s: left 3 cleared False load 31/150 worth 23150 hp 0.45
+1497s frenzy IN: stage 9 room level 40 robot L44 form 3 left 3 load 7/150
+1500s beat form 3 L44 lv 38/36/54/50 arms 4 scrap 23954 banked 2263388 x4 hp 0.99 load 7/150 deaths 0 ads 53 (boost 11, supply_pad 7, haul 4, mission 15, daily_core 1, supply_flash 7, frenzy_clear 8, ) fr 55/8 gold 744416 kind 2 pos -10,47 real 548s speed x2.7 fps 1718.8 exc 0
+1543s FRENZY CLEARED stage 9 reward 28800 next level 43 robot L44 form 3; frenzy visits 55 clears 9 deaths inside 0 inside 12.5 min, clear rewards 197784, golden bonus banked 744416 lost 0 expired 0 carried 3360 seen 145504
+1544s frenzy OUT after 47 s: left 0 cleared True load 13/150 worth 6791 hp 0.85
+1560s beat form 3 L44 lv 38/36/54/50 arms 4 scrap 95954 banked 2335388 x4 hp 0.83 load 63/150 deaths 0 ads 54 (boost 11, supply_pad 7, haul 4, mission 15, daily_core 1, supply_flash 7, frenzy_clear 9, ) fr 55/9 gold 744416 kind 2 pos 17,48 real 569s speed x2.7 fps 1724.1 exc 0
+1585s frenzy IN: stage 10 room level 44 robot L45 form 3 left 24 load 35/150
+1601s frenzy OUT after 16 s: left 3 cleared False load 107/150 worth 63755 hp 0.47
+1614s frenzy IN: stage 10 room level 44 robot L47 form 3 left 3 load 12/150
+1620s beat form 3 L47 lv 38/36/60/56 arms 4 scrap 40956 banked 2805084 x4 hp 0.99 load 12/150 deaths 0 ads 56 (boost 11, supply_pad 7, haul 5, mission 15, daily_core 1, supply_flash 8, frenzy_clear 9, ) fr 57/9 gold 940640 kind 2 pos -10,47 real 590s speed x2.7 fps 1727.1 exc 0
+1629s FRENZY CLEARED stage 10 reward 28800 next level 46 robot L47 form 3; frenzy visits 57 clears 10 deaths inside 0 inside 13.1 min, clear rewards 255384, golden bonus banked 940640 lost 0 expired 0 carried 4800 seen 181984
+1630s frenzy OUT after 16 s: left 0 cleared True load 20/150 worth 9760 hp 0.97
+1640s frenzy IN: stage 11 room level 46 robot L47 form 3 left 24 load 49/150
+1647s frenzy OUT after 7 s: left 18 cleared False load 81/150 worth 24376 hp 0.47
+1653s goal claimed: g_bosses_10
+1660s frenzy IN: stage 11 room level 46 robot L48 form 3 left 18 load 0/153
+1671s frenzy OUT after 11 s: left 14 cleared False load 24/153 worth 21184 hp 0.47
+1680s beat form 3 L49 lv 39/38/60/60 arms 4 scrap 17363 banked 3299352 x4 hp 0.97 load 2/153 deaths 0 ads 58 (boost 11, supply_pad 7, haul 5, mission 16, daily_core 1, supply_flash 8, frenzy_clear 10, ) fr 59/10 gold 1075040 kind 6 pos -9,16 real 612s speed x2.7 fps 1729.7 exc 0
+1683s frenzy IN: stage 11 room level 46 robot L49 form 3 left 14 load 6/153
+1694s frenzy OUT after 11 s: left 5 cleared False load 32/153 worth 20194 hp 0.43
+1707s frenzy IN: stage 11 room level 46 robot L49 form 3 left 5 load 11/187
+1725s frenzy OUT after 18 s: left 3 cleared False load 21/187 worth 5031 hp 0.47
+1738s frenzy IN: stage 11 room level 46 robot L49 form 3 left 3 load 0/187
+1740s beat form 3 L49 lv 40/38/60/60 arms 4 scrap 71854 banked 3442960 x4 hp 0.97 load 0/187 deaths 0 ads 60 (boost 12, supply_pad 8, haul 5, mission 16, daily_core 1, supply_flash 8, frenzy_clear 10, ) fr 62/10 gold 1144928 kind 2 pos -10,47 real 634s speed x2.7 fps 1732.4 exc 0
+1751s FRENZY CLEARED stage 11 reward 35904 next level 48 robot L49 form 3; frenzy visits 62 clears 11 deaths inside 0 inside 14.1 min, clear rewards 320088, golden bonus banked 1144928 lost 0 expired 0 carried 4800 seen 218464
+1751s frenzy OUT after 14 s: left 0 cleared True load 8/187 worth 9600 hp 0.90
+1761s frenzy IN: stage 12 room level 48 robot L49 form 3 left 24 load 55/187
+1772s frenzy OUT after 10 s: left 8 cleared False load 115/187 worth 61016 hp 0.38
+1777s memory: deep_tank level 4
+1784s frenzy IN: stage 12 room level 48 robot L50 form 3 left 8 load 16/210
+1800s beat form 3 L50 lv 42/40/60/60 arms 4 scrap 70182 banked 3882212 x4 hp 0.88 load 32/210 deaths 0 ads 62 (boost 12, supply_pad 8, haul 5, mission 16, daily_core 1, supply_flash 9, frenzy_clear 11, ) fr 64/11 gold 1311584 kind 2 pos -21,45 real 656s speed x2.7 fps 1735.7 exc 0
+1825s FRENZY CLEARED stage 12 reward 40320 next level 49 robot L50 form 3; frenzy visits 64 clears 12 deaths inside 0 inside 14.9 min, clear rewards 396312, golden bonus banked 1311584 lost 0 expired 0 carried 11520 seen 254944
+1825s frenzy OUT after 41 s: left 0 cleared True load 44/210 worth 23288 hp 0.81
+1858s frenzy IN: stage 13 room level 50 robot L51 form 3 left 24 load 21/214
+1860s beat form 3 L51 lv 43/41/60/60 arms 4 scrap 66753 banked 4160408 x4 hp 0.81 load 21/214 deaths 0 ads 63 (boost 12, supply_pad 8, haul 5, mission 16, daily_core 1, supply_flash 9, frenzy_clear 12, ) fr 65/12 gold 1376096 kind 2 pos -13,41 real 676s speed x2.8 fps 1739.6 exc 0
+1867s frenzy OUT after 9 s: left 18 cleared False load 45/214 worth 23213 hp 0.47
+1879s frenzy IN: stage 13 room level 50 robot L51 form 3 left 18 load 11/214
+1888s frenzy OUT after 8 s: left 13 cleared False load 31/214 worth 13575 hp 0.47
+1900s frenzy IN: stage 13 room level 50 robot L51 form 3 left 13 load 8/214
+1911s frenzy OUT after 11 s: left 8 cleared False load 34/214 worth 16592 hp 0.42
+1920s beat form 3 L51 lv 44/42/60/60 arms 4 scrap 35752 banked 4461724 x4 hp 0.98 load 0/218 deaths 0 ads 64 (boost 13, supply_pad 8, haul 5, mission 16, daily_core 1, supply_flash 9, frenzy_clear 12, ) fr 67/12 gold 1523936 kind 6 pos -8,14 real 696s speed x2.8 fps 1741.5 exc 0
+1924s frenzy IN: stage 13 room level 50 robot L51 form 3 left 8 load 18/218
+1932s frenzy OUT after 9 s: left 4 cleared False load 28/218 worth 6943 hp 0.42
+1945s frenzy IN: stage 13 room level 50 robot L51 form 3 left 4 load 12/218
+1980s beat form 3 L51 lv 44/42/60/60 arms 4 scrap 80972 banked 4506944 x4 hp 0.49 load 16/218 deaths 0 ads 64 (boost 13, supply_pad 8, haul 5, mission 16, daily_core 1, supply_flash 9, frenzy_clear 12, ) fr 69/12 gold 1542752 kind 3 pos -14,41 real 715s speed x2.8 fps 1743.0 exc 0
+1981s frenzy OUT after 36 s: left 2 cleared False load 20/218 worth 4015 hp 0.49
+1993s frenzy IN: stage 13 room level 50 robot L51 form 3 left 2 load 13/218
+2008s FRENZY CLEARED stage 13 reward 41856 next level 51 robot L51 form 3; frenzy visits 70 clears 13 deaths inside 0 inside 16.4 min, clear rewards 478488, golden bonus banked 1553504 lost 0 expired 0 carried 4800 seen 291424
+2008s frenzy OUT after 15 s: left 0 cleared True load 24/218 worth 9797 hp 0.79
+2040s beat form 3 L51 lv 44/42/60/60 arms 4 scrap 221369 banked 4647341 x4 hp 0.40 load 112/218 deaths 0 ads 67 (boost 13, supply_pad 9, haul 5, mission 16, daily_core 1, supply_flash 10, frenzy_clear 13, ) fr 70/13 gold 1553504 kind 3 pos 19,26 real 738s speed x2.8 fps 1747.4 exc 0
+2045s goal claimed: g_guarded_50
+2052s frenzy IN: stage 14 room level 51 robot L52 form 3 left 22 load 26/223
+2058s frenzy OUT after 6 s: left 16 cleared False load 48/223 worth 22254 hp 0.46
+2070s frenzy IN: stage 14 room level 51 robot L52 form 3 left 16 load 20/223
+2076s frenzy OUT after 5 s: left 13 cleared False load 30/223 worth 8756 hp 0.47
+2088s frenzy IN: stage 14 room level 51 robot L52 form 3 left 13 load 8/223
+2100s beat form 3 L52 lv 45/44/60/60 arms 4 scrap 17003 banked 5057253 x4 hp 0.48 load 26/223 deaths 0 ads 68 (boost 13, supply_pad 9, haul 5, mission 17, daily_core 1, supply_flash 10, frenzy_clear 13, ) fr 73/13 gold 1666400 kind 3 pos -12,49 real 758s speed x2.8 fps 1748.9 exc 0
+2102s frenzy OUT after 13 s: left 10 cleared False load 30/223 worth 20224 hp 0.48
+2114s frenzy IN: stage 14 room level 51 robot L52 form 3 left 10 load 12/223
+2127s frenzy OUT after 13 s: left 3 cleared False load 33/223 worth 12672 hp 0.43
+2140s frenzy IN: stage 14 room level 51 robot L52 form 3 left 3 load 3/223
+2156s frenzy OUT after 16 s: left 3 cleared False load 7/223 worth 7 hp 0.49
+2160s beat form 3 L52 lv 45/44/60/60 arms 4 scrap 203879 banked 5244129 x4 hp 0.49 load 29/223 deaths 0 ads 69 (boost 14, supply_pad 9, haul 5, mission 17, daily_core 1, supply_flash 10, frenzy_clear 13, ) fr 75/13 gold 1757792 kind 3 pos -1,10 real 779s speed x2.8 fps 1751.4 exc 0
+2168s frenzy IN: stage 14 room level 51 robot L52 form 3 left 3 load 6/223
+2205s FRENZY CLEARED stage 14 reward 42816 next level 52 robot L52 form 3; frenzy visits 76 clears 14 deaths inside 0 inside 17.9 min, clear rewards 563160, golden bonus banked 1757792 lost 0 expired 0 carried 4800 seen 327904
+2205s frenzy OUT after 37 s: left 0 cleared True load 18/223 worth 9663 hp 0.72
+2220s beat form 3 L52 lv 45/44/60/60 arms 4 scrap 312023 banked 5352273 x4 hp 0.53 load 75/223 deaths 0 ads 70 (boost 14, supply_pad 9, haul 5, mission 17, daily_core 1, supply_flash 10, frenzy_clear 14, ) fr 76/14 gold 1757792 kind 2 pos 20,43 real 799s speed x2.8 fps 1753.8 exc 0
+2240s frenzy IN: stage 15 room level 51 robot L52 form 3 left 24 load 34/223
+2253s frenzy OUT after 13 s: left 9 cleared False load 96/223 worth 49503 hp 0.37
+2266s frenzy IN: stage 15 room level 51 robot L52 form 3 left 9 load 7/227
+2280s beat form 3 L52 lv 46/45/60/60 arms 4 scrap 84264 banked 5744261 x4 hp 0.80 load 31/227 deaths 0 ads 71 (boost 14, supply_pad 10, haul 5, mission 17, daily_core 1, supply_flash 10, frenzy_clear 14, ) fr 78/14 gold 1921760 kind 2 pos -13,51 real 819s speed x2.8 fps 1755.4 exc 0
+2283s FRENZY CLEARED stage 15 reward 43584 next level 52 robot L52 form 3; frenzy visits 78 clears 15 deaths inside 0 inside 18.4 min, clear rewards 649560, golden bonus banked 1921760 lost 0 expired 0 carried 10560 seen 362944
+2284s frenzy OUT after 18 s: left 0 cleared True load 35/227 worth 21240 hp 0.80
+2320s frenzy IN: stage 16 room level 52 robot L53 form 3 left 23 load 21/231
+2327s frenzy OUT after 8 s: left 15 cleared False load 43/231 worth 9767 hp 0.48
+2340s frenzy IN: stage 16 room level 52 robot L53 form 3 left 15 load 8/231
+2340s beat form 3 L53 lv 47/45/60/60 arms 4 scrap 187038 banked 6222535 x4 hp 0.98 load 8/231 deaths 0 ads 75 (boost 15, supply_pad 10, haul 6, mission 17, daily_core 1, supply_flash 11, frenzy_clear 15, ) fr 80/15 gold 2029280 kind 2 pos -14,40 real 844s speed x2.8 fps 1758.7 exc 0
+2353s frenzy OUT after 13 s: left 11 cleared False load 26/231 worth 14420 hp 0.46
+2365s frenzy IN: stage 16 room level 52 robot L53 form 3 left 11 load 4/231
+2374s frenzy OUT after 9 s: left 5 cleared False load 22/231 worth 14432 hp 0.47
+2387s frenzy IN: stage 16 room level 52 robot L53 form 3 left 5 load 4/231
+2398s frenzy OUT after 11 s: left 4 cleared False load 12/231 worth 3888 hp 0.48
+2400s beat form 3 L53 lv 47/45/60/60 arms 4 scrap 373622 banked 6409119 x4 hp 0.47 load 24/231 deaths 0 ads 75 (boost 15, supply_pad 10, haul 6, mission 17, daily_core 1, supply_flash 11, frenzy_clear 15, ) fr 82/15 gold 2120672 kind 3 pos -12,26 real 863s speed x2.8 fps 1758.9 exc 0
+2411s frenzy IN: stage 16 room level 52 robot L53 form 3 left 4 load 0/235
+2443s frenzy OUT after 32 s: left 2 cleared False load 8/235 worth 9600 hp 0.48
+2455s frenzy IN: stage 16 room level 52 robot L53 form 3 left 2 load 4/235
+2460s beat form 3 L53 lv 48/45/60/60 arms 4 scrap 63135 banked 6492907 x4 hp 0.97 load 4/235 deaths 0 ads 75 (boost 15, supply_pad 10, haul 6, mission 17, daily_core 1, supply_flash 11, frenzy_clear 15, ) fr 84/15 gold 2158304 kind 2 pos -10,47 real 881s speed x2.8 fps 1759.9 exc 0
+2471s FRENZY CLEARED stage 16 reward 45120 next level 53 robot L53 form 3; frenzy visits 84 clears 16 deaths inside 0 inside 19.9 min, clear rewards 738264, golden bonus banked 2158304 lost 0 expired 0 carried 3360 seen 397984
+2472s frenzy OUT after 16 s: left 0 cleared True load 14/235 worth 6799 hp 0.97
+2480s frenzy IN: stage 17 room level 52 robot L53 form 3 left 23 load 61/235
+2491s frenzy OUT after 11 s: left 9 cleared False load 101/235 worth 39431 hp 0.42
+2503s frenzy IN: stage 17 room level 52 robot L53 form 3 left 9 load 20/235
+2518s frenzy OUT after 14 s: left 1 cleared False load 58/235 worth 41519 hp 0.44
+2520s beat form 3 L53 lv 48/45/60/60 arms 4 scrap 409539 banked 6839311 x4 hp 0.44 load 74/235 deaths 0 ads 78 (boost 15, supply_pad 11, haul 6, mission 17, daily_core 1, supply_flash 12, frenzy_clear 16, ) fr 86/16 gold 2265824 kind 3 pos -11,21 real 905s speed x2.8 fps 1760.9 exc 0
+2530s frenzy IN: stage 17 room level 52 robot L53 form 3 left 1 load 21/239
+2536s FRENZY CLEARED stage 17 reward 45888 next level 53 robot L53 form 3; frenzy visits 87 clears 17 deaths inside 0 inside 20.4 min, clear rewards 829272, golden bonus banked 2381408 lost 0 expired 0 carried 0 seen 434464
+2536s frenzy OUT after 5 s: left 0 cleared True load 22/239 worth 360 hp 0.97
+2546s frenzy IN: stage 18 room level 52 robot L53 form 3 left 23 load 56/239
+2557s frenzy OUT after 11 s: left 8 cleared False load 116/239 worth 51328 hp 0.43
+2570s frenzy IN: stage 18 room level 52 robot L53 form 3 left 8 load 8/284
+2580s beat form 3 L53 lv 50/45/60/60 arms 4 scrap 180487 banked 7458935 x4 hp 0.56 load 20/284 deaths 0 ads 80 (boost 16, supply_pad 11, haul 6, mission 17, daily_core 1, supply_flash 12, frenzy_clear 17, ) fr 89/17 gold 2521184 kind 2 pos -24,49 real 927s speed x2.8 fps 1761.5 exc 0
+2583s frenzy OUT after 13 s: left 3 cleared False load 28/284 worth 13504 hp 0.47
+2596s frenzy IN: stage 18 room level 52 robot L53 form 3 left 3 load 12/284
+2639s frenzy OUT after 43 s: left 2 cleared False load 16/284 worth 192 hp 0.46
+2640s beat form 3 L53 lv 50/45/60/60 arms 4 scrap 264923 banked 7543371 x4 hp 0.46 load 20/284 deaths 0 ads 80 (boost 16, supply_pad 11, haul 6, mission 17, daily_core 1, supply_flash 12, frenzy_clear 17, ) fr 90/17 gold 2558816 kind 3 pos -12,26 real 945s speed x2.8 fps 1763.4 exc 0
+2651s frenzy IN: stage 18 room level 52 robot L53 form 3 left 2 load 4/284
+2666s FRENZY CLEARED stage 18 reward 54528 next level 53 robot L53 form 3; frenzy visits 91 clears 18 deaths inside 0 inside 21.8 min, clear rewards 929688, golden bonus banked 2558816 lost 0 expired 0 carried 4800 seen 470944
+2667s frenzy OUT after 16 s: left 0 cleared True load 16/284 worth 9696 hp 0.97
+2677s frenzy IN: stage 19 room level 52 robot L53 form 3 left 22 load 63/284
+2690s frenzy OUT after 13 s: left 15 cleared False load 91/284 worth 34136 hp 0.47
+2700s beat form 3 L54 lv 51/45/60/60 arms 4 scrap 133645 banked 7868515 x4 hp 0.98 load 2/288 deaths 0 ads 81 (boost 16, supply_pad 11, haul 6, mission 17, daily_core 1, supply_flash 12, frenzy_clear 18, ) fr 92/18 gold 2650208 kind 6 pos -12,24 real 966s speed x2.8 fps 1763.1 exc 0
+2702s frenzy IN: stage 19 room level 52 robot L54 form 3 left 15 load 12/288
+2711s frenzy OUT after 9 s: left 12 cleared False load 28/288 worth 6112 hp 0.41
+2724s frenzy IN: stage 19 room level 52 robot L54 form 3 left 12 load 10/288
+2731s frenzy OUT after 7 s: left 8 cleared False load 20/288 worth 6762 hp 0.44
+2743s frenzy IN: stage 19 room level 52 robot L54 form 3 left 8 load 24/288
+2754s frenzy OUT after 11 s: left 5 cleared False load 38/288 worth 14655 hp 0.44
+2760s beat form 3 L54 lv 51/45/60/60 arms 4 scrap 327258 banked 8062128 x4 hp 0.60 load 0/288 deaths 0 ads 83 (boost 16, supply_pad 12, haul 6, mission 17, daily_core 1, supply_flash 13, frenzy_clear 18, ) fr 95/18 gold 2725472 kind 3 pos 0,2 real 987s speed x2.8 fps 1763.6 exc 0
+2767s frenzy IN: stage 19 room level 52 robot L54 form 3 left 5 load 24/288
+2784s frenzy OUT after 17 s: left 3 cleared False load 40/288 worth 13748 hp 0.47
+2796s frenzy IN: stage 19 room level 52 robot L54 form 3 left 3 load 7/288
+2820s beat form 3 L54 lv 51/45/60/60 arms 4 scrap 404974 banked 8139844 x4 hp 0.83 load 7/288 deaths 0 ads 84 (boost 17, supply_pad 12, haul 6, mission 17, daily_core 1, supply_flash 13, frenzy_clear 18, ) fr 97/18 gold 2763104 kind 2 pos -10,47 real 1008s speed x2.8 fps 1765.6 exc 0
+2831s frenzy OUT after 35 s: left 1 cleared False load 15/288 worth 88 hp 0.50
+2843s frenzy IN: stage 19 room level 52 robot L54 form 3 left 1 load 12/288
+2847s FRENZY CLEARED stage 19 reward 55296 next level 53 robot L54 form 3; frenzy visits 98 clears 19 deaths inside 0 inside 23.4 min, clear rewards 1039512, golden bonus banked 2789984 lost 0 expired 0 carried 0 seen 507424
+2847s frenzy OUT after 4 s: left 0 cleared True load 12/288 worth 192 hp 0.98
+2857s frenzy IN: stage 20 room level 53 robot L54 form 3 left 24 load 51/288
+2866s frenzy OUT after 8 s: left 19 cleared False load 73/288 worth 23576 hp 0.45
+2871s memory: scrap_sense level 5
+2878s frenzy IN: stage 20 room level 53 robot L54 form 3 left 19 load 8/288
+2880s beat form 3 L54 lv 51/46/60/60 arms 4 scrap 271890 banked 8466556 x4 hp 0.93 load 12/288 deaths 0 ads 85 (boost 17, supply_pad 12, haul 6, mission 17, daily_core 1, supply_flash 13, frenzy_clear 19, ) fr 100/19 gold 2851808 kind 2 pos -18,42 real 1028s speed x2.8 fps 1766.3 exc 0
+2888s frenzy OUT after 10 s: left 15 cleared False load 20/288 worth 9696 hp 0.48
+2900s frenzy IN: stage 20 room level 53 robot L54 form 3 left 15 load 13/288
+2911s frenzy OUT after 11 s: left 8 cleared False load 31/288 worth 12648 hp 0.42
+2924s frenzy IN: stage 20 room level 53 robot L54 form 3 left 8 load 8/288
+2934s frenzy OUT after 10 s: left 5 cleared False load 20/288 worth 11616 hp 0.39
+2940s beat form 3 L54 lv 51/46/60/60 arms 4 scrap 478486 banked 8673152 x4 hp 0.52 load 0/288 deaths 0 ads 85 (boost 17, supply_pad 12, haul 6, mission 17, daily_core 1, supply_flash 13, frenzy_clear 19, ) fr 102/19 gold 2952608 kind 3 pos 0,2 real 1047s speed x2.8 fps 1766.6 exc 0
+2947s frenzy IN: stage 20 room level 53 robot L54 form 3 left 5 load 11/288
+2959s frenzy OUT after 12 s: left 3 cleared False load 19/288 worth 7896 hp 0.46
+2971s frenzy IN: stage 20 room level 53 robot L54 form 3 left 3 load 4/294
+3000s beat form 3 L54 lv 52/46/60/60 arms 4 scrap 64573 banked 8738482 x4 hp 0.69 load 4/294 deaths 0 ads 86 (boost 17, supply_pad 12, haul 6, mission 17, daily_core 1, supply_flash 14, frenzy_clear 19, ) fr 104/19 gold 2975648 kind 2 pos -21,46 real 1067s speed x2.8 fps 1767.4 exc 0
+3008s frenzy OUT after 36 s: left 2 cleared False load 8/294 worth 128 hp 0.47
+3020s frenzy IN: stage 20 room level 53 robot L54 form 3 left 2 load 7/294
+3032s FRENZY CLEARED stage 20 reward 56448 next level 54 robot L54 form 3; frenzy visits 105 clears 20 deaths inside 0 inside 25.0 min, clear rewards 1151256, golden bonus banked 2975648 lost 0 expired 0 carried 4800 seen 543904
+3032s frenzy OUT after 12 s: left 0 cleared True load 15/294 worth 9639 hp 0.94
+3043s frenzy IN: stage 21 room level 53 robot L54 form 3 left 24 load 62/294
+3051s frenzy OUT after 9 s: left 20 cleared False load 74/294 worth 20703 hp 0.48
+3060s beat form 3 L54 lv 52/46/60/60 arms 4 scrap 353369 banked 9027278 x4 hp 0.98 load 0/294 deaths 0 ads 89 (boost 18, supply_pad 13, haul 6, mission 17, daily_core 1, supply_flash 14, frenzy_clear 20, ) fr 106/20 gold 3033248 kind 6 pos -7,14 real 1090s speed x2.8 fps 1768.5 exc 0
+3064s frenzy IN: stage 21 room level 53 robot L54 form 3 left 20 load 8/294
+3076s frenzy OUT after 12 s: left 14 cleared False load 28/294 worth 17408 hp 0.44
+3089s frenzy IN: stage 21 room level 53 robot L54 form 3 left 14 load 23/294
+3101s frenzy OUT after 13 s: left 9 cleared False load 39/294 worth 15683 hp 0.48
+3114s frenzy IN: stage 21 room level 53 robot L54 form 3 left 9 load 20/294
+3120s beat form 3 L54 lv 52/47/60/60 arms 4 scrap 70476 banked 9227170 x4 hp 0.76 load 28/294 deaths 0 ads 89 (boost 18, supply_pad 13, haul 6, mission 17, daily_core 1, supply_flash 14, frenzy_clear 20, ) fr 109/20 gold 3131168 kind 2 pos -24,43 real 1109s speed x2.8 fps 1768.0 exc 0
+3124s frenzy OUT after 10 s: left 6 cleared False load 32/294 worth 9900 hp 0.45
+3136s frenzy IN: stage 21 room level 53 robot L54 form 3 left 6 load 15/294
+3147s frenzy OUT after 11 s: left 3 cleared False load 27/294 worth 11687 hp 0.47
+3160s frenzy IN: stage 21 room level 53 robot L54 form 3 left 3 load 19/294
+3180s beat form 3 L54 lv 52/47/60/60 arms 4 scrap 201080 banked 9357774 x4 hp 0.87 load 19/294 deaths 0 ads 89 (boost 18, supply_pad 13, haul 6, mission 17, daily_core 1, supply_flash 14, frenzy_clear 20, ) fr 111/20 gold 3194528 kind 2 pos -10,47 real 1128s speed x2.8 fps 1769.2 exc 0
+3193s frenzy OUT after 33 s: left 1 cleared False load 25/294 worth 295 hp 0.47
+3205s frenzy IN: stage 21 room level 53 robot L54 form 3 left 1 load 15/294
+3211s FRENZY CLEARED stage 21 reward 56448 next level 54 robot L54 form 3; frenzy visits 112 clears 21 deaths inside 0 inside 26.6 min, clear rewards 1264152, golden bonus banked 3220448 lost 0 expired 0 carried 480 seen 580384
+3212s frenzy OUT after 6 s: left 0 cleared True load 17/294 worth 1159 hp 0.97
+3222s frenzy IN: stage 22 room level 53 robot L54 form 3 left 23 load 53/294
+3235s frenzy OUT after 13 s: left 14 cleared False load 84/294 worth 26183 hp 0.46
+3240s beat form 3 L54 lv 52/47/60/60 arms 4 scrap 407022 banked 9563716 x4 hp 0.46 load 114/294 deaths 0 ads 91 (boost 18, supply_pad 13, haul 6, mission 17, daily_core 1, supply_flash 15, frenzy_clear 21, ) fr 113/21 gold 3220448 kind 3 pos -1,4 real 1149s speed x2.8 fps 1769.5 exc 0
+3240s goal claimed: g_machines_1000
+3247s frenzy IN: stage 22 room level 53 robot L55 form 3 left 14 load 12/300
+3258s frenzy OUT after 10 s: left 10 cleared False load 26/300 worth 12608 hp 0.44
+3270s frenzy IN: stage 22 room level 53 robot L55 form 3 left 10 load 15/300
+3278s frenzy OUT after 7 s: left 9 cleared False load 21/300 worth 1223 hp 0.47
+3290s frenzy IN: stage 22 room level 53 robot L55 form 3 left 9 load 15/300
+3297s frenzy OUT after 7 s: left 8 cleared False load 17/300 worth 1068 hp 0.47
+3300s beat form 3 L55 lv 53/47/60/60 arms 4 scrap 448452 banked 10108352 x4 hp 0.47 load 26/300 deaths 0 ads 94 (boost 19, supply_pad 14, haul 6, mission 18, daily_core 1, supply_flash 15, frenzy_clear 21, ) fr 116/21 gold 3335648 kind 3 pos -10,19 real 1173s speed x2.8 fps 1769.4 exc 0
+3310s frenzy IN: stage 22 room level 53 robot L55 form 3 left 8 load 7/300
+3321s frenzy OUT after 11 s: left 5 cleared False load 27/300 worth 11559 hp 0.45
+3333s frenzy IN: stage 22 room level 53 robot L55 form 3 left 5 load 7/300
+3345s frenzy OUT after 12 s: left 4 cleared False load 11/300 worth 3879 hp 0.49
+3358s frenzy IN: stage 22 room level 53 robot L55 form 3 left 4 load 15/300
+3360s beat form 3 L55 lv 53/48/60/60 arms 4 scrap 43723 banked 10210548 x4 hp 0.72 load 15/300 deaths 0 ads 94 (boost 19, supply_pad 14, haul 6, mission 18, daily_core 1, supply_flash 15, frenzy_clear 21, ) fr 119/21 gold 3384608 kind 2 pos -10,49 real 1191s speed x2.8 fps 1769.5 exc 0
+3364s frenzy OUT after 7 s: left 4 cleared False load 15/300 worth 216 hp 0.47
+3377s frenzy IN: stage 22 room level 53 robot L55 form 3 left 4 load 20/300
+3400s FRENZY CLEARED stage 22 reward 57600 next level 54 robot L55 form 3; frenzy visits 120 clears 22 deaths inside 0 inside 28.1 min, clear rewards 1378200, golden bonus banked 3384608 lost 0 expired 0 carried 8160 seen 615424
+3400s frenzy OUT after 23 s: left 0 cleared True load 38/300 worth 16540 hp 0.58
+3420s beat form 3 L55 lv 53/48/60/60 arms 4 scrap 351131 banked 10517956 x4 hp 0.81 load 0/300 deaths 0 ads 96 (boost 19, supply_pad 14, haul 6, mission 18, daily_core 1, supply_flash 16, frenzy_clear 22, ) fr 120/22 gold 3433568 kind 3 pos 0,2 real 1213s speed x2.8 fps 1770.8 exc 0
+3426s frenzy IN: stage 23 room level 54 robot L55 form 3 left 23 load 32/300
+3438s frenzy OUT after 12 s: left 6 cleared False load 88/300 worth 49294 hp 0.43
+3451s frenzy IN: stage 23 room level 54 robot L55 form 3 left 6 load 8/304
+3463s frenzy OUT after 12 s: left 4 cleared False load 18/304 worth 10688 hp 0.44
+3475s frenzy IN: stage 23 room level 54 robot L55 form 3 left 4 load 14/304
+3480s beat form 3 L55 lv 54/48/60/60 arms 4 scrap 184597 banked 10879788 x4 hp 0.55 load 18/304 deaths 0 ads 97 (boost 20, supply_pad 14, haul 6, mission 18, daily_core 1, supply_flash 16, frenzy_clear 22, ) fr 123/22 gold 3612128 kind 2 pos -8,48 real 1233s speed x2.8 fps 1771.2 exc 0
+3483s frenzy OUT after 7 s: left 3 cleared False load 18/304 worth 4112 hp 0.47
+3495s frenzy IN: stage 23 room level 54 robot L55 form 3 left 3 load 12/304
+3540s FRENZY CLEARED stage 23 reward 58368 next level 55 robot L55 form 3; frenzy visits 124 clears 23 deaths inside 0 inside 29.4 min, clear rewards 1494168, golden bonus banked 3623648 lost 0 expired 0 carried 3360 seen 650464
+3540s beat form 3 L55 lv 54/48/60/60 arms 4 scrap 356689 banked 11051880 x4 hp 0.93 load 24/304 deaths 0 ads 98 (boost 20, supply_pad 14, haul 6, mission 18, daily_core 1, supply_flash 16, frenzy_clear 23, ) fr 124/23 gold 3623648 kind 3 pos -14,39 real 1254s speed x2.8 fps 1772.4 exc 0
+3540s frenzy OUT after 45 s: left 0 cleared True load 24/304 worth 6852 hp 0.93
+3548s frenzy IN: stage 24 room level 54 robot L55 form 3 left 23 load 54/304
+3556s frenzy OUT after 8 s: left 17 cleared False load 72/304 worth 14863 hp 0.37
+3569s frenzy IN: stage 24 room level 54 robot L55 form 3 left 17 load 12/304
+3581s frenzy OUT after 12 s: left 10 cleared False load 34/304 worth 18400 hp 0.47
+3593s frenzy IN: stage 24 room level 54 robot L55 form 3 left 10 load 11/304
+3600s beat form 3 L55 lv 54/49/60/60 arms 4 scrap 97012 banked 11324474 x4 hp 0.75 load 23/304 deaths 0 ads 100 (boost 20, supply_pad 15, haul 6, mission 18, daily_core 1, supply_flash 17, frenzy_clear 23, ) fr 127/23 gold 3744608 kind 2 pos -7,47 real 1275s speed x2.8 fps 1772.5 exc 0
+3607s frenzy OUT after 14 s: left 7 cleared False load 39/304 worth 14663 hp 0.47
+3620s frenzy IN: stage 24 room level 54 robot L55 form 3 left 7 load 11/304
+3630s frenzy OUT after 10 s: left 4 cleared False load 23/304 worth 11655 hp 0.48
+3642s frenzy IN: stage 24 room level 54 robot L55 form 3 left 4 load 12/304
+3657s frenzy OUT after 14 s: left 3 cleared False load 16/304 worth 3983 hp 0.47
+3660s beat form 3 L55 lv 54/49/60/60 arms 4 scrap 257204 banked 11484666 x4 hp 0.46 load 28/304 deaths 0 ads 100 (boost 20, supply_pad 15, haul 6, mission 18, daily_core 1, supply_flash 17, frenzy_clear 23, ) fr 129/23 gold 3822368 kind 3 pos -8,14 real 1294s speed x2.8 fps 1772.5 exc 0
+3669s frenzy IN: stage 24 room level 54 robot L55 form 3 left 3 load 20/304
+3713s FRENZY CLEARED stage 24 reward 58368 next level 55 robot L55 form 3; frenzy visits 130 clears 24 deaths inside 0 inside 31.1 min, clear rewards 1610904, golden bonus banked 3833888 lost 0 expired 0 carried 4800 seen 686944
+3714s frenzy OUT after 44 s: left 0 cleared True load 32/304 worth 9920 hp 0.72
+3720s beat form 3 L55 lv 54/49/60/60 arms 4 scrap 427636 banked 11655098 x4 hp 0.71 load 72/304 deaths 0 ads 102 (boost 21, supply_pad 15, haul 6, mission 18, daily_core 1, supply_flash 17, frenzy_clear 24, ) fr 130/24 gold 3833888 kind 2 pos 24,35 real 1316s speed x2.8 fps 1773.7 exc 0
+3745s frenzy IN: stage 25 room level 54 robot L55 form 3 left 23 load 32/304
+3752s frenzy OUT after 7 s: left 21 cleared False load 46/304 worth 6158 hp 0.44
+3765s frenzy IN: stage 25 room level 54 robot L56 form 3 left 21 load 8/308
+3776s frenzy OUT after 11 s: left 11 cleared False load 62/308 worth 41524 hp 0.47
+3780s beat form 3 L56 lv 55/49/60/60 arms 4 scrap 14540 banked 11796786 x4 hp 0.47 load 81/308 deaths 0 ads 103 (boost 21, supply_pad 15, haul 6, mission 18, daily_core 1, supply_flash 18, frenzy_clear 24, ) fr 132/24 gold 3879968 kind 3 pos -4,12 real 1336s speed x2.8 fps 1773.8 exc 0
+3789s frenzy IN: stage 25 room level 54 robot L56 form 3 left 11 load 11/308
+3801s frenzy OUT after 13 s: left 3 cleared False load 33/308 worth 16347 hp 0.48
+3814s frenzy IN: stage 25 room level 54 robot L56 form 3 left 3 load 7/308
+3838s FRENZY CLEARED stage 25 reward 59136 next level 55 robot L56 form 3; frenzy visits 134 clears 25 deaths inside 0 inside 32.0 min, clear rewards 1728408, golden bonus banked 4052768 lost 0 expired 0 carried 4800 seen 723424
+3838s frenzy OUT after 25 s: left 0 cleared True load 19/308 worth 9639 hp 0.87
+3840s beat form 3 L56 lv 55/49/60/60 arms 4 scrap 543064 banked 12325310 x4 hp 0.86 load 29/308 deaths 0 ads 105 (boost 21, supply_pad 16, haul 6, mission 18, daily_core 1, supply_flash 18, frenzy_clear 25, ) fr 134/25 gold 4052768 kind 2 pos -6,30 real 1358s speed x2.8 fps 1774.4 exc 0
+3877s frenzy IN: stage 26 room level 55 robot L56 form 3 left 24 load 26/308
+3883s frenzy OUT after 6 s: left 20 cleared False load 42/308 worth 15566 hp 0.46
+3895s frenzy IN: stage 26 room level 55 robot L56 form 3 left 20 load 24/308
+3900s beat form 3 L56 lv 55/50/60/60 arms 4 scrap 196856 banked 12537986 x4 hp 0.83 load 30/308 deaths 0 ads 106 (boost 22, supply_pad 16, haul 6, mission 18, daily_core 1, supply_flash 18, frenzy_clear 25, ) fr 136/25 gold 4127648 kind 2 pos -21,46 real 1378s speed x2.8 fps 1775.4 exc 0
+3907s frenzy OUT after 11 s: left 14 cleared False load 48/308 worth 17524 hp 0.47
+3919s frenzy IN: stage 26 room level 55 robot L56 form 3 left 14 load 12/308
+3926s frenzy OUT after 7 s: left 11 cleared False load 20/308 worth 5812 hp 0.39
+3939s frenzy IN: stage 26 room level 55 robot L56 form 3 left 11 load 8/308
+3948s frenzy OUT after 8 s: left 7 cleared False load 23/308 worth 9728 hp 0.45
+3960s beat form 3 L56 lv 55/50/60/60 arms 4 scrap 407881 banked 12749011 x4 hp 0.96 load 19/308 deaths 0 ads 107 (boost 22, supply_pad 16, haul 6, mission 18, daily_core 1, supply_flash 19, frenzy_clear 25, ) fr 138/25 gold 4225568 kind 6 pos -13,39 real 1398s speed x2.8 fps 1775.7 exc 0
+3960s frenzy IN: stage 26 room level 55 robot L56 form 3 left 7 load 19/308
+3968s frenzy OUT after 8 s: left 4 cleared False load 27/308 worth 6055 hp 0.50
+3980s frenzy IN: stage 26 room level 55 robot L56 form 3 left 4 load 12/308
+4007s frenzy OUT after 27 s: left 2 cleared False load 24/308 worth 9660 hp 0.47
+4020s frenzy IN: stage 26 room level 55 robot L56 form 3 left 2 load 9/308
+4020s beat form 3 L56 lv 55/50/60/60 arms 4 scrap 511529 banked 12852659 x4 hp 0.98 load 9/308 deaths 0 ads 107 (boost 22, supply_pad 16, haul 6, mission 18, daily_core 1, supply_flash 19, frenzy_clear 25, ) fr 141/25 gold 4271648 kind 2 pos -12,42 real 1417s speed x2.8 fps 1775.8 exc 0
+4036s FRENZY CLEARED stage 26 reward 59136 next level 56 robot L56 form 3; frenzy visits 141 clears 26 deaths inside 0 inside 33.4 min, clear rewards 1846680, golden bonus banked 4271648 lost 0 expired 0 carried 4800 seen 759904
+4036s frenzy OUT after 17 s: left 0 cleared True load 29/308 worth 9928 hp 0.87
+4071s frenzy IN: stage 27 room level 55 robot L56 form 3 left 24 load 27/314
+4079s frenzy OUT after 8 s: left 17 cleared False load 55/314 worth 14231 hp 0.43
+4080s beat form 3 L56 lv 56/50/60/60 arms 4 scrap 212578 banked 13136231 x4 hp 0.43 load 55/314 deaths 0 ads 109 (boost 22, supply_pad 17, haul 6, mission 18, daily_core 1, supply_flash 19, frenzy_clear 26, ) fr 142/26 gold 4300448 kind 3 pos -14,31 real 1439s speed x2.8 fps 1776.2 exc 0
+4092s frenzy IN: stage 27 room level 55 robot L56 form 3 left 17 load 16/314
+4100s frenzy OUT after 8 s: left 12 cleared False load 30/314 worth 10848 hp 0.48
+4112s frenzy IN: stage 27 room level 55 robot L56 form 3 left 12 load 12/314
+4120s frenzy OUT after 8 s: left 9 cleared False load 28/314 worth 11572 hp 0.49
+4132s frenzy IN: stage 27 room level 55 robot L56 form 3 left 9 load 7/314
+4139s frenzy OUT after 7 s: left 7 cleared False load 13/314 worth 4839 hp 0.49
+4140s beat form 3 L56 lv 56/50/60/60 arms 4 scrap 454420 banked 13378073 x4 hp 0.49 load 13/314 deaths 0 ads 111 (boost 23, supply_pad 17, haul 6, mission 18, daily_core 1, supply_flash 20, frenzy_clear 26, ) fr 145/26 gold 4412768 kind 3 pos -14,31 real 1461s speed x2.8 fps 1776.3 exc 0
+4152s frenzy IN: stage 27 room level 55 robot L56 form 3 left 7 load 8/314
+4163s frenzy OUT after 11 s: left 5 cleared False load 22/314 worth 10704 hp 0.44
+4176s frenzy IN: stage 27 room level 55 robot L56 form 3 left 5 load 12/314
+4186s frenzy OUT after 10 s: left 3 cleared False load 22/314 worth 10720 hp 0.43
+4199s frenzy IN: stage 27 room level 55 robot L56 form 3 left 3 load 12/314
+4200s beat form 3 L56 lv 56/51/60/60 arms 4 scrap 27623 banked 13538105 x4 hp 0.98 load 12/314 deaths 0 ads 111 (boost 23, supply_pad 17, haul 6, mission 18, daily_core 1, supply_flash 20, frenzy_clear 26, ) fr 148/26 gold 4490528 kind 2 pos -10,47 real 1479s speed x2.8 fps 1776.1 exc 0
+4230s FRENZY CLEARED stage 27 reward 60288 next level 56 robot L56 form 3; frenzy visits 148 clears 27 deaths inside 0 inside 34.8 min, clear rewards 1966104, golden bonus banked 4490528 lost 0 expired 0 carried 4800 seen 796384
+4231s frenzy OUT after 32 s: left 0 cleared True load 20/314 worth 9760 hp 0.69
+4253s memory: deep_tank level 5
+4260s beat form 3 L56 lv 56/51/60/60 arms 4 scrap 267519 banked 13778001 x4 hp 0.97 load 22/336 deaths 0 ads 112 (boost 23, supply_pad 17, haul 6, mission 18, daily_core 1, supply_flash 20, frenzy_clear 27, ) fr 148/27 gold 4519328 kind 6 pos -13,36 real 1500s speed x2.8 fps 1777.1 exc 0
+4261s frenzy IN: stage 28 room level 55 robot L56 form 3 left 23 load 24/336
+4269s frenzy OUT after 9 s: left 16 cleared False load 46/336 worth 18414 hp 0.47
+4282s frenzy IN: stage 28 room level 55 robot L56 form 3 left 16 load 15/336
+4295s frenzy OUT after 13 s: left 12 cleared False load 33/336 worth 18407 hp 0.47
+4308s frenzy IN: stage 28 room level 55 robot L56 form 3 left 12 load 19/336
+4317s frenzy OUT after 9 s: left 5 cleared False load 49/336 worth 24311 hp 0.48
+4320s beat form 3 L56 lv 56/51/60/60 arms 4 scrap 496535 banked 14007017 x4 hp 0.48 load 57/336 deaths 0 ads 114 (boost 24, supply_pad 18, haul 6, mission 18, daily_core 1, supply_flash 20, frenzy_clear 27, ) fr 151/27 gold 4631648 kind 3 pos -9,16 real 1521s speed x2.8 fps 1777.0 exc 0
+4329s frenzy IN: stage 28 room level 55 robot L57 form 3 left 5 load 11/342
+4339s frenzy OUT after 9 s: left 3 cleared False load 15/342 worth 2055 hp 0.47
+4351s frenzy IN: stage 28 room level 55 robot L57 form 3 left 3 load 15/342
+4367s FRENZY CLEARED stage 28 reward 65664 next level 56 robot L57 form 3; frenzy visits 153 clears 28 deaths inside 0 inside 35.8 min, clear rewards 2092056, golden bonus banked 4709408 lost 0 expired 0 carried 4800 seen 832864
+4367s frenzy OUT after 16 s: left 0 cleared True load 27/342 worth 9791 hp 0.97
+4377s frenzy IN: stage 29 room level 56 robot L57 form 3 left 24 load 55/342
+4380s beat form 3 L57 lv 57/51/60/60 arms 4 scrap 221977 banked 14344108 x4 hp 0.80 load 57/342 deaths 0 ads 116 (boost 24, supply_pad 18, haul 6, mission 18, daily_core 1, supply_flash 21, frenzy_clear 28, ) fr 154/28 gold 4709408 kind 2 pos -11,40 real 1543s speed x2.8 fps 1778.0 exc 0
+4388s frenzy OUT after 11 s: left 18 cleared False load 85/342 worth 30983 hp 0.45
+4401s frenzy IN: stage 29 room level 56 robot L57 form 3 left 18 load 10/342
+4414s frenzy OUT after 13 s: left 12 cleared False load 30/342 worth 17378 hp 0.47
+4426s frenzy IN: stage 29 room level 56 robot L57 form 3 left 12 load 11/342
+4436s frenzy OUT after 10 s: left 5 cleared False load 29/342 worth 12590 hp 0.45
+4440s beat form 3 L57 lv 57/51/60/60 arms 4 scrap 513589 banked 14635720 x4 hp 0.45 load 48/342 deaths 0 ads 116 (boost 24, supply_pad 18, haul 6, mission 18, daily_core 1, supply_flash 21, frenzy_clear 28, ) fr 156/28 gold 4850528 kind 3 pos -1,10 real 1562s speed x2.8 fps 1777.3 exc 0
+4448s frenzy IN: stage 29 room level 56 robot L57 form 3 left 5 load 16/342
+4460s frenzy OUT after 12 s: left 4 cleared False load 24/342 worth 4096 hp 0.44
+4472s frenzy IN: stage 29 room level 56 robot L57 form 3 left 4 load 11/342
+4485s frenzy OUT after 13 s: left 2 cleared False load 25/342 worth 16423 hp 0.47
+4498s frenzy IN: stage 29 room level 56 robot L57 form 3 left 2 load 24/342
+4500s beat form 3 L57 lv 57/51/60/60 arms 4 scrap 732305 banked 14854436 x4 hp 0.97 load 24/342 deaths 0 ads 116 (boost 24, supply_pad 18, haul 6, mission 18, daily_core 1, supply_flash 21, frenzy_clear 28, ) fr 159/28 gold 4948448 kind 2 pos -10,47 real 1581s speed x2.8 fps 1777.0 exc 0
+4538s FRENZY CLEARED stage 29 reward 65664 next level 57 robot L57 form 3; frenzy visits 159 clears 29 deaths inside 0 inside 37.4 min, clear rewards 2223384, golden bonus banked 4948448 lost 0 expired 0 carried 0 seen 867904
+4539s frenzy OUT after 41 s: left 0 cleared True load 28/342 worth 296 hp 0.97
+4547s frenzy IN: stage 30 room level 56 robot L57 form 3 left 24 load 74/342
+4555s frenzy OUT after 9 s: left 17 cleared False load 96/342 worth 16230 hp 0.49
+4560s beat form 3 L57 lv 57/51/60/60 arms 4 scrap 912881 banked 15035012 x4 hp 0.49 load 110/342 deaths 0 ads 118 (boost 24, supply_pad 19, haul 6, mission 18, daily_core 1, supply_flash 21, frenzy_clear 29, ) fr 160/29 gold 4948448 kind 3 pos -1,8 real 1602s speed x2.8 fps 1777.3 exc 0
+4568s frenzy IN: stage 30 room level 56 robot L57 form 3 left 17 load 18/342
+4575s frenzy OUT after 7 s: left 14 cleared False load 28/342 worth 8787 hp 0.49
+4588s frenzy IN: stage 30 room level 56 robot L57 form 3 left 14 load 8/342
+4597s frenzy OUT after 9 s: left 9 cleared False load 26/342 worth 10752 hp 0.42
+4602s goal claimed: g_pieces_10000
+4602s EVOLVED to War Machine after 52.9 min in the last form; total 76.7 min; deaths 0; ads 120 (boost 25, supply_pad 19, haul 6, mission 19, daily_core 1, supply_flash 21, frenzy_clear 29, ); levels 57/51/61/60 arms 4 cores 2 banked 15597540; frenzy visits 162 clears 29 deaths inside 0 inside 37.9 min, clear rewards 2289048, golden bonus banked 5060768 lost 0 expired 0 carried 0 seen 886624
+END stopped in the final form at 76.7 min; form0=0.5min form1=3.7min form2=19.6min form3=52.9min final form so far 0.0 min; levels 57/51/61/60 arms 4; still to pay for max 32451694 (wallet 26691); banked in all 15597540; deaths 0; ads 120 (boost 25, supply_pad 19, haul 6, mission 19, daily_core 1, supply_flash 21, frenzy_clear 29, ); real 1619 s; exc 0; frenzy visits 162 clears 29 deaths inside 0 inside 37.9 min, clear rewards 2289048, golden bonus banked 5060768 lost 0 expired 0 carried 0 seen 886624 loads lost 0

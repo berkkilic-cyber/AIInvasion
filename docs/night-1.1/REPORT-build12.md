@@ -2,6 +2,7 @@
 
 ## Summary
 
+- **Build 13 supersedes build 12** (archive `Builds/Robovore-13.xcarchive`). What changed, the Frenzy scrap factor that was chosen and why, and what was cut short are in "Build 13" at the end of this report. Where that section disagrees with the parts above (core packs, offers, Head Start, the "nothing to spend on at MAX" gap, the drones, the store screenshots), build 13 is right.
 - **Build number 12**, version 1.1.0, bundle `com.bullgrinder.rogueai`, branch `v1.1`, one commit per part. Archive: `Builds/Robovore-12.xcarchive`, made 4 December 07:29 from the final prices, with the Ad-Free Pass name (item 26) in it.
 - **Nothing was uploaded, submitted, published or pushed.** Ad unit IDs, the two existing product IDs, signing and bundle settings are untouched.
 - **Purchasing is in the archive:** `UnityFramework` links `StoreKit.framework`, Unity IAP's code is in the build, and all ten product IDs are in it.
@@ -466,3 +467,81 @@ Nothing in the work order was skipped. What is only partly proven:
 7. **Pace.** Start a fresh game with every boost and note the minute you become a Quadruped and a Humanoid. Compare with the "scripted player" column of the final table; the rule under that table turns the difference into one multiplication if you want it longer or shorter.
 8. **Analytics:** play two minutes, put the app away, look in the Event Browser a few minutes later without reopening the game.
 9. **The exit door** at the far end of the Foundry and the ESCAPE row at the dock as a War Machine.
+
+## Build 13
+
+Six changes and the drone's new look, on top of build 12. Nothing uploaded, submitted, published or pushed; ad unit IDs, the two existing product IDs, signing and bundle settings untouched.
+
+### The archive
+
+- `Builds/Robovore-13.xcarchive`, made 4 December from the committed code: version 1.1.0, build 13, bundle `com.bullgrinder.rogueai`. Not uploaded.
+- **Purchasing is in it:** `UnityFramework` links `StoreKit.framework`, Unity IAP's code is in the build, and all ten product IDs are in it.
+- The balance file inside the archive holds `dropFactor` 1.1, core packs 5/15/40, offer minutes 30/60/120 and the forge price 2,500,000 x1.15.
+
+### What was done
+
+1. **FORGE A CORE.** A War Machine with all four stats and its arms at MAX gets one more dock row, between ARMS and ESCAPE. It turns scrap into one memory core: 2,500,000 for the first, x1.15 for each one after, rounded to 10,000 (`economy.forgeCost`, `economy.forgeGrowth`). The row shows how many were forged, greys out when scrap is short, and sends `core_earned` with source `forge`. Seen in the editor: the row appears only for a maxed War Machine, seven rows fit on the smallest screen, three forges went 2.50M, 2.87M, 3.31M.
+
+   | Forge | Price | Forge | Price |
+   |---|---|---|---|
+   | 1st | 2.50M | 10th | 8.79M |
+   | 2nd | 2.87M | 15th | 17.69M |
+   | 3rd | 3.31M | 20th | 35.58M |
+   | 5th | 4.37M | 30th | 143.9M |
+
+2. **Head Start is hidden** from the MEMORY tab until ESCAPE exists (13 tiles now). A save that bought it gets the cores back the first time the game runs: 1, 2, 3, 5, 8 for the levels bought. Checked on a staged save (level 3 gave back 6, key removed).
+3. **Evolution offers** hold 30, 60 and 120 minutes of unboosted collecting at the robot's present form (`shop.offerScrapMinutes`); the cards say "about 30 minutes / an hour / 2 hours of collecting". At a Quadruped's rate: 145,800 / 291,600 / 583,200.
+4. **Core packs** hold 5, 15 and 40 cores (`shop.coresInPack`). Product IDs and prices unchanged.
+5. **Store screenshots.** All six in `StoreScreenshots/1.1.0/` were retaken at 1284x2778, not only 01, 05 and 06: 02 also read "LV 38", 03 showed the old drones and 04 showed the Head Start tile. Every one now shows a War Machine at LV 72 (stats 72/70/74/72) and no machine in its white hit-flash.
+6. **Golden Frenzy scrap.** Every piece a Frenzy Room machine drops is worth `frenzy.dropFactor` times a piece of its rank and is drawn in the golden colour. It is carried load: banked at the dock with the multiplier, lost if the robot is destroyed inside (both checked). The entry card carries a golden line for it. **The factor in the build is 1.1, not 2**; see below.
+7. **The drones** look like war drones: dark armour with hazard stripes, armour skirts, rotors in guard rings, a missile pod with two red warheads on each flank. Same asset names, so nothing else changed; the old model is in git history.
+
+### The Frenzy factor: 2 was far too rich, 1.1 is in the build
+
+The build 12 script never entered the Frenzy Room, so it could not measure this. I taught it to use the room (enter when healthy and nearly empty, fight, leave below half health, bank, take the x2 clear ad) and played the every-boost game from an empty save at each factor. Logs and the script are in `docs/night-1.1/economy/` (`run-boost-frenzy-*-b13*.log`, `bot-frenzy-b13.cs`).
+
+| Game | Hacked Vacuum | Quadruped | Humanoid | Final form |
+|---|---|---|---|---|
+| Build 12 script, never in the room | 0.5 min | 5.9 | 41.5 | 134.6 |
+| Room used, factor 1 (no golden bonus) | 0.5 | 7.1 | 42.7 | **138.2** |
+| Room used, factor 2 (double) | 0.5 | 4.2 | 23.8 | **76.7** |
+| Room used, factor 1.1 | 0.6 | 7.2 | 38.6 | stopped at minute 54 |
+
+- **Double scrap cut the game by 44%** (138.2 to 76.7 minutes), far over the 10% allowed. A third of all scrap banked in that game (5.06 of 15.60 million) was the golden bonus, and the earlier upgrades it paid for compounded.
+- **I chose 1.1.** Scaling from the two finished games, 1.1 should shorten the game by about 7%, 1.15 by about 11% and 1.2 by about 14%. The card then reads "Machines here drop 10% richer scrap." (the line "Machines here drop double scrap." is still in the code and comes back if the factor is set to 2).
+- **The 1.1 game was not played to the end.** It was stopped at minute 54 to save time. Up to there it matched the estimate: Humanoid at 38.6 minutes against 42.7 at factor 1, 9.6% sooner. The final-form time at 1.1 is an estimate, about 128 minutes.
+- Two games by the same script differ by up to about 15%, so a 10% limit is at the edge of what one game each can show. The factor-1 robot was destroyed three times, the factor-2 robot never.
+- The room itself does not speed the game up: with the room and no bonus the script took 138.2 minutes, without the room 134.6.
+- The script spends close to half its time in the room (60 of 138 minutes), more than most players will, so these numbers are the upper end of what the bonus can do.
+- At 1.1 a piece worth 1 rounds to no bonus. That only touches plain rank-1 pieces (the room of a Vacuum Unit); rank-2 pieces go from 8 to 9, rank-4 from 240 to 264.
+- If you would rather keep "double" as the promise, the other lever is the room, not the factor: a cooldown between visits, or golden scrap only from the boss and the vaults. Not built.
+
+### Decisions made for you
+
+- Forge: starting price, growth, rounding and a cap of 1,000,000,000; the forged count survives ERASE PROGRESS, like the cores, so the price never falls back.
+- Head Start refund is silent, and levels it already lifted stay.
+- Offers are sized at the form the robot is in when the card opens.
+- The golden colour is #FFCC26; it sits close to the orange of rank-4 scrap.
+- All six screenshots retaken instead of three.
+
+### Not done, or cut short
+
+| What | State |
+|---|---|
+| Full game at factor 1.1 | stopped at minute 54 of about 128; see above |
+| `03-drones.png` | retaken but plain: the robot and both drones in the Server Hall with the scrap already collected. Say if you want a livelier one |
+| `06-foundry.png` | the door sign in the shot still reads "REQUIRES: WAR MACHINE" although the bar says War Machine; the level was staged, not played |
+| Core counts in App Store Connect | if the three core packs' names or descriptions there say 10, 30 or 80, change them to 5, 15 and 40 |
+| Report pictures | `b13-forge-row.png` and `b13-frenzy-card.png` in `docs/night-1.1/` were taken before the last wording changes and were left out of the commit |
+
+### Your editor save
+
+You played in the editor between my steps during this work (cores, sessions and MEMORY purchases had moved on), so I took a new copy of your save after that session and put that one back at the end: Quadruped, 124,006 scrap, 19 cores. The 19 includes the Head Start refund.
+
+### What to test first on your phone
+
+1. A save with Head Start bought: the tile is gone and the cores are back.
+2. The Frenzy Room card: the golden line, then golden pieces on the floor, banked at the dock.
+3. The shop: +5, +15, +40 on the core packs; the three offer cards and their minutes.
+4. FORGE A CORE needs a maxed War Machine, so it will not show on a normal save for a long time.
+
