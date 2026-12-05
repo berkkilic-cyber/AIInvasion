@@ -545,3 +545,25 @@ You played in the editor between my steps during this work (cores, sessions and 
 3. The shop: +5, +15, +40 on the core packs; the three offer cards and their minutes.
 4. FORGE A CORE needs a maxed War Machine, so it will not show on a normal save for a long time.
 
+## After build 13: guns (in the project, not in the build 13 archive)
+
+The gun pods (every extra arm that is not a Humanoid hand) and the War Machine's cannon now fire bullets instead of holding a beam. The spark, torch, plasma, laser and cutter are still beams.
+
+- **Pods**: a three-round burst per attack, orange tracers, each bullet a third of the attack's damage.
+- **Cannon**: one fat purple shell per attack, with a deeper shot sound.
+- Every shot has a muzzle flash, a brass shell thrown out of the side, recoil on the arm, and sparks where the bullet lands. Bullets follow a target that moves.
+- **Damage per second is unchanged.** An attack's damage is split over its bullets, and all of them land before the next attack (at most 0.4 s of the 0.5 s). Measured in the editor on four targets with one arm each:
+
+| Robot | Arm | Weapon | Damage dealt | Attacks |
+|---|---|---|---|---|
+| Quadruped, 30.2 s | 0 | plasma beam | 12,626.00 | 59 |
+| | 1, 2, 3 | gun pods | 12,625.99 each | 59 |
+| War Machine, 20.0 s | 0 | cannon | 19,149.00 | 39 |
+| | 1 | laser beam | 19,149.00 | 39 |
+| | 2 | cutter beam | 19,149.00 | 39 |
+| | 3 | gun pod | 19,149.00 | 39 |
+
+- Picture: `docs/night-1.1/guns-war-machine.png` (pod tracers in flight, the cannon shell leaving the barrel).
+- Not done: no new archive, so build 13 does not have this. Store screenshots 01 and 05 still show the cannon's old purple beam. Not tried on a phone; the shot sound was not judged by ear.
+- Your editor save was copied before the test and put back after it (79 keys, none differ).
+

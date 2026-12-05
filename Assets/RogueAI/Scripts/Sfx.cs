@@ -9,7 +9,7 @@ namespace RogueAI
     /// </summary>
     public static class Sfx
     {
-        public enum Id { Collect, Bank, Buy, Evolve, Hit, Destroy, Supply, Tap, Hurt, Down }
+        public enum Id { Collect, Bank, Buy, Evolve, Hit, Destroy, Supply, Tap, Hurt, Down, Shot }
 
         const string OffKey = "rogueai.sfx.off";
         const int Rate = 44100;
@@ -20,8 +20,8 @@ namespace RogueAI
 
         // Per sound, in Id order: its level, and the shortest gap between two plays so a
         // burst of pickups or hits does not turn into a buzz.
-        static readonly float[] Gain = { 0.5f, 0.8f, 0.7f, 0.9f, 0.45f, 0.75f, 0.85f, 0.4f, 0.6f, 0.9f };
-        static readonly float[] MinGap = { 0.045f, 0f, 0f, 0f, 0.08f, 0.06f, 0f, 0.03f, 0.2f, 0f };
+        static readonly float[] Gain = { 0.5f, 0.8f, 0.7f, 0.9f, 0.45f, 0.75f, 0.85f, 0.4f, 0.6f, 0.9f, 0.4f };
+        static readonly float[] MinGap = { 0.045f, 0f, 0f, 0f, 0.08f, 0.06f, 0f, 0.03f, 0.2f, 0f, 0.07f };
 
         static bool loaded, off;
         static AudioSource[] voices;
@@ -138,6 +138,11 @@ namespace RogueAI
                 case Id.Hurt: // a low buzz
                     b = Buffer(0.14f);
                     Tone(b, 0f, 0.13f, 300f, 150f, 0.4f, Square);
+                    break;
+                case Id.Shot: // a dry crack with a thump under it; played low for the cannon
+                    b = Buffer(0.09f);
+                    Noise(b, 0f, 0.07f, 0.7f, 0.8f, 13);
+                    Tone(b, 0f, 0.06f, 260f, 90f, 0.5f, Sine);
                     break;
                 default: // Down: a long fall
                     b = Buffer(0.8f);

@@ -5,7 +5,7 @@ namespace RogueAI
     /// <summary>Small one-shot particle effects, all drawn by one shared particle system.</summary>
     public static class Fx
     {
-        static ParticleSystem sparks;
+        static ParticleSystem sparks, flashes, shells;
 
         /// <summary>A burst of sparks: a few on every hit, more when something breaks.</summary>
         public static void Burst(Vector3 position, Color color, int count)
@@ -15,6 +15,91 @@ namespace RogueAI
             ParticleSystem.MainModule main = sparks.main;
             main.startColor = color;
             sparks.Emit(count);
+        }
+
+        /// <summary>A gun going off: a bright puff at the barrel and a few streaks thrown forward.</summary>
+        public static void MuzzleFlash(Vector3 position, Vector3 direction, Color color, float size)
+        {
+            EnsureGuns();
+            var p = new ParticleSystem.EmitParams();
+            p.position = position;
+            p.velocity = direction * 0.5f;
+            p.startSize = 0.5f * size;
+            p.startLifetime = 0.07f;
+            p.startColor = Color.Lerp(color, Color.white, 0.3f);
+            flashes.Emit(p, 1);
+
+            p.startColor = color;
+            for (int i = 0; i < 3; i++)
+            {
+                p.velocity = (direction + Random.insideUnitSphere * 0.35f) * (Random.Range(3f, 7f) * size);
+                p.startSize = Random.Range(0.1f, 0.2f) * size;
+                p.startLifetime = Random.Range(0.05f, 0.1f);
+                flashes.Emit(p, 1);
+            }
+        }
+
+        /// <summary>A spent shell thrown out of the gun's side, to drop on the floor.</summary>
+        public static void Shell(Vector3 position, Vector3 side, float size)
+        {
+            EnsureGuns();
+            var p = new ParticleSystem.EmitParams();
+            p.position = position;
+            p.velocity = side * Random.Range(1.2f, 2.2f) + Vector3.up * Random.Range(1.5f, 2.5f);
+            p.startSize = 0.07f * Mathf.Sqrt(size);
+            shells.Emit(p, 1);
+        }
+
+        static void EnsureGuns()
+        {
+            if (flashes != null && shells != null) return;
+
+            flashes = OneShot("FxMuzzleFlash", 200, 0.07f, 0.3f, 0f, Color.white, 0.4f);
+            shells = OneShot("FxShells", 200, 0.55f, 0.07f, 2.5f, new Color(0.9f, 0.68f, 0.22f), 0.75f);
+
+            // A shell is a short brass rod, drawn along the way it tumbles.
+            var renderer = shells.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.velocityScale = 0f;
+            renderer.lengthScale = 2.4f;
+        }
+
+        /// <summary>A particle system that only ever emits what it is told to, at the place it is told.</summary>
+        static ParticleSystem OneShot(string name, int max, float lifetime, float size, float gravity, Color color, float fadeFrom)
+        {
+            var go = new GameObject(name);
+            ParticleSystem system = go.AddComponent<ParticleSystem>();
+            system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            ParticleSystem.MainModule main = system.main;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.startLifetime = lifetime;
+            main.startSpeed = 0f;
+            main.startSize = size;
+            main.startColor = color;
+            main.gravityModifier = gravity;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = max;
+
+            ParticleSystem.EmissionModule emission = system.emission;
+            emission.enabled = false;
+            ParticleSystem.ShapeModule shape = system.shape;
+            shape.enabled = false;
+
+            ParticleSystem.ColorOverLifetimeModule fade = system.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, fadeFrom), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            Shader shader = Shader.Find("Sprites/Default");
+            if (shader != null) renderer.sharedMaterial = new Material(shader);
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return system;
         }
 
         static void Ensure()
