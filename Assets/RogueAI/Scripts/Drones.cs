@@ -87,7 +87,7 @@ namespace RogueAI
                 if (rates == null || rates.Length == 0) return 0f;
                 PlayerStats stats = PlayerStats.Instance;
                 int form = Mathf.Clamp(stats != null ? stats.Form : 0, 0, rates.Length - 1);
-                return rates[form] * Memory.DronePace * Memory.PodBonus;
+                return rates[form] * Memory.DronePace * Memory.PodBonus * Shop.DoubleFactor; // Double Scrap doubles drone scrap too
             }
         }
 
@@ -97,7 +97,15 @@ namespace RogueAI
         public static float StorageHours => Balance.Data.drones.storageHours + Balance.Data.drones.storageHoursPerLevel * Memory.StorageLevel;
 
         /// <summary>Scrap the dock storage holds.</summary>
-        public static float StorageCapacity => DroneLogic.Capacity(RatePerMinute, StorageHours);
+        public static float StorageCapacity
+        {
+            get
+            {
+                PlayerStats stats = PlayerStats.Instance;
+                return DroneLogic.CappedCapacity(DroneLogic.Capacity(RatePerMinute, StorageHours),
+                    stats != null ? stats.GoalPrice : 0, Balance.Data.drones.maxStorageGoalShare);
+            }
+        }
 
         /// <summary>Scrap in the dock storage, waiting for the robot.</summary>
         public static float Stored

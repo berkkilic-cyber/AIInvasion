@@ -231,6 +231,7 @@ namespace RogueAI
         [AOT.MonoPInvokeCallback(typeof(TrackingCallback))]
         static void OnTracking(int status)
         {
+            Telemetry.TrackingAnswered(status);
             Action next = afterTracking;
             afterTracking = null;
             if (next != null) next();

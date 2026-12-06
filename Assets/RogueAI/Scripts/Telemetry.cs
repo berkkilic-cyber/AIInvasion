@@ -1,6 +1,7 @@
 using System;
 using Unity.Services.Analytics;
 using Unity.Services.Core;
+using Unity.Services.Core.Environments;
 using UnityEngine;
 using UnityEngine.UnityConsent;
 
@@ -53,7 +54,11 @@ namespace RogueAI
                 starting = true;
                 try
                 {
-                    await UnityServices.InitializeAsync();
+                    // Xcode, TestFlight and development installs report to their own environment,
+                    // so test play and sandbox purchases never count as real players or revenue.
+                    var options = new InitializationOptions();
+                    options.SetEnvironmentName(Privacy.StoreBuild ? "production" : "development");
+                    await UnityServices.InitializeAsync(options);
                 }
                 catch (Exception e)
                 {
@@ -145,6 +150,7 @@ namespace RogueAI
         /// </summary>
         public static void Tick(Vector3 position, float deltaTime)
         {
+            SendTrackingAnswer();
             StartIfNeeded();
             playSeconds = PlaySeconds + deltaTime;
             if (playSeconds - savedAt >= SaveEvery)
@@ -324,6 +330,33 @@ namespace RogueAI
         public static void DroneStorageCollected(int amount, string how)
         {
             Send(new CustomEvent("drone_storage_collected") { { "amount", amount }, { "how", how } });
+        }
+
+        const string AttKey = "rogueai.att.answer"; // 0 no answer yet, 1..3 an answer waiting to be sent, -1 sent
+
+        /// <summary>
+        /// Apple's tracking prompt has answered (1 restricted, 2 denied, 3 authorized). Kept
+        /// until analytics is running, then sent once as att_answer.
+        /// </summary>
+        public static void TrackingAnswered(int status)
+        {
+            if (status < 1 || status > 3 || PlayerPrefs.GetInt(AttKey, 0) != 0) return;
+            PlayerPrefs.SetInt(AttKey, status);
+            PlayerPrefs.Save();
+        }
+
+        static float nextAttTry;
+
+        static void SendTrackingAnswer()
+        {
+            if (Time.unscaledTime < nextAttTry) return;
+            nextAttTry = Time.unscaledTime + 5f;
+            int status = PlayerPrefs.GetInt(AttKey, 0);
+            if (status < 1) return;
+            string name = status == 3 ? "authorized" : status == 2 ? "denied" : "restricted";
+            if (!Send(new CustomEvent("att_answer") { { "status", name } })) return;
+            PlayerPrefs.SetInt(AttKey, -1);
+            PlayerPrefs.Save();
         }
 
         /// <summary>A supply drop was put in front of the player. Kind is "pad" or "flash"; reward "scrap", "golden" or "surge" (amount 0).</summary>

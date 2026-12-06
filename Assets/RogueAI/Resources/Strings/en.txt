@@ -62,3 +62,7 @@ notify.comeback_24h.title = A gift is waiting
 notify.comeback_24h.body = Come back for {0} scrap.
 notify.comeback_3d.title = A bigger gift is waiting
 notify.comeback_3d.body = Come back for {0} scrap.
+
+# ---- Shop ----
+shop.double.detail = Double all scrap you earn, forever
+shop.starter.detail = Double all scrap you earn, forever  +{0} scrap

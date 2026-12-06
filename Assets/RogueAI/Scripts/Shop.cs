@@ -10,7 +10,7 @@ namespace RogueAI
     /// Bought once and kept for good (restored by Restore Purchases):
     ///   - Ad-Free Pass (store ID ...removeads): no ads; every ad reward is free. The player still
     ///     taps for each reward and boosts still run on their timers; only the ad is skipped.
-    ///   - Double Scrap: all scrap +1x for good.
+    ///   - Double Scrap: twice the scrap from everything the player earns, for good.
     ///   - Starter Pack (1.0): Double Scrap and a pile of scrap, offered after the first Evolve.
     ///   - Three evolution offers: a one-time pack shown at the moment the robot becomes a
     ///     Hacked Vacuum, a Quadruped and a Humanoid, and kept in the shop for a day.
@@ -85,6 +85,13 @@ namespace RogueAI
 
         /// <summary>What Double Scrap adds to the scrap multiplier: 1 when owned. It adds to the ad boost, never multiplies it.</summary>
         public float Bonus => DoubleScrap ? 1f : 0f;
+
+        /// <summary>
+        /// What Double Scrap does to scrap that is not banked at the dock (drone scrap, crates,
+        /// missions, Frenzy rewards, boss prizes, gifts): 2 when owned, else 1. At the dock it
+        /// is part of the live multiplier instead, where it adds to the ad boost.
+        /// </summary>
+        public static float DoubleFactor => Instance != null && Instance.DoubleScrap ? 2f : 1f;
 
         StoreController store;
         readonly string[] prices = new string[ProductCount];
@@ -303,8 +310,8 @@ namespace RogueAI
             switch (product)
             {
                 case NoAdsPass: return "No ads. Every ad reward free.";
-                case Double: return "All scrap +1x forever";
-                case Starter: return "All scrap +1x forever  +" + Hud.Short(Scrap(product)) + " scrap";
+                case Double: return Strings.Get("shop.double.detail");
+                case Starter: return Strings.Format("shop.starter.detail", Hud.Short(Scrap(product)));
                 case Vault: return "Fills as you bank. Open it to take the lot.";
             }
             if (IsCores(product)) return "+" + Cores(product) + " memory cores";

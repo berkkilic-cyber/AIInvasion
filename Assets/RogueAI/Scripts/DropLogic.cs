@@ -41,6 +41,17 @@ namespace RogueAI
             amount = System.Math.Max(amount, least);
             return (int)System.Math.Min(System.Math.Round(amount), int.MaxValue);
         }
+
+        /// <summary>
+        /// A banked load as the earnings record counts it: with the ad boost that was
+        /// running, without Double Scrap. Double Scrap doubles the crate itself at the end,
+        /// so leaving it out here keeps it from counting twice.
+        /// </summary>
+        public static int RecordedLoad(int plain, float bankMultiplier, float doubleFactor)
+        {
+            float multiplier = Mathf.Max(1f, bankMultiplier - (doubleFactor - 1f));
+            return Mathf.RoundToInt(plain * multiplier);
+        }
     }
 
     /// <summary>

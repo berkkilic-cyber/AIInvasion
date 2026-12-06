@@ -108,7 +108,7 @@ namespace RogueAI
             {
                 PlayerStats stats = PlayerStats.Instance;
                 Balance.Frenzy cfg = Balance.Data.frenzy;
-                int tank = stats != null ? stats.FullCargoValue : 0;
+                int tank = stats != null ? stats.RewardTankValue : 0;
                 return Mathf.Max(Balance.Data.missionMinScrap, Mathf.RoundToInt(tank * cfg.clearTanks * Memory.FrenzyPay)) + SupplyDrop.GoldenAmount(cfg.crateTanks * Memory.FrenzyPay);
             }
         }
@@ -415,7 +415,7 @@ namespace RogueAI
             int level = Level;
             int clears = PlayerPrefs.GetInt(ClearsKey, 0);
             var random = new System.Random(level * 7919 + clears * 104729);
-            int tank = Mathf.Max(1, stats.FullCargoValue);
+            int tank = Mathf.Max(1, stats.RewardTankValue);
             int vaults = 0;
 
             foreach (Balance.FrenzyUnit u in cfg.units)
@@ -576,7 +576,7 @@ namespace RogueAI
             int seconds = PlayerPrefs.GetInt(SecondsKey, 0) + (inside ? Mathf.RoundToInt(Time.time - visitStart) : 0);
 
             // Always the same number of full tanks of the robot's present form, whatever the room's level.
-            int reward = Mathf.Max(Balance.Data.missionMinScrap, Mathf.RoundToInt((stats != null ? stats.FullCargoValue : 0) * cfg.clearTanks * Memory.FrenzyPay)); // Salvage Rights (MEMORY)
+            int reward = Mathf.Max(Balance.Data.missionMinScrap, Mathf.RoundToInt((stats != null ? stats.RewardTankValue : 0) * cfg.clearTanks * Memory.FrenzyPay)); // Salvage Rights (MEMORY)
             if (Wallet.Instance != null) Wallet.Instance.Add(reward);
             int crate = SupplyDrop.GrantGolden(cfg.crateTanks * Memory.FrenzyPay);
             Hud.Log("Frenzy Room stage " + stage + " cleared. +" + reward.ToString("N0") + " scrap and a golden crate, +" + crate.ToString("N0") + ".");

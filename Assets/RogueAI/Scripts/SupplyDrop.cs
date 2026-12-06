@@ -236,8 +236,8 @@ namespace RogueAI
         static int Amount(Reward reward, float share)
         {
             PlayerStats stats = PlayerStats.Instance;
-            int cargo = stats != null ? stats.FullCargoValue : 0;
-            // The scrap multiplier (ad boost, shop double) does not apply: a crate is a fixed gift.
+            int cargo = stats != null ? stats.RewardTankValue : 0; // twice as much with Double Scrap
+            // The ad boost does not apply: a crate is a fixed gift. Double Scrap is in the tank value.
             int amount = Mathf.Max(MinScrap, Mathf.RoundToInt(cargo * share));
             return reward == Reward.Golden ? amount * GoldenTimes : amount;
         }
@@ -246,7 +246,7 @@ namespace RogueAI
         /// The scrap in a pad or flash crate right now: what the player earned in their best
         /// recent stretch of play, never less than the floor in full tanks (balance file,
         /// supplyDrop). A golden crate holds twice that, a flash crate a little less.
-        /// The scrap multiplier (ad boost, shop double) does not apply: a crate is a fixed gift.
+        /// The ad boost does not apply; Double Scrap doubles it.
         /// </summary>
         public static int DropAmount(Reward reward, bool flash)
         {
@@ -256,6 +256,7 @@ namespace RogueAI
             int tank = stats != null ? stats.FullCargoValue : 0;
             int goal = stats != null ? stats.GoalPrice : 0;
             double amount = DropLogic.Payout(Earnings.Best(cfg.windowMinutes), tank, cfg.floorTanks, goal, cfg.maxGoalShare, MinScrap);
+            amount *= Shop.DoubleFactor; // Double Scrap doubles a crate too (the record behind it is kept undoubled)
             if (flash) amount *= FlashShare;
             if (reward == Reward.Golden) amount *= GoldenTimes;
             return (int)System.Math.Min(System.Math.Round(amount), int.MaxValue);

@@ -169,6 +169,9 @@ namespace RogueAI
         /// <summary>What a full tank of the best scrap the robot can collect is worth. Ad drops are sized against it.</summary>
         public int FullCargoValue => Capacity * Pickup.ValueOf(Rank, false);
 
+        /// <summary>A full tank as rewards count it: twice as much for a player with Double Scrap. Gifts and prizes are sized by it.</summary>
+        public int RewardTankValue => Mathf.RoundToInt(FullCargoValue * Shop.DoubleFactor);
+
         /// <summary>
         /// The price of what the player is saving for: the next Evolve, or in the final form
         /// the dearest upgrade left (the dearest last level, once everything is bought).

@@ -50,6 +50,16 @@ namespace RogueAI
         }
 
         /// <summary>
+        /// The storage never holds more than a share of what the player is saving for (the
+        /// next evolution), however far the drones are upgraded. A share of 0 means no cap.
+        /// </summary>
+        public static float CappedCapacity(float capacity, int goalPrice, float maxGoalShare)
+        {
+            if (maxGoalShare <= 0f || goalPrice <= 0) return capacity;
+            return Mathf.Min(capacity, goalPrice * maxGoalShare);
+        }
+
+        /// <summary>
         /// What is in the storage after the drones worked for a time, in play or away: it
         /// fills at the drones' rate and stops at its capacity. Storage that is already over
         /// its capacity (a carried-over haul) is left as it is.

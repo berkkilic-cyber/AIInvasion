@@ -42,14 +42,15 @@
     "unloadSeconds": 0.8,
     "storageHours": 3.0,
     "storageHoursPerLevel": 0.5,
+    "maxStorageGoalShare": 0.35,
     "awayCardMinSeconds": 600
   },
 
   "supplyDrop": {
-    "windowMinutes": 10,
+    "windowMinutes": 4,
     "floorTanks": 2.0,
     "historyMinutes": 60,
-    "maxGoalShare": 0.0
+    "maxGoalShare": 0.08
   },
 
   "notifications": {
@@ -58,7 +59,7 @@
     "quietToHour": 9,
     "minHoursAfterPlay": 2,
     "minGapMinutes": 60,
-    "frenzyHours": 8,
+    "frenzyHours": 0,
     "comebackHours": [24, 72],
     "comebackGiftTanks": [1.0, 3.0]
   },

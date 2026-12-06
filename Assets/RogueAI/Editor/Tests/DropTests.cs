@@ -65,5 +65,39 @@ namespace RogueAI.Tests
                 "drop.verb.claim", "drop.verb.ad", "drop.loading" })
                 Assert.IsTrue(Strings.Has(key), key);
         }
-    }
+    
+        [Test]
+        public void ShippedConfigIsFourMinutesCappedAtEightPercent()
+        {
+            Assert.AreEqual(4, Balance.Data.supplyDrop.windowMinutes);
+            Assert.AreEqual(0.08f, Balance.Data.supplyDrop.maxGoalShare, 0.0001f);
+            // The three stages of the report: early capped, middle the window, late the floor.
+            Assert.AreEqual(1600, DropLogic.Payout(4 * 1070, 304, 2f, 20000, 0.08f, 25));
+            Assert.AreEqual(40800, DropLogic.Payout(4 * 10200, 12960, 2f, 1000000, 0.08f, 25));
+            Assert.AreEqual(100800, DropLogic.Payout(4 * 23000, 50400, 2f, 1420000, 0.08f, 25));
+        }
+
+        [Test]
+        public void TheEarningsRecordLeavesDoubleScrapOut()
+        {
+            // No boost, no Double Scrap: the load as it is.
+            Assert.AreEqual(1000, DropLogic.RecordedLoad(1000, 1f, 1f));
+            // Double Scrap alone pays x2 at the dock; the record keeps x1.
+            Assert.AreEqual(1000, DropLogic.RecordedLoad(1000, 2f, 2f));
+            // An ad boost of +0.5 with Double Scrap pays x2.5; the record keeps x1.5, the same as without it.
+            Assert.AreEqual(1500, DropLogic.RecordedLoad(1000, 2.5f, 2f));
+            Assert.AreEqual(1500, DropLogic.RecordedLoad(1000, 1.5f, 1f));
+        }
+
+        [Test]
+        public void DoubleScrapLinesAreInTheStringsTableAndSayNoPlusOne()
+        {
+            foreach (string key in new[] { "shop.double.detail", "shop.starter.detail" })
+            {
+                Assert.IsTrue(Strings.Has(key), key);
+                StringAssert.DoesNotContain("+1x", Strings.Get(key));
+            }
+            StringAssert.Contains("12K", Strings.Format("shop.starter.detail", "12K"));
+        }
+}
 }

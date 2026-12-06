@@ -270,7 +270,7 @@ namespace RogueAI
             float[] tanks = Balance.Data.notifications.comebackGiftTanks;
             PlayerStats stats = PlayerStats.Instance;
             if (tanks == null || tanks.Length == 0 || stats == null) return 0;
-            return Mathf.RoundToInt(stats.FullCargoValue * tanks[Mathf.Min(gift, tanks.Length - 1)]);
+            return Mathf.RoundToInt(stats.RewardTankValue * tanks[Mathf.Min(gift, tanks.Length - 1)]);
         }
 
         static void Cancel()

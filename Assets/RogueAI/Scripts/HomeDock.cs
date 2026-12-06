@@ -54,7 +54,9 @@ namespace RogueAI
                 Ads ads = Ads.Instance;
                 if (ads != null) amount = Mathf.RoundToInt(amount * ads.BankMultiplier); // the player's live multiplier pays out here
                 Wallet.Instance.Add(amount);
-                Earnings.Record(amount); // the rolling scrap-per-minute measure (supply drops are sized by it)
+                // The rolling scrap-per-minute measure supply drops are sized by. Kept without
+                // Double Scrap, which doubles the crate itself at the end (not twice over).
+                Earnings.Record(ads != null ? DropLogic.RecordedLoad(plain, ads.BankMultiplier, Shop.DoubleFactor) : plain);
                 if (Shop.Instance != null) Shop.Instance.FillVault(plain); // a share goes into the Scrap Vault too
                 Telemetry.ScrapBanked(amount);
                 Missions.Count("banks");

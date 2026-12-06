@@ -278,7 +278,7 @@ namespace RogueAI
         static int Scrap(Def def)
         {
             PlayerStats stats = PlayerStats.Instance;
-            int cargo = stats != null ? stats.FullCargoValue : 0;
+            int cargo = stats != null ? stats.RewardTankValue : 0;
             float times = def.reward == "golden" ? Balance.Data.missionGoldenTimes : 1f;
             return Mathf.Max(Balance.Data.missionMinScrap, Mathf.RoundToInt(cargo * def.amount * times));
         }

@@ -101,6 +101,22 @@ namespace RogueAI.Tests
         }
 
         [Test]
+        public void StorageNeverHoldsMoreThanItsShareOfTheNextEvolution()
+        {
+            // An upgraded early drone: 66,000 by the hours, 7,000 by the cap (35% of 20,000).
+            Assert.AreEqual(7000f, DroneLogic.CappedCapacity(66000f, 20000, 0.35f), 0.01f);
+            // Under the cap nothing changes.
+            Assert.AreEqual(90000f, DroneLogic.CappedCapacity(90000f, 1000000, 0.35f), 0.01f);
+            // A share of 0 turns the cap off; no goal (the last form) leaves it alone too.
+            Assert.AreEqual(66000f, DroneLogic.CappedCapacity(66000f, 20000, 0f), 0.01f);
+            Assert.AreEqual(66000f, DroneLogic.CappedCapacity(66000f, 0, 0.35f), 0.01f);
+            // What the shipped config says.
+            Assert.AreEqual(0.35f, Balance.Data.drones.maxStorageGoalShare, 0.0001f);
+            // Filling stops at the capped figure.
+            Assert.AreEqual(7000f, DroneLogic.Fill(0f, DroneLogic.CappedCapacity(66000f, 20000, 0.35f), 200f, 1, 36000.0), 0.01f);
+        }
+
+        [Test]
         public void StringsTableHasEveryDroneLine()
         {
             foreach (string key in new[] { "drone.storage.collected", "away.title", "away.collected", "away.while", "away.storage.full",

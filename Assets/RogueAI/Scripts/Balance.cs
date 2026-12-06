@@ -131,6 +131,8 @@ namespace RogueAI
             public float storageHours = 3f;
             /// <summary>...and this many more for each level of STORAGE in MEMORY.</summary>
             public float storageHoursPerLevel = 0.5f;
+            /// <summary>The storage never holds more than this share of the next evolution's price, whatever the upgrades. 0 = no cap.</summary>
+            public float maxStorageGoalShare = 0.35f;
             /// <summary>Away for less than this, the game opens without the welcome-back card.</summary>
             public float awayCardMinSeconds = 600f;
         }
@@ -235,13 +237,13 @@ namespace RogueAI
         public class SupplyDropConfig
         {
             /// <summary>The stretch of active play a drop is worth, in minutes: the best such stretch in the history pays.</summary>
-            public int windowMinutes = 10;
+            public int windowMinutes = 4;
             /// <summary>A drop never pays less than this many full tanks.</summary>
             public float floorTanks = 2f;
             /// <summary>How many minutes of active play "recent" covers.</summary>
             public int historyMinutes = 60;
             /// <summary>Above 0: a drop never pays more than this share of the next evolution's price (the floor still applies). 0 = no cap.</summary>
-            public float maxGoalShare = 0f;
+            public float maxGoalShare = 0.08f;
         }
 
         /// <summary>How a hit and a kill feel. Looks and sound only: nothing here changes damage.</summary>
@@ -272,7 +274,7 @@ namespace RogueAI
             /// <summary>Two never closer together than this.</summary>
             public float minGapMinutes = 60f;
             /// <summary>The Frenzy Room calls after this long away (it has no clock of its own). 0 = never.</summary>
-            public float frenzyHours = 8f;
+            public float frenzyHours = 0f;
             /// <summary>Hours away before each comeback notification, and the gift each brings, in full tanks.</summary>
             public float[] comebackHours = { 24f, 72f };
             public float[] comebackGiftTanks = { 1f, 3f };

@@ -213,7 +213,7 @@ namespace RogueAI
         {
             if (amount <= 0 || pieces < capacity * HaulOfferMinFill || Time.time < nextHaulOffer) return;
             nextHaulOffer = Time.time + HaulOfferEvery;
-            haulOffer = amount;
+            haulOffer = Mathf.RoundToInt(amount * Shop.DoubleFactor); // a second load, doubled like the first for Double Scrap
             haulOfferUntil = Time.time + HaulOfferSeconds;
             if (!Skipped) Telemetry.AdOffered("haul");
         }
