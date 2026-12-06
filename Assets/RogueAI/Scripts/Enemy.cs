@@ -299,11 +299,9 @@ namespace RogueAI
         float nextAttack;
         float ignoreUntil;
         int flashUntilFrame = -1;
-        // A hit squashes the body for a moment; the killing blow throws it away from where it came.
+        // A hit squashes the body for a moment.
         Vector3 restScale = Vector3.one;
         float squashAt = -10f;
-        Vector3 lastHitFrom;
-        bool hitFromKnown;
         float nextBossShake;
         float beamUntil;
         float lastCombatTime;
@@ -696,8 +694,6 @@ namespace RogueAI
         public void TakeHit(float amount, Vector3 from)
         {
             if (dead || Def == null) return;
-            lastHitFrom = from;
-            hitFromKnown = true;
             Sfx.PlayVaried(Sfx.Id.Hit, Balance.Data.feel.hitPitchSpread);
 
             float gapShare = Def.level > 0 ? Balance.DamageShare(Gap) : 1f;
@@ -757,17 +753,8 @@ namespace RogueAI
             Haptics.Light();
             Fx.Burst(transform.position + Vector3.up * (height * 0.5f), Def.color, 16);
 
-            // The killing blow, and only that one, knocks the machine away: pieces fly and the
-            // wreck tumbles off the way the shot was going. Ordinary hits never move a target.
-            Vector3 away = hitFromKnown ? transform.position - lastHitFrom : Vector3.zero;
-            Fx.Debris(transform.position + Vector3.up * (height * 0.5f), away, Def.color, feel.debrisPieces, Def.size);
-            if (!Def.passive && body != null)
-            {
-                SetFlash(false);
-                body.localScale = restScale;
-                Wreck.Throw(body, away, feel.knockSpeed, feel.wreckSeconds);
-                body = null;
-            }
+            // The killing blow throws pieces of the machine about. Nothing is knocked back.
+            Fx.Debris(transform.position + Vector3.up * (height * 0.5f), Vector3.zero, Def.color, feel.debrisPieces, Def.size);
             CameraFollow.Shake(Def.IsBoss ? feel.bossKillShake : feel.killShake, Def.IsBoss ? feel.shakeSeconds * 2f : feel.shakeSeconds);
             // The Frenzy Room's machines drop richer scrap, in gold.
             Pickup.Drop(transform.position, Def.rank, Def.dropBatteries, Def.dropPieces, 0.9f * Def.size, LootLifetime,

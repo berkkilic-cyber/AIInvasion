@@ -67,8 +67,6 @@
     "hitFlashFrames": 2,
     "squash": 0.1,
     "squashSeconds": 0.22,
-    "knockSpeed": 3.5,
-    "wreckSeconds": 0.45,
     "debrisPieces": 8,
     "killShake": 0.006,
     "bossKillShake": 0.02,

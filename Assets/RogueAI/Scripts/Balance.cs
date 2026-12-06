@@ -253,9 +253,7 @@ namespace RogueAI
             /// <summary>How far a hit squashes a machine (0.1 = 10%), and how long it takes to spring back.</summary>
             public float squash = 0.1f;
             public float squashSeconds = 0.22f;
-            /// <summary>The killing blow: how fast the wreck is thrown, how long it lasts, and how many pieces fly off.</summary>
-            public float knockSpeed = 3.5f;
-            public float wreckSeconds = 0.45f;
+            /// <summary>The killing blow: how many pieces fly off.</summary>
             public int debrisPieces = 8;
             /// <summary>Camera shake, as a share of the camera's distance: on a kill, on a boss's death and on each hit on a boss.</summary>
             public float killShake = 0.006f, bossKillShake = 0.02f, bossHitShake = 0.004f;

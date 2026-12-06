@@ -7,7 +7,7 @@ namespace RogueAI
     {
         static ParticleSystem sparks, flashes, shells, chunks;
 
-        /// <summary>Pieces of a destroyed machine, thrown the way the killing blow went.</summary>
+        /// <summary>Pieces of a destroyed machine, thrown about where it fell (or along a direction, if one is given).</summary>
         public static void Debris(Vector3 position, Vector3 direction, Color color, int count, float size)
         {
             if (count <= 0) return;
