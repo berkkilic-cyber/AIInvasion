@@ -406,34 +406,22 @@ namespace RogueAI
 
         void DrawLoad(PlayerStats stats, Collector collector, float left, float width, float top, float bottom)
         {
-            // With drones the bar grows a second segment: the tank, then the hoppers.
-            int pods = Drones.Capacity;
-            const float podGap = 5f;
-            float podWidth = pods > 0 ? 104f : 0f;
-            float barWidth = Mathf.Min(width, 290f + (pods > 0 ? podWidth * 0.5f : 0f));
+            float barWidth = Mathf.Min(width, 290f);
             float y = Portrait ? top + (bottom - top) * 0.68f : bottom - 62f;
             Rect whole = new Rect(left + (width - barWidth) * 0.5f, y, barWidth, 34f);
-            Rect bar = pods > 0 ? new Rect(whole.x, whole.y, whole.width - podWidth - podGap, whole.height) : whole;
+            Rect bar = whole;
             lowRect = new Rect(whole.x - 4f, whole.y - 4f, whole.width + 8f, 66f);
-            if (pods > 0)
-            {
-                Rect podBar = new Rect(bar.xMax + podGap, bar.y, podWidth, bar.height);
-                float podFrac = Mathf.Clamp01((float)Drones.Filled / pods);
-                Fill(podBar, BarBack);
-                if (podFrac > 0f) Fill(new Rect(podBar.x, podBar.y, Mathf.Max(podBar.height, podBar.width * podFrac), podBar.height), PodColor);
-                Shadowed(podBar, "+ " + Drones.Filled + " / " + pods, barText);
-            }
 
             float frac = stats.Capacity > 0 ? Mathf.Clamp01((float)collector.Filled / stats.Capacity) : 0f;
             Fill(bar, BarBack);
             if (frac > 0f) Fill(new Rect(bar.x, bar.y, Mathf.Max(bar.height, bar.width * frac), bar.height), LoadColor);
-            Shadowed(bar, (pods > 0 ? "" : "LOAD  ") + collector.Filled + " / " + stats.Capacity, statusBar);
+            Shadowed(bar, "LOAD  " + collector.Filled + " / " + stats.Capacity, statusBar);
 
-            if (collector.Carried > 0 || Drones.Carried > 0)
+            if (collector.Carried > 0)
             {
                 float boost = Ads.Instance != null ? Ads.Instance.BankMultiplier : 1f;
                 Shadowed(new Rect(whole.x, whole.yMax + 2f, whole.width, 24f),
-                    "WORTH " + Mathf.RoundToInt((collector.CarriedValue + Drones.CarriedValue) * boost * Memory.ScrapValue).ToString("N0") + " SCRAP", centered);
+                    "WORTH " + Mathf.RoundToInt(collector.CarriedValue * boost * Memory.ScrapValue).ToString("N0") + " SCRAP", centered);
             }
         }
 
@@ -704,9 +692,9 @@ namespace RogueAI
             Drones drones = Drones.Instance;
             if (drones == null) return;
             int amount = Drones.AwayAmount;
-            float hours = Drones.AwayHours;
-            float max = Memory.AwayHoursMax;
-            bool full = hours >= max - 0.01f;
+            float capacity = Drones.StorageCapacity;
+            float share = capacity > 0f ? Mathf.Clamp01(amount / capacity) : 1f;
+            bool full = Drones.StorageFull || share >= 0.995f;
 
             Fill(new Rect(0f, 0f, screenWidth, screenHeight), new Color(0f, 0f, 0f, 0.72f));
             float w = Mathf.Min(screenWidth - 28f, 380f);
@@ -714,7 +702,7 @@ namespace RogueAI
             Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
             Fill(card, new Color(PanelColor.r, PanelColor.g, PanelColor.b, 1f));
             Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
-            GUI.Label(new Rect(card.x, card.y, w, 46f), "WELCOME BACK", header);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), Strings.Get("away.title"), header);
 
             // The drones themselves, on a lit panel.
             Rect stage = new Rect(card.x + 14f, card.y + 56f, w - 28f, 124f);
@@ -729,7 +717,7 @@ namespace RogueAI
             }
 
             GUI.contentColor = Tint(TextColor);
-            GUI.Label(new Rect(card.x, card.y + 188f, w, 24f), "Your drones collected", centered);
+            GUI.Label(new Rect(card.x, card.y + 188f, w, 24f), Strings.Get("away.collected"), centered);
             // The number, with the scrap icon, as big as anything in the game.
             string number = amount.ToString("N0");
             float numberWidth = bigNumber.CalcSize(new GUIContent(number)).x;
@@ -739,16 +727,15 @@ namespace RogueAI
             GUI.contentColor = Tint(GoalColor);
             GUI.Label(new Rect(startX + nut + 8f, card.y + 212f, numberWidth + 6f, 52f), number, bigNumber);
             GUI.contentColor = Tint(TextColor);
-            GUI.Label(new Rect(card.x, card.y + 264f, w, 24f), "scrap while you were away", centered);
+            GUI.Label(new Rect(card.x, card.y + 264f, w, 24f), Strings.Get("away.while"), centered);
 
             // How long they were out, against how long they can stay out.
             Rect timeBar = new Rect(card.x + 30f, card.y + 298f, w - 60f, 10f);
             Fill(timeBar, BarBack);
-            Fill(new Rect(timeBar.x, timeBar.y, Mathf.Max(timeBar.height, timeBar.width * Mathf.Clamp01(hours / max)), timeBar.height), full ? GoalColor : PodColor);
+            Fill(new Rect(timeBar.x, timeBar.y, Mathf.Max(timeBar.height, timeBar.width * share), timeBar.height), full ? GoalColor : PodColor);
             GUI.contentColor = Tint(full ? GoalColor : DimText);
             GUI.Label(new Rect(card.x, card.y + 311f, w, 20f),
-                full ? "Hoppers full after " + HoursText(max) + ". AWAY HOURS in MEMORY makes room for more."
-                     : HoursText(hours) + " out of " + HoursText(max) + " they can stay out", tinyCentered);
+                full ? Strings.Get("away.storage.full") : Strings.Format("away.storage.part", Mathf.RoundToInt(share * 100f) + "%"), tinyCentered);
             GUI.contentColor = Color.white;
 
             // Double it: the button the eye lands on.
@@ -1052,7 +1039,7 @@ namespace RogueAI
             GUI.Label(new Rect(card.x + 12f, card.y + 268f, w - 24f, 22f), "Destroyed inside, the scrap you carry is lost.", centered);
             GUI.contentColor = Tint(DimText);
             GUI.Label(new Rect(card.x, card.y + 290f, w, 22f),
-                collector.Carried + Drones.Carried > 0 ? "You carry " + (collector.CarriedValue + Drones.CarriedValue).ToString("N0") + " scrap. You can leave at any time." : "Your tank is empty. You can leave at any time.", centered);
+                collector.Carried > 0 ? "You carry " + collector.CarriedValue.ToString("N0") + " scrap. You can leave at any time." : "Your tank is empty. You can leave at any time.", centered);
             GUI.contentColor = Color.white;
 
             GUI.backgroundColor = Tint(BuyColor);
@@ -1696,8 +1683,8 @@ namespace RogueAI
             Fill(new Rect(card.x, card.y, w, 46f), new Color(0.8f, 0.25f, 0.25f));
             GUI.Label(new Rect(card.x, card.y, w, 46f), "UNIT DESTROYED", header);
 
-            string loss = collector.Carried + Drones.Carried > 0
-                ? (collector.CarriedValue + Drones.CarriedValue).ToString("N0") + " SCRAP IN THE TANK"
+            string loss = collector.Carried > 0
+                ? collector.CarriedValue.ToString("N0") + " SCRAP IN THE TANK"
                 : "THE TANK IS EMPTY";
             if (by != null)
             {

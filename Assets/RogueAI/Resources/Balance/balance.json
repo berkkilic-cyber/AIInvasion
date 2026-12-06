@@ -32,6 +32,19 @@
     "vaultMinutes": 90
   },
 
+  "drones": {
+    "scrapPerMinute": [12, 50, 500, 1150, 1150],
+    "skipRobotRadius": 7.0,
+    "flightSpeed": 7.0,
+    "holdPieces": 5,
+    "flightHeight": 2.3,
+    "pickupSeconds": 0.35,
+    "unloadSeconds": 0.8,
+    "storageHours": 3.0,
+    "storageHoursPerLevel": 0.5,
+    "awayCardMinSeconds": 600
+  },
+
   "economy": {
     "capacityGrowth": [1.18, 1.18, 1.18, 1.05, 1.03],
     "rangeGrowth": [1.18, 1.18, 1.18, 1.05, 1.03],

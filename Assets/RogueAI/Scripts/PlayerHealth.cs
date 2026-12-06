@@ -122,7 +122,7 @@ namespace RogueAI
             // the robot still goes back to the dock, with the load on board.
             Collector collector = GetComponent<Collector>();
             if (FrenzyRoom.Contains(transform.position) && !FrenzyRoom.KeepLoadUsed && Ads.Instance != null
-                && collector != null && collector.Carried + Drones.Carried > 0
+                && collector != null && collector.Carried > 0
                 && Ads.Instance.OfferKeepLoad(RespawnWithLoad, Respawn))
             {
                 FrenzyRoom.KeepLoadUsed = true;

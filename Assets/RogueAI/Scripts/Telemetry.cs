@@ -296,6 +296,18 @@ namespace RogueAI
             Send(new CustomEvent("vault_opened") { { "amount", amount } });
         }
 
+        /// <summary>The dock storage reached its capacity: the drones wait until it is emptied.</summary>
+        public static void DroneStorageFull(int amount, int drones)
+        {
+            Send(new CustomEvent("drone_storage_full") { { "amount", amount }, { "drones", drones } });
+        }
+
+        /// <summary>How is "dock" (the robot came by), "card" or "card_doubled" (the welcome-back card).</summary>
+        public static void DroneStorageCollected(int amount, string how)
+        {
+            Send(new CustomEvent("drone_storage_collected") { { "amount", amount }, { "how", how } });
+        }
+
         public static void AwayCollected(int amount, float hours, bool doubled)
         {
             Send(new CustomEvent("away_collected") { { "amount", amount }, { "hours", Mathf.Round(hours * 10f) / 10f }, { "doubled", doubled } });

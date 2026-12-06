@@ -106,6 +106,35 @@ namespace RogueAI
             public float forgeGrowth = 1.15f;
         }
 
+        /// <summary>
+        /// The collector drones. Each works by itself: out from the dock, pick up a hold of
+        /// scrap, back to the dock, unload into the storage there. What a drone brings in is
+        /// set here as scrap per minute, the same in play and while the game is shut.
+        /// </summary>
+        [Serializable]
+        public class DronesConfig
+        {
+            /// <summary>Scrap one drone brings in per minute of work, per form, vacuum first (before the MEMORY drone upgrades).</summary>
+            public float[] scrapPerMinute = { 12f, 50f, 500f, 1150f, 1150f };
+            /// <summary>Scrap this close to the robot is the player's: drones leave it alone.</summary>
+            public float skipRobotRadius = 7f;
+            /// <summary>Metres a second in the air (DRONE SPEED in MEMORY makes them quicker).</summary>
+            public float flightSpeed = 7f;
+            /// <summary>Pieces a drone picks up before it turns for the dock (POD SIZE in MEMORY adds to it).</summary>
+            public int holdPieces = 5;
+            /// <summary>How high above the floor a drone flies.</summary>
+            public float flightHeight = 2.3f;
+            /// <summary>The dip down to a piece, and the pause over the dock while it empties.</summary>
+            public float pickupSeconds = 0.35f;
+            public float unloadSeconds = 0.8f;
+            /// <summary>The dock storage holds this many hours of one drone's work...</summary>
+            public float storageHours = 3f;
+            /// <summary>...and this many more for each level of STORAGE in MEMORY.</summary>
+            public float storageHoursPerLevel = 0.5f;
+            /// <summary>Away for less than this, the game opens without the welcome-back card.</summary>
+            public float awayCardMinSeconds = 600f;
+        }
+
         [Serializable]
         public class KindCount
         {
@@ -203,6 +232,7 @@ namespace RogueAI
         {
             public ShopConfig shop = new ShopConfig();
             public Economy economy = new Economy();
+            public DronesConfig drones = new DronesConfig();
             public Density density = new Density();
             public Frenzy frenzy = new Frenzy();
             public CameraView camera = new CameraView();

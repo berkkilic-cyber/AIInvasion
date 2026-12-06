@@ -56,6 +56,14 @@ namespace RogueAI
 
         public bool Claimed => target != null || flyTo != null;
 
+        /// <summary>
+        /// The collector drone on its way to this piece, so no second drone goes for it. The
+        /// robot does not care: a piece it reaches first is the robot's.
+        /// </summary>
+        public object ReservedBy;
+        /// <summary>Golden Frenzy Room scrap: the robot's only, drones leave it.</summary>
+        public bool Golden;
+
         void Awake() { baseScale = transform.localScale; }
         void OnEnable() { Active.Add(this); }
         void OnDisable() { Active.Remove(this); }
@@ -131,6 +139,7 @@ namespace RogueAI
             p.Rank = rank;
             p.Value = Mathf.Max(1, Mathf.RoundToInt(ValueOf(rank, battery) * valueTimes));
             p.name = (battery ? "Golden battery" : "Golden scrap") + " R" + rank;
+            p.Golden = true;
             return p;
         }
 

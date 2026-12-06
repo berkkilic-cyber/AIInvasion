@@ -125,8 +125,7 @@ namespace RogueAI
             for (int i = 0; i < list.Count; i++)
                 if (list[i].IsClaimedBy(this)) list[i].Release();
             pending = 0;
-            Drones.LetGo();
-            return Unload() + Drones.Unload(); // the drones' hoppers go with the load
+            return Unload();
         }
 
         /// <summary>Leaves the whole load on the floor at a position (on death). Returns what it was worth.</summary>
@@ -138,13 +137,9 @@ namespace RogueAI
                 if (list[i].IsClaimedBy(this)) list[i].Release();
             pending = 0;
 
-            // The drones' hoppers are part of the load: they are left with it.
-            Drones.LetGo();
             var pieces = new List<int>(load);
-            int pods = Drones.CarriedValue;
-            Drones.TakePieces(pieces);
             if (pieces.Count > 0) DroppedLoad.Create(where, pieces);
-            return Unload() + pods;
+            return Unload();
         }
     }
 }

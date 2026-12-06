@@ -52,9 +52,8 @@ namespace RogueAI
         const int HeadStartLevels = 2;       // levels of every stat a new game starts with, per level
         const float FastBootShare = 0.05f;   // off the Evolve price, per level
         const float SalvageShare = 0.15f;    // more from the Frenzy Room, per level
-        const float PodShare = 0.15f, PodStep = 0.03f;     // one drone's pod, as a share of the tank
-        const float DroneRate = 0.10f, DroneRateStep = 0.02f; // one drone's pickups, as a share of the robot's own
-        const float AwayBase = 2f, AwayStep = 1f;           // hours a drone keeps collecting while the game is shut
+        const float PodShare = 0.15f, PodStep = 0.03f;     // POD SIZE: each level is PodStep / PodShare more drone scrap
+        const float DroneRate = 0.10f, DroneRateStep = 0.02f; // DRONE SPEED: each level is DroneRateStep / DroneRate more drone scrap
 
         /// <summary>Raised when cores are earned or spent.</summary>
         public static event System.Action Changed;
@@ -91,7 +90,17 @@ namespace RogueAI
         static int[] Costs(Up up) => up == Up.Drones ? DroneCosts : up == Up.SecondChance ? OnceCost : Standard;
 
         public static string Id(Up up) => Ids[(int)up];
-        public static string Name(Up up) => up == Up.Drones ? (Level(up) == 0 ? "DRONE 1" : "DRONE 2") : Names[(int)up];
+        public static string Name(Up up)
+        {
+            switch (up)
+            {
+                case Up.Drones: return Strings.Get(Level(up) == 0 ? "memory.drone.name.first" : "memory.drone.name.second");
+                case Up.PodSize: return Strings.Get("memory.pod.name");
+                case Up.PickupSpeed: return Strings.Get("memory.speed.name");
+                case Up.AwayHours: return Strings.Get("memory.storage.name");
+                default: return Names[(int)up];
+            }
+        }
         public static int Level(Up up) => Mathf.Clamp(PlayerPrefs.GetInt(LevelKey + Ids[(int)up], 0), 0, Costs(up).Length);
         public static int MaxLevel(Up up) => Costs(up).Length;
         public static bool Maxed(Up up) => Level(up) >= MaxLevel(up);
@@ -210,10 +219,10 @@ namespace RogueAI
                 case Up.FastBoot: return "Evolve costs -" + Percent(shown * FastBootShare);
                 case Up.Salvage: return "+" + Percent(shown * SalvageShare) + " Frenzy pay";
                 case Up.SecondChance: return "Free Frenzy revive";
-                case Up.Drones: return level == 0 ? "Collects with you" : Maxed(up) ? "Both flying" : "A second one";
-                case Up.PodSize: return "Pod " + Percent(PodShare + PodStep * shown) + " of tank";
-                case Up.PickupSpeed: return "+" + Percent(shown * DroneRateStep / DroneRate) + " drone pickups";
-                default: return "Away " + (AwayBase + AwayStep * shown).ToString("0") + " hours";
+                case Up.Drones: return Strings.Get(level == 0 ? "memory.drone.first" : Maxed(up) ? "memory.drone.both" : "memory.drone.second");
+                case Up.PodSize: return Strings.Format("memory.pod.detail", Percent(shown * PodStep / PodShare));
+                case Up.PickupSpeed: return Strings.Format("memory.speed.detail", Percent(shown * DroneRateStep / DroneRate));
+                default: return Strings.Format("memory.storage.detail", (Balance.Data.drones.storageHours + Balance.Data.drones.storageHoursPerLevel * shown).ToString("0.#"));
             }
         }
 
@@ -241,7 +250,11 @@ namespace RogueAI
         public static float DronePickupShare => DroneRate + DroneRateStep * Level(Up.PickupSpeed);
         /// <summary>How much faster the drones work than they did when bought.</summary>
         public static float DronePace => DronePickupShare / DroneRate;
-        public static float AwayHoursMax => AwayBase + AwayStep * Level(Up.AwayHours);
+        /// <summary>POD SIZE: a bigger hold, and that much more scrap from every drone.</summary>
+        public static float PodBonus => PodShareOfTank / PodShare;
+        public static int PodLevel => Level(Up.PodSize);
+        /// <summary>STORAGE (the upgrade that was AWAY HOURS): levels of extra room in the dock storage.</summary>
+        public static int StorageLevel => Level(Up.AwayHours);
 
         // ---------- Earning ----------
 
