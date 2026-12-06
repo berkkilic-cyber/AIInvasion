@@ -227,12 +227,30 @@ namespace RogueAI
             public float vaultMinutes = 90f;
         }
 
+        /// <summary>
+        /// What a supply drop's scrap crate pays: the scrap the player earned in their best
+        /// recent stretch of play, so it keeps pace with them, and never less than a floor.
+        /// </summary>
+        [Serializable]
+        public class SupplyDropConfig
+        {
+            /// <summary>The stretch of active play a drop is worth, in minutes: the best such stretch in the history pays.</summary>
+            public int windowMinutes = 10;
+            /// <summary>A drop never pays less than this many full tanks.</summary>
+            public float floorTanks = 2f;
+            /// <summary>How many minutes of active play "recent" covers.</summary>
+            public int historyMinutes = 60;
+            /// <summary>Above 0: a drop never pays more than this share of the next evolution's price (the floor still applies). 0 = no cap.</summary>
+            public float maxGoalShare = 0f;
+        }
+
         [Serializable]
         public class Root
         {
             public ShopConfig shop = new ShopConfig();
             public Economy economy = new Economy();
             public DronesConfig drones = new DronesConfig();
+            public SupplyDropConfig supplyDrop = new SupplyDropConfig();
             public Density density = new Density();
             public Frenzy frenzy = new Frenzy();
             public CameraView camera = new CameraView();

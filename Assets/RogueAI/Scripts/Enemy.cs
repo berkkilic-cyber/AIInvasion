@@ -756,6 +756,7 @@ namespace RogueAI
             int paid = RewardNow;
             string room = Territory.RoomAt(home).name;
             if (Wallet.Instance != null) Wallet.Instance.Add(paid);
+            Earnings.Record(paid);
             Sfx.Play(Sfx.Id.Supply);
             Haptics.Success();
             Fx.Burst(transform.position + Vector3.up * (height * 0.6f), new Color(1f, 0.82f, 0.15f), 30);

@@ -45,6 +45,13 @@
     "awayCardMinSeconds": 600
   },
 
+  "supplyDrop": {
+    "windowMinutes": 10,
+    "floorTanks": 2.0,
+    "historyMinutes": 60,
+    "maxGoalShare": 0.0
+  },
+
   "economy": {
     "capacityGrowth": [1.18, 1.18, 1.18, 1.05, 1.03],
     "rangeGrowth": [1.18, 1.18, 1.18, 1.05, 1.03],

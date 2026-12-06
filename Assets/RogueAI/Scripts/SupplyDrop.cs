@@ -10,8 +10,9 @@ namespace RogueAI
     ///   - The flash offer: now and then a button slides in at the left edge of the screen
     ///     for a short while, wherever the robot is.
     ///
-    /// Rewards differ so a drop is worth a look every time: scrap worth about one minute
-    /// of play, a golden crate worth twice that, or a power surge. Scrap from a
+    /// Rewards differ so a drop is worth a look every time: scrap worth the player's best
+    /// recent ten minutes of play (never less than two full tanks; both in the balance
+    /// file, supplyDrop), a golden crate worth twice that, or a power surge. Scrap from a
     /// drop goes straight to the wallet, so it cannot be lost on the way home.
     /// </summary>
     public class SupplyDrop : MonoBehaviour
@@ -25,7 +26,10 @@ namespace RogueAI
         const float PadRadius = 1.7f;
         const float FirstDropAfter = 60f;
         const float PadCooldown = 240f;
-        /// <summary>A scrap crate is worth this many full tanks, set per form in the balance file; a golden one twice that.</summary>
+        /// <summary>
+        /// About a minute of play in full tanks, per form (balance file). The pad and the flash
+        /// offer no longer pay by it (see <see cref="DropAmount"/>); the shop's offers still size their scrap with it.
+        /// </summary>
         public static float PadShare
         {
             get
@@ -43,7 +47,7 @@ namespace RogueAI
         const float FlashMinGap = 150f, FlashMaxGap = 270f;
         const float FlashSeconds = 20f;
         /// <summary>The flash offer comes to the player, so it pays less than the walk to the pad.</summary>
-        static float FlashShare => PadShare * 0.7f;
+        const float FlashShare = 0.7f;
         const float FlashSurgeChance = 0.35f;
 
         const float SurgeSeconds = 60f;
@@ -83,7 +87,7 @@ namespace RogueAI
         public bool PadReady => Time.time >= padReadyAt;
         public float PadSecondsLeft => Mathf.Max(0f, padReadyAt - Time.time);
         public Reward PadReward => padReward;
-        public string PadLabel => Label(padReward, PadShare);
+        public string PadLabel => Label(padReward, DropAmount(padReward, false));
         public Color PadColor => Colour(padReward);
         public bool PlayerOnPad
         {
@@ -100,11 +104,11 @@ namespace RogueAI
         // ---- The flash offer ----
         public bool FlashActive => Time.time < flashUntil;
         public float FlashFraction => Mathf.Clamp01((flashUntil - Time.time) / FlashSeconds);
-        public string FlashLabel => Label(flashReward, FlashShare);
+        public string FlashLabel => Label(flashReward, DropAmount(flashReward, true));
         public Reward FlashReward => flashReward;
         /// <summary>The reward in a few characters, for a small button: "+67K" or "DMG x3".</summary>
-        public string FlashShort => ShortLabel(flashReward, FlashShare);
-        public string PadShort => ShortLabel(padReward, PadShare);
+        public string FlashShort => ShortLabel(flashReward, DropAmount(flashReward, true));
+        public string PadShort => ShortLabel(padReward, DropAmount(padReward, false));
         public Color FlashColor => Colour(flashReward);
 
         void Awake()
@@ -123,6 +127,8 @@ namespace RogueAI
 
         void Update()
         {
+            Earnings.Tick(Time.deltaTime); // the rolling scrap-per-minute measure the drops are sized by
+
             // The flash offer comes and goes on its own clock, but never on the dock (the
             // upgrade panel is there) and never on top of another offer.
             if (!FlashActive && Time.time >= flashAt)
@@ -137,6 +143,7 @@ namespace RogueAI
                     flashAt = flashUntil + Random.Range(FlashMinGap, FlashMaxGap);
                     flashOpen = !Ads.Skipped;
                     if (flashOpen) Telemetry.AdOffered("supply_flash");
+                    Telemetry.SupplyDropOffered("flash", Name(flashReward), DropAmount(flashReward, true));
                 }
             }
             if (flashOpen && !FlashActive)
@@ -150,7 +157,11 @@ namespace RogueAI
             if (Ads.Instance == null || !Ads.Instance.Modal) // an ad on screen changes nothing
             {
                 bool onOffer = PadReady && PlayerOnPad && Ads.Available && !Ads.Skipped;
-                if (onOffer && !padOpen) Telemetry.AdOffered("supply_pad");
+                if (onOffer && !padOpen)
+                {
+                    Telemetry.AdOffered("supply_pad");
+                    Telemetry.SupplyDropOffered("pad", Name(padReward), DropAmount(padReward, false));
+                }
                 else if (!onOffer && padOpen) Telemetry.AdSkipped("supply_pad", "declined");
                 padOpen = onOffer;
             }
@@ -163,7 +174,7 @@ namespace RogueAI
                 if (crate != null) crate.gameObject.SetActive(ready);
                 if (ready)
                 {
-                    Hud.Log("Supply drone inbound. Pad in the Main Corridor.");
+                    Hud.Log(Strings.Get("drop.inbound"));
                     Fx.Burst(PadPosition + Vector3.up * 0.4f, PadColor, 14);
                 }
             }
@@ -187,10 +198,11 @@ namespace RogueAI
         {
             if (!PadReady || !PlayerOnPad) return;
             Reward reward = padReward;
+            int amount = DropAmount(reward, false); // what the card showed is what is paid, whatever is earned during the ad
             padOpen = false;
             AfterAd("supply_pad", () =>
             {
-                Pay(reward, PadShare);
+                PayDrop("pad", reward, amount);
                 padReadyAt = Time.time + PadCooldown;
                 padReward = Roll(GoldenChance, SurgeChance);
                 Fx.Burst(PadPosition + Vector3.up * 0.6f, Colour(reward), 24);
@@ -201,9 +213,10 @@ namespace RogueAI
         {
             if (!FlashActive) return;
             Reward reward = flashReward;
+            int amount = DropAmount(reward, true);
             flashUntil = -1f;
             flashOpen = false;
-            AfterAd("supply_flash", () => Pay(reward, FlashShare));
+            AfterAd("supply_flash", () => PayDrop("flash", reward, amount));
         }
 
         /// <summary>Without an ad system the reward is simply free.</summary>
@@ -229,17 +242,40 @@ namespace RogueAI
             return reward == Reward.Golden ? amount * GoldenTimes : amount;
         }
 
-        static string ShortLabel(Reward reward, float share)
+        /// <summary>
+        /// The scrap in a pad or flash crate right now: what the player earned in their best
+        /// recent stretch of play, never less than the floor in full tanks (balance file,
+        /// supplyDrop). A golden crate holds twice that, a flash crate a little less.
+        /// The scrap multiplier (ad boost, shop double) does not apply: a crate is a fixed gift.
+        /// </summary>
+        public static int DropAmount(Reward reward, bool flash)
         {
-            if (reward == Reward.Surge) return "DMG x" + SurgeDamage.ToString("0");
-            return "+" + Hud.Short(Amount(reward, share));
+            if (reward == Reward.Surge) return 0;
+            Balance.SupplyDropConfig cfg = Balance.Data.supplyDrop;
+            PlayerStats stats = PlayerStats.Instance;
+            int tank = stats != null ? stats.FullCargoValue : 0;
+            int goal = stats != null ? stats.GoalPrice : 0;
+            double amount = DropLogic.Payout(Earnings.Best(cfg.windowMinutes), tank, cfg.floorTanks, goal, cfg.maxGoalShare, MinScrap);
+            if (flash) amount *= FlashShare;
+            if (reward == Reward.Golden) amount *= GoldenTimes;
+            return (int)System.Math.Min(System.Math.Round(amount), int.MaxValue);
         }
 
-        static string Label(Reward reward, float share)
+        static string Name(Reward reward)
         {
-            if (reward == Reward.Surge) return "POWER SURGE  x" + SurgeDamage.ToString("0") + " DAMAGE";
-            string amount = "+" + Hud.Short(Amount(reward, share)) + " SCRAP";
-            return reward == Reward.Golden ? "GOLDEN CRATE  " + amount : amount;
+            return reward == Reward.Golden ? "golden" : (reward == Reward.Surge ? "surge" : "scrap");
+        }
+
+        static string ShortLabel(Reward reward, int amount)
+        {
+            if (reward == Reward.Surge) return Strings.Format("drop.short.surge", SurgeDamage.ToString("0"));
+            return Strings.Format("drop.short.scrap", Hud.Short(amount));
+        }
+
+        static string Label(Reward reward, int amount)
+        {
+            if (reward == Reward.Surge) return Strings.Format("drop.label.surge", SurgeDamage.ToString("0"));
+            return Strings.Format(reward == Reward.Golden ? "drop.label.golden" : "drop.label.scrap", Hud.Short(amount));
         }
 
         static Color Colour(Reward reward)
@@ -258,7 +294,20 @@ namespace RogueAI
             return amount;
         }
 
+        /// <summary>A crate sized in full tanks: the Frenzy Room's and the shop offers'.</summary>
         static void Pay(Reward reward, float share)
+        {
+            Hand(reward, Amount(reward, share));
+        }
+
+        /// <summary>The pad's or the flash offer's crate, paying the amount its card showed.</summary>
+        static void PayDrop(string kind, Reward reward, int amount)
+        {
+            Hand(reward, amount);
+            Telemetry.SupplyDropClaimed(kind, Name(reward), amount);
+        }
+
+        static void Hand(Reward reward, int amount)
         {
             Sfx.Play(Sfx.Id.Supply);
             Haptics.Success();
@@ -266,12 +315,11 @@ namespace RogueAI
             if (reward == Reward.Surge)
             {
                 surgeUntil = Time.time + SurgeSeconds;
-                Hud.Log("Power surge. Damage x" + SurgeDamage.ToString("0") + " for one minute.");
+                Hud.Log(Strings.Format("drop.log.surge", SurgeDamage.ToString("0")));
                 return;
             }
-            int amount = Amount(reward, share);
             if (Wallet.Instance != null) Wallet.Instance.Add(amount);
-            Hud.Log((reward == Reward.Golden ? "Golden crate opened. +" : "Supplies received. +") + amount.ToString("N0") + " scrap.");
+            Hud.Log(Strings.Format(reward == Reward.Golden ? "drop.log.golden" : "drop.log.scrap", amount.ToString("N0")));
         }
 
         void BuildPad()

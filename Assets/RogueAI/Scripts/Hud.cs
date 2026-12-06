@@ -1084,7 +1084,7 @@ namespace RogueAI
         /// </summary>
         void DrawSupply(SupplyDrop drop, float scale, float left, float width, float top, float bottom)
         {
-            string verb = Ads.Skipped ? "CLAIM" : "WATCH AD";
+            string verb = Strings.Get(Ads.Skipped ? "drop.verb.claim" : "drop.verb.ad");
 
             // Over the pad, in the world: what is waiting, or how long until the next drone.
             Camera cam = Camera.main;
@@ -1094,7 +1094,7 @@ namespace RogueAI
                 if (sp.z > 0f)
                 {
                     bool ready = drop.PadReady;
-                    string text = ready ? drop.PadLabel : "NEXT DROP  " + Clock(drop.PadSecondsLeft);
+                    string text = ready ? drop.PadLabel : Strings.Format("drop.next", Clock(drop.PadSecondsLeft));
                     // As wide as its words, and never off the side of the screen.
                     float w = Mathf.Min(barText.CalcSize(new GUIContent(text)).x + 24f, safeRight - safeLeft);
                     Rect r = new Rect(Mathf.Clamp(sp.x / scale - w * 0.5f, safeLeft, safeRight - w), (Screen.height - sp.y) / scale - 14f, w, 28f);
@@ -1123,7 +1123,7 @@ namespace RogueAI
                     // No ad loaded yet: the button waits, greyed out, and the thumb passes through it.
                     GUI.backgroundColor = Tint(CannotBuyColor);
                     GUI.enabled = false;
-                    GUI.Button(button, "LOADING AD...", buy);
+                    GUI.Button(button, Strings.Get("drop.loading"), buy);
                     GUI.enabled = true;
                 }
                 GUI.backgroundColor = Color.white;
@@ -1238,6 +1238,7 @@ namespace RogueAI
                 {
                     stats.ResetAll();
                     wallet.ResetAll();
+                    Earnings.Reset();
                     if (Shop.Instance != null) Shop.Instance.ResetAll();
                     Balance.ResetProgress();
                     eraseArmedUntil = -1f;

@@ -19,3 +19,18 @@ memory.speed.name = DRONE SPEED
 memory.speed.detail = Faster, +{0} drone scrap
 memory.storage.name = STORAGE
 memory.storage.detail = Storage holds {0} hours
+
+# ---- Supply drops (the pad and the flash offer) ----
+drop.inbound = Supply drone inbound. Pad in the Main Corridor.
+drop.next = NEXT DROP  {0}
+drop.label.scrap = +{0} SCRAP
+drop.label.golden = GOLDEN CRATE  +{0} SCRAP
+drop.label.surge = POWER SURGE  x{0} DAMAGE
+drop.short.scrap = +{0}
+drop.short.surge = DMG x{0}
+drop.log.scrap = Supplies received. +{0} scrap.
+drop.log.golden = Golden crate opened. +{0} scrap.
+drop.log.surge = Power surge. Damage x{0} for one minute.
+drop.verb.claim = CLAIM
+drop.verb.ad = WATCH AD
+drop.loading = LOADING AD...

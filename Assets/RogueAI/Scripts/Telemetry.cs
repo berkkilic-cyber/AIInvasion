@@ -308,6 +308,17 @@ namespace RogueAI
             Send(new CustomEvent("drone_storage_collected") { { "amount", amount }, { "how", how } });
         }
 
+        /// <summary>A supply drop was put in front of the player. Kind is "pad" or "flash"; reward "scrap", "golden" or "surge" (amount 0).</summary>
+        public static void SupplyDropOffered(string kind, string reward, int amount)
+        {
+            Send(new CustomEvent("supply_drop_offered") { { "kind", kind }, { "reward", reward }, { "amount", amount }, { "form", PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0 } });
+        }
+
+        public static void SupplyDropClaimed(string kind, string reward, int amount)
+        {
+            Send(new CustomEvent("supply_drop_claimed") { { "kind", kind }, { "reward", reward }, { "amount", amount }, { "form", PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0 } });
+        }
+
         public static void AwayCollected(int amount, float hours, bool doubled)
         {
             Send(new CustomEvent("away_collected") { { "amount", amount }, { "hours", Mathf.Round(hours * 10f) / 10f }, { "doubled", doubled } });
