@@ -34,6 +34,15 @@ namespace RogueAI
             return best;
         }
 
+        /// <summary>
+        /// The free first drone: for a robot past its first evolution that has none, once.
+        /// A player who already owns drones keeps them and is given nothing more.
+        /// </summary>
+        public static bool GrantsFree(int form, int drones, bool decidedBefore)
+        {
+            return !decidedBefore && form >= 1 && drones == 0;
+        }
+
         /// <summary>Scrap the storage holds: so many hours of one drone's work.</summary>
         public static float Capacity(float scrapPerMinute, float hours)
         {

@@ -56,8 +56,25 @@ namespace RogueAI
         static bool awayCard;
         static float awayHours;
         static bool fullReported;
+        static bool giftCard;       // the free first drone has just arrived
+        static bool freeChecked;
+        const string FreeKey = "rogueai.drone.free"; // 0 not decided yet, 2 granted and its arrival not seen yet, 1 done
 
         // ---------- What the rest of the game asks ----------
+
+        /// <summary>The free first drone's arrival is on screen.</summary>
+        public static bool GiftUp => giftCard;
+        /// <summary>Any of the drones' cards is up: what they found, the first drone, or the notifications question.</summary>
+        public static bool CardUp => AwayCardUp || giftCard || Notifier.AskUp;
+
+        /// <summary>The player has seen the new drone: now the one question about notifications.</summary>
+        public static void DismissGift()
+        {
+            giftCard = false;
+            PlayerPrefs.SetInt(FreeKey, 1);
+            PlayerPrefs.Save();
+            Notifier.OfferOnce();
+        }
 
         public static int Count => Memory.Drones;
 
@@ -158,6 +175,35 @@ namespace RogueAI
             awayCard = false;
             awayHours = 0f;
             fullReported = false;
+            giftCard = false;
+            freeChecked = false;
+        }
+
+        /// <summary>
+        /// The first drone is free. It arrives at the first evolution; a player already past
+        /// it with no drone gets it at the next launch. Decided once, and kept.
+        /// </summary>
+        void CheckFreeDrone(PlayerStats stats)
+        {
+            if (freeChecked || stats.Form < 1) return;
+            freeChecked = true;
+            int decided = PlayerPrefs.GetInt(FreeKey, 0);
+            if (decided == 0)
+            {
+                if (DroneLogic.GrantsFree(stats.Form, Count, false))
+                {
+                    Memory.GrantFreeDrone();
+                    decided = 2;
+                    Telemetry.DroneGrantedFree(Time.timeSinceLevelLoad < 5f ? "launch" : "evolution", stats.Form);
+                    Sfx.Play(Sfx.Id.Evolve);
+                }
+                else decided = 1;
+                PlayerPrefs.SetInt(FreeKey, decided);
+                PlayerPrefs.Save();
+            }
+            // The arrival stays on screen until the player has seen it, even across a restart.
+            if (decided == 2) giftCard = true;
+            else if (Count > 0) Notifier.OfferOnce(); // has drones and was never asked about notifications
         }
 
         void Start()
@@ -176,8 +222,10 @@ namespace RogueAI
         {
             UpdateAway();
 
+            Notifier.Tick();
             PlayerStats stats = PlayerStats.Instance;
             if (stats == null) return;
+            CheckFreeDrone(stats);
 
             // As many drones in the air as are owned.
             while (units.Count < Count) units.Add(Build(units.Count));
@@ -456,6 +504,7 @@ namespace RogueAI
                     awayHours = (float)(away / 3600.0);
                 }
             }
+            Notifier.Opened(away); // pending notifications go; a long absence brings its gift
             PlayerPrefs.Save();
         }
 
@@ -471,7 +520,7 @@ namespace RogueAI
             if (watching && (Ads.Instance == null || !Ads.Instance.Modal)) watching = false;
 
             // The game waits under the card, so coming back mid-fight costs nothing.
-            bool up = AwayCardUp && (Ads.Instance == null || !Ads.Instance.Modal);
+            bool up = CardUp && (Ads.Instance == null || !Ads.Instance.Modal);
             if (up && !paused)
             {
                 paused = true;
@@ -524,6 +573,7 @@ namespace RogueAI
             {
                 Stamp();
                 PlayerPrefs.Save();
+                Notifier.Schedule();
             }
             else CheckAway();
         }
@@ -532,6 +582,7 @@ namespace RogueAI
         {
             Stamp();
             PlayerPrefs.Save();
+            Notifier.Schedule();
         }
     }
 }

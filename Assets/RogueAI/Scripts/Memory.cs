@@ -179,6 +179,16 @@ namespace RogueAI
             return true;
         }
 
+        /// <summary>The first drone is a gift: it arrives at the first evolution and costs nothing.</summary>
+        public static void GrantFreeDrone()
+        {
+            if (Level(Up.Drones) > 0) return;
+            PlayerPrefs.SetInt(LevelKey + Ids[(int)Up.Drones], 1);
+            PlayerPrefs.Save();
+            if (PlayerStats.Instance != null) PlayerStats.Instance.Refresh();
+            Changed?.Invoke();
+        }
+
         public static bool Buy(Up up)
         {
             if (!CanBuy(up)) return false;

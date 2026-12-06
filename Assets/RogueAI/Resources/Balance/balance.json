@@ -52,6 +52,17 @@
     "maxGoalShare": 0.0
   },
 
+  "notifications": {
+    "maxPerDay": 2,
+    "quietFromHour": 22,
+    "quietToHour": 9,
+    "minHoursAfterPlay": 2,
+    "minGapMinutes": 60,
+    "frenzyHours": 8,
+    "comebackHours": [24, 72],
+    "comebackGiftTanks": [1.0, 3.0]
+  },
+
   "economy": {
     "capacityGrowth": [1.18, 1.18, 1.18, 1.05, 1.03],
     "rangeGrowth": [1.18, 1.18, 1.18, 1.05, 1.03],

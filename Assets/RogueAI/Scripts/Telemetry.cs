@@ -278,7 +278,25 @@ namespace RogueAI
 
         public static void DroneBought(int drones, int coresSpent)
         {
-            Send(new CustomEvent("drone_bought") { { "drones", drones }, { "cores_spent", coresSpent } });
+            Send(new CustomEvent("drone_purchased") { { "drones", drones }, { "cores_spent", coresSpent } });
+        }
+
+        /// <summary>The free first drone. How is "evolution" (it arrived at the first evolution) or "launch" (a player already past it).</summary>
+        public static void DroneGrantedFree(string how, int form)
+        {
+            Send(new CustomEvent("drone_granted_free") { { "how", how }, { "form", form } });
+        }
+
+        /// <summary>Answer is "allowed", "declined_card" (our own card) or "declined_system" (the phone's prompt).</summary>
+        public static void NotificationPermission(string answer)
+        {
+            Send(new CustomEvent("notification_permission") { { "answer", answer } });
+        }
+
+        /// <summary>The player came in by tapping a notification. Type is storage_full, missions_reset, frenzy_ready, comeback_24h or comeback_3d.</summary>
+        public static void NotificationOpened(string type)
+        {
+            Send(new CustomEvent("notification_opened") { { "type", type } });
         }
 
         public static void OfferShown(string productId, int form)

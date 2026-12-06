@@ -34,3 +34,31 @@ drop.log.surge = Power surge. Damage x{0} for one minute.
 drop.verb.claim = CLAIM
 drop.verb.ad = WATCH AD
 drop.loading = LOADING AD...
+
+# ---- The free first drone and the dock storage ----
+gift.title = A DRONE HAS ARRIVED
+gift.line = It collects scrap for you, even while you are away.
+gift.ok = GOT IT
+storage.label = DRONES  {0} / {1}
+storage.full = DRONES FULL  {0}
+comeback.gift = Welcome back. A gift of {0} scrap.
+
+# ---- Notifications ----
+notify.ask.title = NOTIFICATIONS
+notify.ask.line = Want to know when the drone storage is full and new missions are ready? At most 2 a day, never at night.
+notify.ask.yes = ALLOW
+notify.ask.no = NOT NOW
+settings.notify.name = NOTIFICATIONS
+settings.notify.on = Storage full, missions, gifts
+settings.notify.off = Off
+settings.notify.blocked = Turned off in iPhone Settings
+notify.storage_full.title = Drone storage is full
+notify.storage_full.body = Your drones are waiting at the dock. Come and empty it.
+notify.missions_reset.title = New missions
+notify.missions_reset.body = Today's missions are ready.
+notify.frenzy_ready.title = The Frenzy Room is ready
+notify.frenzy_ready.body = Golden scrap is waiting inside.
+notify.comeback_24h.title = A gift is waiting
+notify.comeback_24h.body = Come back for {0} scrap.
+notify.comeback_3d.title = A bigger gift is waiting
+notify.comeback_3d.body = Come back for {0} scrap.

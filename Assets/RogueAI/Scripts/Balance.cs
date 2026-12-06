@@ -244,6 +244,25 @@ namespace RogueAI
             public float maxGoalShare = 0f;
         }
 
+        /// <summary>Local notifications: when they may fire, and what a player who comes back after a long time is given.</summary>
+        [Serializable]
+        public class NotificationsConfig
+        {
+            /// <summary>No more than this many on any one day.</summary>
+            public int maxPerDay = 2;
+            /// <summary>None from this hour to that hour, local time.</summary>
+            public float quietFromHour = 22f, quietToHour = 9f;
+            /// <summary>None until the player has been out of the game this long.</summary>
+            public float minHoursAfterPlay = 2f;
+            /// <summary>Two never closer together than this.</summary>
+            public float minGapMinutes = 60f;
+            /// <summary>The Frenzy Room calls after this long away (it has no clock of its own). 0 = never.</summary>
+            public float frenzyHours = 8f;
+            /// <summary>Hours away before each comeback notification, and the gift each brings, in full tanks.</summary>
+            public float[] comebackHours = { 24f, 72f };
+            public float[] comebackGiftTanks = { 1f, 3f };
+        }
+
         [Serializable]
         public class Root
         {
@@ -251,6 +270,7 @@ namespace RogueAI
             public Economy economy = new Economy();
             public DronesConfig drones = new DronesConfig();
             public SupplyDropConfig supplyDrop = new SupplyDropConfig();
+            public NotificationsConfig notifications = new NotificationsConfig();
             public Density density = new Density();
             public Frenzy frenzy = new Frenzy();
             public CameraView camera = new CameraView();

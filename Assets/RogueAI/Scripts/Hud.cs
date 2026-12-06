@@ -67,7 +67,7 @@ namespace RogueAI
         const float BossBarReach = 14f; // metres from the robot within which a boss's bar shows
         static readonly Color BossColor = new Color(0.86f, 0.2f, 0.3f);
         Texture2D coreIcon;
-        GUIStyle tileName, tilePrice, bigNumber, topButtonBig;
+        GUIStyle tileName, tilePrice, bigNumber, topButtonBig, wrapped;
         GUIStyle tagText, smallRight, tiny, tinyRight, tinyCentered, statusLeft, statusBar, topButton, scrapText, pillText;
         Texture2D warningIcon;
         float bossShift; // how far the log line and the surge pill move down while a boss bar shows
@@ -196,7 +196,7 @@ namespace RogueAI
             if (Shop.Instance != null && Shop.Instance.Open) return true;
             if (Instance.settingsOpen || Instance.missionsOpen || Rating.Showing != Rating.Stage.Hidden) return true;
             if (FrenzyRoom.Instance != null && FrenzyRoom.Instance.CardUp) return true;
-            if (Drones.AwayCardUp || (Shop.Instance != null && Shop.Instance.OfferUp >= 0)) return true;
+            if (Drones.CardUp || (Shop.Instance != null && Shop.Instance.OfferUp >= 0)) return true;
             if (Instance.resetRect.Contains(p) || Instance.shopRect.Contains(p) || Instance.missionsRect.Contains(p)) return true;
             if (Instance.claimRect.Contains(p) || Instance.flashRect.Contains(p)) return true;
             if (!HomeDock.PlayerInRange) return false;
@@ -243,7 +243,7 @@ namespace RogueAI
             Rating.Tick(modal || settingsOpen || shopOpen || missionsOpen);
             bool rating = Rating.Showing != Rating.Stage.Hidden && !modal;
             FrenzyRoom frenzy = FrenzyRoom.Instance;
-            bool away = Drones.AwayCardUp && !modal; // what the drones found while the game was shut: before anything else
+            bool away = Drones.CardUp && !modal; // what the drones found while the game was shut: before anything else
             if (away) settingsOpen = missionsOpen = false;
             if (away && shop != null) shop.Open = false;
             shopOpen &= !away;
@@ -278,9 +278,15 @@ namespace RogueAI
             }
             if (frenzy != null && frenzy.Inside) DrawFrenzyPill(frenzy, right, pillY);
             if (SupplyDrop.Instance != null && !modal && !panelOpen) DrawSupply(SupplyDrop.Instance, scale, left, width, top, bottom);
+            if (Drones.Count > 0 && !modal && !panelOpen && !HomeDock.PlayerInRange) DrawStorage(scale);
 
             if (modal) DrawModal(ads, collector, Screen.width / scale, Screen.height / scale);
-            else if (away) DrawAway(Screen.width / scale, Screen.height / scale);
+            else if (away)
+            {
+                if (Drones.AwayCardUp) DrawAway(Screen.width / scale, Screen.height / scale);
+                else if (Drones.GiftUp) DrawDroneGift(Screen.width / scale, Screen.height / scale);
+                else DrawNotifyAsk(Screen.width / scale, Screen.height / scale);
+            }
             else if (rating) DrawRating(Screen.width / scale, Screen.height / scale); // alone: nothing under it to tap by mistake
             else if (frenzyCard) DrawFrenzyCard(frenzy, stats, collector, Screen.width / scale, Screen.height / scale);
             else if (offer) DrawOffer(shop, Screen.width / scale, Screen.height / scale);
@@ -303,7 +309,7 @@ namespace RogueAI
             // Top row: scrap at the left, the three buttons small at the right.
             const float buttonHeight = 26f;
             bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen && !missionsOpen
-                && Rating.Showing == Rating.Stage.Hidden && (FrenzyRoom.Instance == null || !FrenzyRoom.Instance.CardUp) && !Drones.AwayCardUp
+                && Rating.Showing == Rating.Stage.Hidden && (FrenzyRoom.Instance == null || !FrenzyRoom.Instance.CardUp) && !Drones.CardUp
                 && (Shop.Instance == null || Shop.Instance.OfferUp < 0);
             resetRect = new Rect(right - 78f, top + 2f, 78f, buttonHeight);
             GUI.backgroundColor = Tint(PillColor);
@@ -687,6 +693,80 @@ namespace RogueAI
         /// The away card. One clear number, the drones that earned it, how long they were out
         /// against how long they can stay out, and two buttons: double it for an ad, or take it.
         /// </summary>
+        /// <summary>Over the dock, in the world: what the drones have put in the storage, and when it is full.</summary>
+        void DrawStorage(float scale)
+        {
+            Camera cam = Camera.main;
+            if (cam == null || HomeDock.Instance == null) return;
+            Vector3 sp = cam.WorldToScreenPoint(HomeDock.Instance.transform.position + Vector3.up * 3.6f);
+            if (sp.z <= 0f) return;
+            bool full = Drones.StorageFull;
+            int stored = Mathf.FloorToInt(Drones.Stored);
+            string text = full ? Strings.Format("storage.full", Short(stored))
+                : Strings.Format("storage.label", Short(stored), Short(Mathf.RoundToInt(Drones.StorageCapacity)));
+            float w = Mathf.Min(barText.CalcSize(new GUIContent(text)).x + 24f, safeRight - safeLeft);
+            Rect r = new Rect(Mathf.Clamp(sp.x / scale - w * 0.5f, safeLeft, safeRight - w), (Screen.height - sp.y) / scale - 14f, w, 28f);
+            if (r.y < hudBottom || r.Overlaps(lowRect)) return;
+            Fill(r, full ? GoalColor * 0.8f : PillColor);
+            Shadowed(r, text, barText);
+        }
+
+        /// <summary>The free first drone arrives: one picture, one line, one button.</summary>
+        void DrawDroneGift(float screenWidth, float screenHeight)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0f, 0f, screenWidth, screenHeight), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            float w = Mathf.Min(screenWidth - 28f, 380f);
+            const float h = 318f;
+            Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
+            Fill(card, new Color(PanelColor.r, PanelColor.g, PanelColor.b, 1f));
+            Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), Strings.Get("gift.title"), header);
+
+            Rect stage = new Rect(card.x + 14f, card.y + 56f, w - 28f, 124f);
+            Fill(stage, CardColor);
+            const float pic = 116f;
+            float bob = Mathf.Sin(Time.unscaledTime * 2.2f) * 3f;
+            Picture(new Rect(stage.center.x - pic * 0.5f, stage.y + 4f + bob, pic, pic), droneIcon);
+
+            GUI.contentColor = Tint(TextColor);
+            GUI.Label(new Rect(card.x + 16f, card.y + 188f, w - 32f, 48f), Strings.Get("gift.line"), wrapped);
+            GUI.contentColor = Color.white;
+
+            GUI.backgroundColor = Tint(BuyColor);
+            if (Press(new Rect(card.x + 18f, card.y + 246f, w - 36f, 56f), Strings.Get("gift.ok"), buy)) Drones.DismissGift();
+            GUI.backgroundColor = Color.white;
+        }
+
+        /// <summary>Our own word about notifications, before the phone's prompt. No is final: it is not asked again.</summary>
+        void DrawNotifyAsk(float screenWidth, float screenHeight)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0f, 0f, screenWidth, screenHeight), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            float w = Mathf.Min(screenWidth - 28f, 380f);
+            const float h = 286f;
+            Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
+            Fill(card, new Color(PanelColor.r, PanelColor.g, PanelColor.b, 1f));
+            Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), Strings.Get("notify.ask.title"), header);
+
+            GUI.contentColor = Tint(TextColor);
+            GUI.Label(new Rect(card.x + 16f, card.y + 58f, w - 32f, 96f), Strings.Get("notify.ask.line"), wrapped);
+            GUI.contentColor = Color.white;
+
+            GUI.backgroundColor = Tint(BuyColor);
+            if (Press(new Rect(card.x + 18f, card.y + 162f, w - 36f, 56f), Strings.Get("notify.ask.yes"), buy)) Notifier.Answer(true);
+            GUI.backgroundColor = Tint(CardColor);
+            if (Press(new Rect(card.x + 18f, card.y + 226f, w - 36f, 44f), Strings.Get("notify.ask.no"), buy)) Notifier.Answer(false);
+            GUI.backgroundColor = Color.white;
+        }
+
         void DrawAway(float screenWidth, float screenHeight)
         {
             Drones drones = Drones.Instance;
@@ -1170,7 +1250,7 @@ namespace RogueAI
             bool testing = Application.isEditor || Debug.isDebugBuild;
             bool store = Shop.Instance != null;
             bool choices = Privacy.CanReopen;
-            float h = 46f + 12f + rowHeight * (5 + (Rating.CanEmail ? 1 : 0) + (store ? 1 : 0) + (choices ? 1 : 0) + (testing ? 1 : 0)) + 30f + 64f;
+            float h = 46f + 12f + rowHeight * (6 + (Rating.CanEmail ? 1 : 0) + (store ? 1 : 0) + (choices ? 1 : 0) + (testing ? 1 : 0)) + 30f + 64f;
             Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
             Fill(card, PanelColor);
             Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
@@ -1202,6 +1282,13 @@ namespace RogueAI
                     Shop.Instance.Restore();
                 y += rowHeight;
             }
+
+            bool notifyOn = Notifier.On && !Notifier.BlockedByPhone;
+            if (SettingsRow(card, y, Strings.Get("settings.notify.name"),
+                    Strings.Get(Notifier.BlockedByPhone ? "settings.notify.blocked" : notifyOn ? "settings.notify.on" : "settings.notify.off"),
+                    notifyOn ? "ON" : "OFF", notifyOn ? BuyColor : CannotBuyColor))
+                Notifier.Toggle();
+            y += rowHeight;
 
             bool statsOn = Telemetry.Enabled;
             if (SettingsRow(card, y, "PLAY STATISTICS", statsOn ? "Anonymous, helps improve the game" : "Nothing is sent", statsOn ? "ON" : "OFF", statsOn ? BuyColor : CannotBuyColor))
@@ -2004,6 +2091,7 @@ namespace RogueAI
             small = new GUIStyle(label) { fontSize = 16 };
             title = new GUIStyle(label) { fontSize = 20, fontStyle = bold };
             centered = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter };
+            wrapped = new GUIStyle(centered) { fontSize = 17, wordWrap = true, alignment = TextAnchor.UpperCenter };
             // Size ranks things: health and load at 20, labels in the world at 16, everything else at 14 or less.
             barText = new GUIStyle(small) { fontSize = 16, alignment = TextAnchor.MiddleCenter, fontStyle = bold };
             tagText = new GUIStyle(small) { fontSize = 14, alignment = TextAnchor.MiddleCenter, fontStyle = bold };
