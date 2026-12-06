@@ -24,8 +24,8 @@ namespace RogueAI
         // ---- Tuning ----
         public static readonly Vector3 PadPosition = new Vector3(-6f, 0f, 12.5f); // Main Corridor, left of the lab door
         const float PadRadius = 1.7f;
-        const float FirstDropAfter = 60f;
-        const float PadCooldown = 240f;
+        // When the pad's wait and the flash offer's gap end, in real time (UTC ticks), so they hold across launches.
+        const string PadDueKey = "rogueai.drop.pad.due", FlashDueKey = "rogueai.drop.flash.due";
         /// <summary>
         /// About a minute of play in full tanks, per form (balance file). The pad and the flash
         /// offer no longer pay by it (see <see cref="DropAmount"/>); the shop's offers still size their scrap with it.
@@ -44,7 +44,6 @@ namespace RogueAI
         const float GoldenChance = 0.2f;
         const float SurgeChance = 0.3f;
 
-        const float FlashMinGap = 150f, FlashMaxGap = 270f;
         const float FlashSeconds = 20f;
         /// <summary>The flash offer comes to the player, so it pays less than the walk to the pad.</summary>
         const float FlashShare = 0.7f;
@@ -119,9 +118,14 @@ namespace RogueAI
 
         void Start()
         {
-            padReadyAt = Time.time + FirstDropAfter;
+            // What is left of the last wait carries over (real time while the app was closed);
+            // the short first wait applies only once it has fully passed.
+            Balance.SupplyDropConfig cfg = Balance.Data.supplyDrop;
+            long now = System.DateTime.UtcNow.Ticks;
+            padReadyAt = Time.time + DropLogic.WaitAtLaunch(Due(PadDueKey), now, cfg.padWaitSeconds, cfg.padFirstSeconds);
             padReward = Roll(GoldenChance, SurgeChance);
-            flashAt = Time.time + Random.Range(FlashMinGap, FlashMaxGap);
+            flashAt = Time.time + DropLogic.WaitAtLaunch(Due(FlashDueKey), now, cfg.flashMaxGapSeconds + FlashSeconds,
+                Random.Range(cfg.flashFirstMinSeconds, cfg.flashFirstMaxSeconds));
             BuildPad();
         }
 
@@ -140,7 +144,9 @@ namespace RogueAI
                 {
                     flashReward = Random.value < FlashSurgeChance && !SurgeActive ? Reward.Surge : Reward.Scrap;
                     flashUntil = Time.time + FlashSeconds;
-                    flashAt = flashUntil + Random.Range(FlashMinGap, FlashMaxGap);
+                    float gap = FlashSeconds + Random.Range(Balance.Data.supplyDrop.flashMinGapSeconds, Balance.Data.supplyDrop.flashMaxGapSeconds);
+                    flashAt = Time.time + gap;
+                    SetDue(FlashDueKey, gap);
                     flashOpen = !Ads.Skipped;
                     if (flashOpen) Telemetry.AdOffered("supply_flash");
                     Telemetry.SupplyDropOffered("flash", Name(flashReward), DropAmount(flashReward, true));
@@ -203,7 +209,8 @@ namespace RogueAI
             AfterAd("supply_pad", () =>
             {
                 PayDrop("pad", reward, amount);
-                padReadyAt = Time.time + PadCooldown;
+                padReadyAt = Time.time + Balance.Data.supplyDrop.padWaitSeconds;
+                SetDue(PadDueKey, Balance.Data.supplyDrop.padWaitSeconds);
                 padReward = Roll(GoldenChance, SurgeChance);
                 Fx.Burst(PadPosition + Vector3.up * 0.6f, Colour(reward), 24);
             });
@@ -217,6 +224,25 @@ namespace RogueAI
             flashUntil = -1f;
             flashOpen = false;
             AfterAd("supply_flash", () => PayDrop("flash", reward, amount));
+        }
+
+        static long Due(string key)
+        {
+            long ticks;
+            return long.TryParse(PlayerPrefs.GetString(key, ""), out ticks) ? ticks : 0;
+        }
+
+        static void SetDue(string key, float seconds)
+        {
+            PlayerPrefs.SetString(key, DropLogic.DueTicks(System.DateTime.UtcNow.Ticks, seconds).ToString());
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>A wiped save starts its drops afresh.</summary>
+        public static void ResetWaits()
+        {
+            PlayerPrefs.DeleteKey(PadDueKey);
+            PlayerPrefs.DeleteKey(FlashDueKey);
         }
 
         /// <summary>Without an ad system the reward is simply free.</summary>

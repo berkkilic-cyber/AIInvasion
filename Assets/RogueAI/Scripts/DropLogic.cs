@@ -43,6 +43,27 @@ namespace RogueAI
         }
 
         /// <summary>
+        /// How long a drop is still away when the game starts. <paramref name="dueTicks"/> is
+        /// the moment (UTC ticks) the wait set by the last drop ends; 0 = there never was one.
+        /// What is left of that wait carries over, counted in real time while the app was
+        /// closed. Only when it has fully passed does the short first wait apply. A clock set
+        /// back never makes the wait longer than one full interval.
+        /// </summary>
+        public static float WaitAtLaunch(long dueTicks, long nowTicks, float interval, float first)
+        {
+            if (dueTicks <= 0) return first;
+            double left = (dueTicks - nowTicks) / (double)System.TimeSpan.TicksPerSecond;
+            if (left <= 0.0) return first;
+            return (float)System.Math.Min(left, interval);
+        }
+
+        /// <summary>The moment (UTC ticks) a wait of <paramref name="seconds"/> starting now ends.</summary>
+        public static long DueTicks(long nowTicks, float seconds)
+        {
+            return nowTicks + (long)(seconds * (double)System.TimeSpan.TicksPerSecond);
+        }
+
+        /// <summary>
         /// A banked load as the earnings record counts it: with the ad boost that was
         /// running, without Double Scrap. Double Scrap doubles the crate itself at the end,
         /// so leaving it out here keeps it from counting twice.

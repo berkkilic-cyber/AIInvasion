@@ -94,3 +94,23 @@ Analytics now starts in the Unity environment `development` for anything that is
 
 - Nothing here was tried on a phone. The tracking answer and the environment only run on a device.
 - Double Scrap was checked by compiling and by tests of the sums, not by buying it in a running game.
+
+## 7. Drops made rarer, and their waits kept across launches (added after the above)
+
+The "This is high" note in section 1 is answered here. Drop sizes are unchanged.
+
+In the balance file, section `supplyDrop`: `padWaitSeconds` 720 (was 240), `flashMinGapSeconds` 600 and `flashMaxGapSeconds` 900 (were 150 and 270), `padFirstSeconds` 60, `flashFirstMinSeconds` 150 and `flashFirstMaxSeconds` 270 (as before).
+
+- The pad's wait and the flash offer's gap now hold across launches. What is left of the wait carries over, counted in real time while the app is closed. The short first wait (60 s for the pad, 150 to 270 s for the flash offer) applies only when the whole wait has already passed.
+- Inside a session the waits run on the game's clock, as before. That clock stops during an ad, a pause and the "keep the boost" prompt, so no drop timer advances while an ad is on screen.
+- A phone clock set back never makes a wait longer than one full interval. A clock set forward does shorten it; nothing guards against that.
+
+| Stage | Drop pays | Share of evolution | From drops per hour | From play per hour | Drops against play |
+|---|---|---|---|---|---|
+| Early: Hacked Vacuum | 1,600 | 8.0% | 10,600 | 64,200 | 17% |
+| Middle: Quadruped | 40,800 | 4.1% | 270,000 | 612,000 | 44% |
+| Late: Humanoid | 100,800 | 7.1% | 668,000 | 1,380,000 | 48% |
+
+For a player who takes every drop: 5 pad crates and about 4.7 flash offers an hour, about 10 rewarded ads (was about 31).
+
+Tests: 30 EditMode tests, all pass. New: the shipped intervals; the wait carries over a launch; relaunching at any moments cannot produce crates faster than the interval (200 random runs of 20 crates).

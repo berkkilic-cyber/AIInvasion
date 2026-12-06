@@ -244,6 +244,14 @@ namespace RogueAI
             public int historyMinutes = 60;
             /// <summary>Above 0: a drop never pays more than this share of the next evolution's price (the floor still applies). 0 = no cap.</summary>
             public float maxGoalShare = 0.08f;
+            /// <summary>The pad's first crate after a launch, when no wait is left over from the last one taken.</summary>
+            public float padFirstSeconds = 60f;
+            /// <summary>The pad's wait after a crate is taken. Carries over between launches, in real time.</summary>
+            public float padWaitSeconds = 720f;
+            /// <summary>The first flash offer after a launch, when no gap is left over: somewhere between these two.</summary>
+            public float flashFirstMinSeconds = 150f, flashFirstMaxSeconds = 270f;
+            /// <summary>The gap after a flash offer, somewhere between these two. Carries over between launches, in real time.</summary>
+            public float flashMinGapSeconds = 600f, flashMaxGapSeconds = 900f;
         }
 
         /// <summary>How a hit and a kill feel. Looks and sound only: nothing here changes damage.</summary>

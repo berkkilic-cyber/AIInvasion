@@ -50,7 +50,13 @@
     "windowMinutes": 4,
     "floorTanks": 2.0,
     "historyMinutes": 60,
-    "maxGoalShare": 0.08
+    "maxGoalShare": 0.08,
+    "padFirstSeconds": 60,
+    "padWaitSeconds": 720,
+    "flashFirstMinSeconds": 150,
+    "flashFirstMaxSeconds": 270,
+    "flashMinGapSeconds": 600,
+    "flashMaxGapSeconds": 900
   },
 
   "notifications": {

@@ -1326,6 +1326,7 @@ namespace RogueAI
                     stats.ResetAll();
                     wallet.ResetAll();
                     Earnings.Reset();
+                    SupplyDrop.ResetWaits();
                     if (Shop.Instance != null) Shop.Instance.ResetAll();
                     Balance.ResetProgress();
                     eraseArmedUntil = -1f;

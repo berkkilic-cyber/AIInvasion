@@ -99,5 +99,64 @@ namespace RogueAI.Tests
             }
             StringAssert.Contains("12K", Strings.Format("shop.starter.detail", "12K"));
         }
+
+        [Test]
+        public void ShippedIntervalsAreTwelveMinutesAndTenToFifteen()
+        {
+            Balance.SupplyDropConfig cfg = Balance.Data.supplyDrop;
+            Assert.AreEqual(60f, cfg.padFirstSeconds);
+            Assert.AreEqual(720f, cfg.padWaitSeconds);
+            Assert.AreEqual(600f, cfg.flashMinGapSeconds);
+            Assert.AreEqual(900f, cfg.flashMaxGapSeconds);
+            Assert.AreEqual(150f, cfg.flashFirstMinSeconds);
+            Assert.AreEqual(270f, cfg.flashFirstMaxSeconds);
+        }
+
+        [Test]
+        public void TheWaitCarriesOverALaunch()
+        {
+            long second = System.TimeSpan.TicksPerSecond;
+            long claimed = new System.DateTime(2026, 12, 7, 12, 0, 0, System.DateTimeKind.Utc).Ticks;
+            long due = DropLogic.DueTicks(claimed, 720f);
+            // Never claimed: the short first wait.
+            Assert.AreEqual(60f, DropLogic.WaitAtLaunch(0, claimed, 720f, 60f));
+            // Back after 5 minutes: the 7 minutes left, not 60 seconds.
+            Assert.AreEqual(420f, DropLogic.WaitAtLaunch(due, claimed + 300 * second, 720f, 60f), 0.01f);
+            // Back a second before it ends: that second.
+            Assert.AreEqual(1f, DropLogic.WaitAtLaunch(due, claimed + 719 * second, 720f, 60f), 0.01f);
+            // Back after the whole wait, or a day later: the short first wait.
+            Assert.AreEqual(60f, DropLogic.WaitAtLaunch(due, claimed + 720 * second, 720f, 60f));
+            Assert.AreEqual(60f, DropLogic.WaitAtLaunch(due, claimed + 86400 * second, 720f, 60f));
+            // A clock set back a day: never more than one full wait.
+            Assert.AreEqual(720f, DropLogic.WaitAtLaunch(due, claimed - 86400 * second, 720f, 60f));
+        }
+
+        [Test]
+        public void RelaunchingCannotProduceCratesFasterThanTheInterval()
+        {
+            long second = System.TimeSpan.TicksPerSecond;
+            const float interval = 720f, first = 60f;
+            var random = new System.Random(7);
+            for (int run = 0; run < 200; run++)
+            {
+                long now = new System.DateTime(2026, 12, 7, 12, 0, 0, System.DateTimeKind.Utc).Ticks;
+                long due = 0, lastClaim = 0;
+                for (int crate = 0; crate < 20; crate++)
+                {
+                    // Any number of relaunches at any moments, each recomputing the wait.
+                    long readyAt = now + (long)(DropLogic.WaitAtLaunch(due, now, interval, first) * second);
+                    int relaunches = random.Next(0, 6);
+                    for (int i = 0; i < relaunches; i++)
+                    {
+                        now += (long)(random.NextDouble() * 400.0 * second);
+                        readyAt = now + (long)(DropLogic.WaitAtLaunch(due, now, interval, first) * second);
+                    }
+                    if (readyAt > now) now = readyAt; // the crate lands and is taken at once
+                    if (crate > 0) Assert.GreaterOrEqual(now - lastClaim, (long)(interval * second) - second / 100, "crate " + crate + " of run " + run);
+                    lastClaim = now;
+                    due = DropLogic.DueTicks(now, interval);
+                }
+            }
+        }
 }
 }
