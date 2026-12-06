@@ -16,9 +16,7 @@ Status: built, compiles, committed on v1.1. Not pushed, no build made. **Frame r
 
 ## Camera shake
 
-- Light on a kill, a little on each hit on a boss, stronger when a boss dies. Sized as a share of the camera's distance so it looks the same in every form.
-- A stronger shake replaces a weaker one; they never add up, so a crowd dying together does not throw the screen about. None on the dock.
-- **SETTINGS has a CAMERA SHAKE row**, ON / OFF.
+**None.** I built it with a settings toggle; you saw it and did not want it, so it is removed completely: the shake, the SETTINGS row and its config. The camera does not react to hits or kills.
 
 ## DPS and balance
 
@@ -26,10 +24,10 @@ Not changed. The only lines touched in `Enemy.cs` and `PlayerCombat.cs` are the 
 
 ## Config
 
-`balance.json`, section `feel`: hitFlashFrames, squash, squashSeconds, debrisPieces, killShake, bossKillShake, bossHitShake, shakeSeconds, hitPitchSpread, killPitchSpread.
+`balance.json`, section `feel`: hitFlashFrames, squash, squashSeconds, debrisPieces, hitPitchSpread, killPitchSpread.
 
 ## Not done, or not verified
 
 - **Frame rate in a crowded fight: not measured.** The editor only renders at full speed while it is the front window, and it would not stay in front during my test runs (they ran at under 1 frame a second, which says nothing). The new work per hit is small: a scale change and a material swap that was already there; per kill, 8 particles. It needs a look on a phone.
-- I saw the flash in a captured frame. I did not get a clean recording of the squash, the debris or the shake, so their look is judged by you, not by me.
+- I saw the flash in a captured frame. I did not get a clean recording of the squash or the debris, so their look is judged by you, not by me.
 - No tests were added for this part (your list has none for it).

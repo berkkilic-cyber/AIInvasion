@@ -302,7 +302,6 @@ namespace RogueAI
         // A hit squashes the body for a moment.
         Vector3 restScale = Vector3.one;
         float squashAt = -10f;
-        float nextBossShake;
         float beamUntil;
         float lastCombatTime;
         bool chasing;
@@ -724,11 +723,6 @@ namespace RogueAI
             Balance.FeelConfig feel = Balance.Data.feel;
             flashUntilFrame = Time.frameCount + Mathf.Max(1, feel.hitFlashFrames); // white for a frame or two
             squashAt = Time.time;
-            if (Def.IsBoss && Time.time >= nextBossShake)
-            {
-                nextBossShake = Time.time + 0.1f;
-                CameraFollow.Shake(feel.bossHitShake, feel.shakeSeconds);
-            }
             lastCombatTime = Time.time;
             UpdateBar();
 
@@ -755,7 +749,6 @@ namespace RogueAI
 
             // The killing blow throws pieces of the machine about. Nothing is knocked back.
             Fx.Debris(transform.position + Vector3.up * (height * 0.5f), Vector3.zero, Def.color, feel.debrisPieces, Def.size);
-            CameraFollow.Shake(Def.IsBoss ? feel.bossKillShake : feel.killShake, Def.IsBoss ? feel.shakeSeconds * 2f : feel.shakeSeconds);
             // The Frenzy Room's machines drop richer scrap, in gold.
             Pickup.Drop(transform.position, Def.rank, Def.dropBatteries, Def.dropPieces, 0.9f * Def.size, LootLifetime,
                 Def.frenzy ? Mathf.Max(1f, Balance.Data.frenzy.dropFactor) : 1f);

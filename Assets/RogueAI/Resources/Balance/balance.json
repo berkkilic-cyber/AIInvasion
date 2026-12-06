@@ -68,10 +68,6 @@
     "squash": 0.1,
     "squashSeconds": 0.22,
     "debrisPieces": 8,
-    "killShake": 0.006,
-    "bossKillShake": 0.02,
-    "bossHitShake": 0.004,
-    "shakeSeconds": 0.18,
     "hitPitchSpread": 0.12,
     "killPitchSpread": 0.15
   },

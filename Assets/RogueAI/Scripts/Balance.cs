@@ -255,9 +255,6 @@ namespace RogueAI
             public float squashSeconds = 0.22f;
             /// <summary>The killing blow: how many pieces fly off.</summary>
             public int debrisPieces = 8;
-            /// <summary>Camera shake, as a share of the camera's distance: on a kill, on a boss's death and on each hit on a boss.</summary>
-            public float killShake = 0.006f, bossKillShake = 0.02f, bossHitShake = 0.004f;
-            public float shakeSeconds = 0.18f;
             /// <summary>How far the pitch of a hit and of a kill wanders from play to play (0.12 = 12% either way).</summary>
             public float hitPitchSpread = 0.12f, killPitchSpread = 0.15f;
         }

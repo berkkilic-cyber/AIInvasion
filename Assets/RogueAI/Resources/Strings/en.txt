@@ -62,8 +62,3 @@ notify.comeback_24h.title = A gift is waiting
 notify.comeback_24h.body = Come back for {0} scrap.
 notify.comeback_3d.title = A bigger gift is waiting
 notify.comeback_3d.body = Come back for {0} scrap.
-
-# ---- Combat feel ----
-settings.shake.name = CAMERA SHAKE
-settings.shake.on = A jolt on kills and boss hits
-settings.shake.off = Off
