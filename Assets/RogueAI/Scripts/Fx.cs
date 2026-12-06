@@ -5,7 +5,36 @@ namespace RogueAI
     /// <summary>Small one-shot particle effects, all drawn by one shared particle system.</summary>
     public static class Fx
     {
-        static ParticleSystem sparks, flashes, shells;
+        static ParticleSystem sparks, flashes, shells, chunks;
+
+        /// <summary>Pieces of a destroyed machine, thrown the way the killing blow went.</summary>
+        public static void Debris(Vector3 position, Vector3 direction, Color color, int count, float size)
+        {
+            if (count <= 0) return;
+            if (chunks == null)
+            {
+                chunks = OneShot("FxDebris", 300, 0.7f, 0.2f, 2.6f, Color.white, 0.7f);
+                var renderer = chunks.GetComponent<ParticleSystemRenderer>();
+                GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                renderer.renderMode = ParticleSystemRenderMode.Mesh;
+                renderer.mesh = cube.GetComponent<MeshFilter>().sharedMesh;
+                Object.Destroy(cube);
+            }
+            direction.y = 0f;
+            direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.zero;
+            var p = new ParticleSystem.EmitParams();
+            for (int i = 0; i < count; i++)
+            {
+                p.position = position + Random.insideUnitSphere * 0.25f * size;
+                p.velocity = direction * Random.Range(1.5f, 4f) + Random.insideUnitSphere * 2f + Vector3.up * Random.Range(2f, 4.5f);
+                p.startSize = Random.Range(0.1f, 0.22f) * Mathf.Sqrt(Mathf.Max(0.3f, size));
+                p.startLifetime = Random.Range(0.45f, 0.75f);
+                p.startColor = Color.Lerp(color, i % 3 == 0 ? Color.black : Color.white, i % 3 == 0 ? 0.55f : 0.12f);
+                p.rotation3D = Random.insideUnitSphere * 360f;
+                p.angularVelocity3D = Random.insideUnitSphere * 720f;
+                chunks.Emit(p, 1);
+            }
+        }
 
         /// <summary>A burst of sparks: a few on every hit, more when something breaks.</summary>
         public static void Burst(Vector3 position, Color color, int count)

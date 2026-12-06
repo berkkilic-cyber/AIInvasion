@@ -244,6 +244,26 @@ namespace RogueAI
             public float maxGoalShare = 0f;
         }
 
+        /// <summary>How a hit and a kill feel. Looks and sound only: nothing here changes damage.</summary>
+        [Serializable]
+        public class FeelConfig
+        {
+            /// <summary>Frames a machine shows white when hit.</summary>
+            public int hitFlashFrames = 2;
+            /// <summary>How far a hit squashes a machine (0.1 = 10%), and how long it takes to spring back.</summary>
+            public float squash = 0.1f;
+            public float squashSeconds = 0.22f;
+            /// <summary>The killing blow: how fast the wreck is thrown, how long it lasts, and how many pieces fly off.</summary>
+            public float knockSpeed = 3.5f;
+            public float wreckSeconds = 0.45f;
+            public int debrisPieces = 8;
+            /// <summary>Camera shake, as a share of the camera's distance: on a kill, on a boss's death and on each hit on a boss.</summary>
+            public float killShake = 0.006f, bossKillShake = 0.02f, bossHitShake = 0.004f;
+            public float shakeSeconds = 0.18f;
+            /// <summary>How far the pitch of a hit and of a kill wanders from play to play (0.12 = 12% either way).</summary>
+            public float hitPitchSpread = 0.12f, killPitchSpread = 0.15f;
+        }
+
         /// <summary>Local notifications: when they may fire, and what a player who comes back after a long time is given.</summary>
         [Serializable]
         public class NotificationsConfig
@@ -271,6 +291,7 @@ namespace RogueAI
             public DronesConfig drones = new DronesConfig();
             public SupplyDropConfig supplyDrop = new SupplyDropConfig();
             public NotificationsConfig notifications = new NotificationsConfig();
+            public FeelConfig feel = new FeelConfig();
             public Density density = new Density();
             public Frenzy frenzy = new Frenzy();
             public CameraView camera = new CameraView();

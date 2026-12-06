@@ -1250,7 +1250,7 @@ namespace RogueAI
             bool testing = Application.isEditor || Debug.isDebugBuild;
             bool store = Shop.Instance != null;
             bool choices = Privacy.CanReopen;
-            float h = 46f + 12f + rowHeight * (6 + (Rating.CanEmail ? 1 : 0) + (store ? 1 : 0) + (choices ? 1 : 0) + (testing ? 1 : 0)) + 30f + 64f;
+            float h = 46f + 12f + rowHeight * (7 + (Rating.CanEmail ? 1 : 0) + (store ? 1 : 0) + (choices ? 1 : 0) + (testing ? 1 : 0)) + 30f + 64f;
             Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
             Fill(card, PanelColor);
             Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
@@ -1282,6 +1282,12 @@ namespace RogueAI
                     Shop.Instance.Restore();
                 y += rowHeight;
             }
+
+            bool shakeOn = CameraFollow.ShakeEnabled;
+            if (SettingsRow(card, y, Strings.Get("settings.shake.name"), Strings.Get(shakeOn ? "settings.shake.on" : "settings.shake.off"),
+                    shakeOn ? "ON" : "OFF", shakeOn ? BuyColor : CannotBuyColor))
+                CameraFollow.ShakeEnabled = !shakeOn;
+            y += rowHeight;
 
             bool notifyOn = Notifier.On && !Notifier.BlockedByPhone;
             if (SettingsRow(card, y, Strings.Get("settings.notify.name"),

@@ -45,6 +45,22 @@ namespace RogueAI
             }
         }
 
+        static float[] lastPitch;
+
+        /// <summary>
+        /// The same sound, never quite the same twice: the pitch wanders by up to
+        /// <paramref name="spread"/> either way and is never the one played last.
+        /// </summary>
+        public static void PlayVaried(Id id, float spread)
+        {
+            int count = System.Enum.GetValues(typeof(Id)).Length;
+            if (lastPitch == null || lastPitch.Length != count) lastPitch = new float[count];
+            float pitch = 1f + Random.Range(-spread, spread);
+            if (Mathf.Abs(pitch - lastPitch[(int)id]) < spread * 0.25f) pitch += pitch > 1f ? -spread * 0.5f : spread * 0.5f;
+            lastPitch[(int)id] = pitch;
+            Play(id, pitch);
+        }
+
         public static void Play(Id id, float pitch = 1f)
         {
             if (!Application.isPlaying || !Enabled) return;

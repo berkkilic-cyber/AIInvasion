@@ -124,7 +124,6 @@ namespace RogueAI
 
             nextAttack = Time.time + attackInterval;
             float damage = stats.Damage * SupplyDrop.DamageMultiplier;
-            bool zap = false;
             for (int i = 0; i < targets.Count; i++)
             {
                 GunStyle gun = Gun(i);
@@ -137,7 +136,6 @@ namespace RogueAI
                     continue;
                 }
 
-                zap = true;
                 Beam(i).pulse = 1f;
                 if (visuals != null) visuals.Kick(i);
                 Color sparks = Style(i).glow;
@@ -145,7 +143,7 @@ namespace RogueAI
                 Fx.Burst(HitPoint(targets[i]), sparks, 5);
                 targets[i].TakeHit(damage, transform.position);
             }
-            if (zap) Sfx.Play(Sfx.Id.Hit);
+            // The hit's own sound is played where it lands (Enemy.TakeHit), for beams and bullets alike.
         }
 
         /// <summary>Fires the bullets whose moment has come: flash, shell, recoil, and a bullet on its way.</summary>

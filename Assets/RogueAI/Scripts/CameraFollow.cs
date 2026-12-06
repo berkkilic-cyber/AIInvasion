@@ -41,6 +41,42 @@ namespace RogueAI
 
         Camera cam;
 
+        // ---- Shake: a small jolt on a kill or a hit on a boss. Looks only, and the player can turn it off. ----
+        const string ShakeOffKey = "rogueai.shake.off";
+        static float shakeAmount, shakeUntil, shakeSeconds;
+        static bool shakeLoaded, shakeOff;
+        Vector3 shakeOffset;
+
+        public static bool ShakeEnabled
+        {
+            get
+            {
+                if (!shakeLoaded) { shakeOff = PlayerPrefs.GetInt(ShakeOffKey, 0) == 1; shakeLoaded = true; }
+                return !shakeOff;
+            }
+            set
+            {
+                shakeOff = !value;
+                shakeLoaded = true;
+                PlayerPrefs.SetInt(ShakeOffKey, shakeOff ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        /// <summary>
+        /// Shakes the view for a moment. <paramref name="amount"/> is a share of the camera's
+        /// distance, so it looks the same from near and far. A stronger shake replaces a weaker
+        /// one; they do not add up, so a crowd dying at once does not throw the screen about.
+        /// </summary>
+        public static void Shake(float amount, float seconds)
+        {
+            if (!ShakeEnabled || amount <= 0f || seconds <= 0f) return;
+            if (Time.time < shakeUntil && amount < shakeAmount) return;
+            shakeAmount = amount;
+            shakeSeconds = seconds;
+            shakeUntil = Time.time + seconds;
+        }
+
         void Start()
         {
             cam = GetComponent<Camera>();
@@ -53,6 +89,9 @@ namespace RogueAI
         void LateUpdate()
         {
             if (target == null) return;
+            // The shake rides on top of the camera's own movement and never feeds back into it.
+            transform.position -= shakeOffset;
+            shakeOffset = Vector3.zero;
 
             Vector3 wantPos;
             Quaternion wantRot;
@@ -83,6 +122,15 @@ namespace RogueAI
             transform.position = Vector3.Lerp(transform.position, wantPos, k);
             transform.rotation = Quaternion.Slerp(transform.rotation, wantRot, k);
             ExtraZoom = Mathf.Lerp(ExtraZoom, WantedExtraZoom(), k);
+
+            if (Time.time < shakeUntil && ShakeEnabled && !HomeDock.PlayerInRange)
+            {
+                float left = (shakeUntil - Time.time) / Mathf.Max(0.01f, shakeSeconds); // fades out
+                float reach = shakeAmount * left * (transform.position - target.position).magnitude;
+                Vector2 jolt = Random.insideUnitCircle * reach;
+                shakeOffset = transform.right * jolt.x + transform.up * jolt.y;
+                transform.position += shakeOffset;
+            }
         }
 
         /// <summary>Where the camera stands in the field: back along its offset, and raised so the robot sits below the middle.</summary>

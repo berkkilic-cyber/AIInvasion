@@ -298,7 +298,13 @@ namespace RogueAI
         float nextWander;
         float nextAttack;
         float ignoreUntil;
-        float flashUntil;
+        int flashUntilFrame = -1;
+        // A hit squashes the body for a moment; the killing blow throws it away from where it came.
+        Vector3 restScale = Vector3.one;
+        float squashAt = -10f;
+        Vector3 lastHitFrom;
+        bool hitFromKnown;
+        float nextBossShake;
         float beamUntil;
         float lastCombatTime;
         bool chasing;
@@ -370,7 +376,8 @@ namespace RogueAI
         {
             if (dead || Def == null) return;
 
-            SetFlash(Time.time < flashUntil);
+            SetFlash(Time.frameCount <= flashUntilFrame);
+            Squash();
             if (Def.passive)
             {
                 if (Def.flees) Roam();
@@ -689,6 +696,9 @@ namespace RogueAI
         public void TakeHit(float amount, Vector3 from)
         {
             if (dead || Def == null) return;
+            lastHitFrom = from;
+            hitFromKnown = true;
+            Sfx.PlayVaried(Sfx.Id.Hit, Balance.Data.feel.hitPitchSpread);
 
             float gapShare = Def.level > 0 ? Balance.DamageShare(Gap) : 1f;
             Vector3 toAttacker = from - transform.position;
@@ -715,7 +725,14 @@ namespace RogueAI
 
             Health -= amount;
             LastHitTime = Time.time;
-            flashUntil = Time.time + 0.08f;
+            Balance.FeelConfig feel = Balance.Data.feel;
+            flashUntilFrame = Time.frameCount + Mathf.Max(1, feel.hitFlashFrames); // white for a frame or two
+            squashAt = Time.time;
+            if (Def.IsBoss && Time.time >= nextBossShake)
+            {
+                nextBossShake = Time.time + 0.1f;
+                CameraFollow.Shake(feel.bossHitShake, feel.shakeSeconds);
+            }
             lastCombatTime = Time.time;
             UpdateBar();
 
@@ -727,7 +744,7 @@ namespace RogueAI
 
             // A passive object visibly shrinks as it is consumed.
             if (Def.passive && body != null)
-                body.localScale = Vector3.one * Def.size * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(Health / Def.maxHealth));
+                restScale = Vector3.one * Def.size * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(Health / Def.maxHealth));
 
             if (Health <= 0f) Die();
         }
@@ -735,9 +752,23 @@ namespace RogueAI
         void Die()
         {
             dead = true;
-            Sfx.Play(Sfx.Id.Destroy);
+            Balance.FeelConfig feel = Balance.Data.feel;
+            Sfx.PlayVaried(Sfx.Id.Destroy, feel.killPitchSpread);
             Haptics.Light();
             Fx.Burst(transform.position + Vector3.up * (height * 0.5f), Def.color, 16);
+
+            // The killing blow, and only that one, knocks the machine away: pieces fly and the
+            // wreck tumbles off the way the shot was going. Ordinary hits never move a target.
+            Vector3 away = hitFromKnown ? transform.position - lastHitFrom : Vector3.zero;
+            Fx.Debris(transform.position + Vector3.up * (height * 0.5f), away, Def.color, feel.debrisPieces, Def.size);
+            if (!Def.passive && body != null)
+            {
+                SetFlash(false);
+                body.localScale = restScale;
+                Wreck.Throw(body, away, feel.knockSpeed, feel.wreckSeconds);
+                body = null;
+            }
+            CameraFollow.Shake(Def.IsBoss ? feel.bossKillShake : feel.killShake, Def.IsBoss ? feel.shakeSeconds * 2f : feel.shakeSeconds);
             // The Frenzy Room's machines drop richer scrap, in gold.
             Pickup.Drop(transform.position, Def.rank, Def.dropBatteries, Def.dropPieces, 0.9f * Def.size, LootLifetime,
                 Def.frenzy ? Mathf.Max(1f, Balance.Data.frenzy.dropFactor) : 1f);
@@ -832,6 +863,7 @@ namespace RogueAI
             body = new GameObject("Body").transform;
             body.SetParent(transform, false);
             body.localScale = Vector3.one * Def.size;
+            restScale = body.localScale;
 
             bool modelled = BuildModel();
             if (modelled)
@@ -978,6 +1010,25 @@ namespace RogueAI
             if (shader != null) beam.sharedMaterial = new Material(shader);
             beam.startColor = beam.endColor = new Color(1f, 0.3f, 0.9f, 0.9f);
             beam.enabled = false;
+        }
+
+        /// <summary>
+        /// The hit reaction: the body is pressed down by about a tenth and springs back,
+        /// overshooting once. The body only; the machine itself does not move, so a target
+        /// never slides out of range.
+        /// </summary>
+        void Squash()
+        {
+            if (body == null) return;
+            Balance.FeelConfig feel = Balance.Data.feel;
+            float t = feel.squashSeconds > 0f ? (Time.time - squashAt) / feel.squashSeconds : 1f;
+            if (t >= 1f || feel.squash <= 0f)
+            {
+                if (body.localScale != restScale) body.localScale = restScale;
+                return;
+            }
+            float s = feel.squash * (1f - t) * Mathf.Cos(t * Mathf.PI * 1.5f); // down, back past rest, settle
+            body.localScale = new Vector3(restScale.x * (1f + s * 0.5f), restScale.y * (1f - s), restScale.z * (1f + s * 0.5f));
         }
 
         void SetFlash(bool wanted)
