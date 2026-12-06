@@ -103,7 +103,8 @@ namespace RogueAI
             {
                 PlayerStats stats = PlayerStats.Instance;
                 return DroneLogic.CappedCapacity(DroneLogic.Capacity(RatePerMinute, StorageHours),
-                    stats != null ? stats.GoalPrice : 0, Balance.Data.drones.maxStorageGoalShare);
+                    stats != null ? stats.GoalPrice : 0,
+                    DroneLogic.StorageGoalShare(Balance.Data.drones.maxStorageGoalShare, Balance.Data.drones.maxStorageGoalSharePerLevel, Memory.StorageLevel));
             }
         }
 

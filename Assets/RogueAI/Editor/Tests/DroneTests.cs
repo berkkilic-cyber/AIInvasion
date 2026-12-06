@@ -117,6 +117,25 @@ namespace RogueAI.Tests
         }
 
         [Test]
+        public void TheStorageCapGrowsWithTheStorageUpgrade()
+        {
+            Balance.DronesConfig cfg = Balance.Data.drones;
+            Assert.AreEqual(0.03f, cfg.maxStorageGoalSharePerLevel, 0.0001f);
+            Assert.AreEqual(0.35f, DroneLogic.StorageGoalShare(cfg.maxStorageGoalShare, cfg.maxStorageGoalSharePerLevel, 0), 0.0001f);
+            Assert.AreEqual(0.50f, DroneLogic.StorageGoalShare(cfg.maxStorageGoalShare, cfg.maxStorageGoalSharePerLevel, 5), 0.0001f);
+            Assert.AreEqual(0f, DroneLogic.StorageGoalShare(0f, 0.03f, 5)); // a cap that is off stays off
+            // Every level makes room, even for a drone far over the cap.
+            float last = 0f;
+            for (int level = 0; level <= 5; level++)
+            {
+                float capacity = DroneLogic.CappedCapacity(1518000f, 1420000, DroneLogic.StorageGoalShare(0.35f, 0.03f, level));
+                Assert.Greater(capacity, last);
+                last = capacity;
+            }
+            Assert.AreEqual(710000f, last, 1f); // half of the 1,420,000 evolution at level 5
+        }
+
+        [Test]
         public void StringsTableHasEveryDroneLine()
         {
             foreach (string key in new[] { "drone.storage.collected", "away.title", "away.collected", "away.while", "away.storage.full",

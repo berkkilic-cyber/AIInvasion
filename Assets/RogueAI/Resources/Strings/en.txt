@@ -18,7 +18,7 @@ memory.pod.detail = +{0} drone scrap
 memory.speed.name = DRONE SPEED
 memory.speed.detail = Faster, +{0} drone scrap
 memory.storage.name = STORAGE
-memory.storage.detail = Storage holds {0} hours
+memory.storage.detail = Bigger storage: up to {0} hours
 
 # ---- Supply drops (the pad and the flash offer) ----
 drop.inbound = Supply drone inbound. Pad in the Main Corridor.

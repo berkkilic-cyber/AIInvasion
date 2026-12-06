@@ -43,6 +43,7 @@
     "storageHours": 3.0,
     "storageHoursPerLevel": 0.5,
     "maxStorageGoalShare": 0.35,
+    "maxStorageGoalSharePerLevel": 0.03,
     "awayCardMinSeconds": 600
   },
 

@@ -53,6 +53,13 @@ namespace RogueAI
         /// The storage never holds more than a share of what the player is saving for (the
         /// next evolution), however far the drones are upgraded. A share of 0 means no cap.
         /// </summary>
+        /// <summary>The cap's share of the next evolution at a STORAGE level. A base share of 0 keeps the cap off.</summary>
+        public static float StorageGoalShare(float baseShare, float perLevel, int level)
+        {
+            if (baseShare <= 0f) return 0f;
+            return baseShare + perLevel * Mathf.Max(0, level);
+        }
+
         public static float CappedCapacity(float capacity, int goalPrice, float maxGoalShare)
         {
             if (maxGoalShare <= 0f || goalPrice <= 0) return capacity;

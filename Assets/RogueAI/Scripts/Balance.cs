@@ -133,6 +133,8 @@ namespace RogueAI
             public float storageHoursPerLevel = 0.5f;
             /// <summary>The storage never holds more than this share of the next evolution's price, whatever the upgrades. 0 = no cap.</summary>
             public float maxStorageGoalShare = 0.35f;
+            /// <summary>Each STORAGE level adds this much to that share, so the upgrade always makes room.</summary>
+            public float maxStorageGoalSharePerLevel = 0.03f;
             /// <summary>Away for less than this, the game opens without the welcome-back card.</summary>
             public float awayCardMinSeconds = 600f;
         }
