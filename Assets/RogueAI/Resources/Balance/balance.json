@@ -60,6 +60,12 @@
     "flashMaxGapSeconds": 900
   },
 
+  "streak": {
+    "percentPerDay": 1,
+    "maxPercent": 30,
+    "lossPerMissedDay": 3
+  },
+
   "notifications": {
     "maxPerDay": 2,
     "quietFromHour": 22,

@@ -63,6 +63,12 @@ notify.comeback_24h.body = Come back for {0} scrap.
 notify.comeback_3d.title = A bigger gift is waiting
 notify.comeback_3d.body = Come back for {0} scrap.
 
+# ---- Daily streak ----
+streak.label = +{0}%
+streak.toast.day = Day {0} streak: +{1}% scrap
+streak.toast.max = Streak maxed: +{0}% scrap
+streak.toast.slipped = Streak slipped to +{0}%
+
 # ---- Shop ----
 shop.double.detail = Double all scrap you earn, forever
 shop.starter.detail = Double all scrap you earn, forever  +{0} scrap

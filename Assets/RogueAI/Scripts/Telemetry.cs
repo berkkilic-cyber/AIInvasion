@@ -151,6 +151,7 @@ namespace RogueAI
         public static void Tick(Vector3 position, float deltaTime)
         {
             SendTrackingAnswer();
+            SendStreak();
             StartIfNeeded();
             playSeconds = PlaySeconds + deltaTime;
             if (playSeconds - savedAt >= SaveEvery)
@@ -356,6 +357,33 @@ namespace RogueAI
             string name = status == 3 ? "authorized" : status == 2 ? "denied" : "restricted";
             if (!Send(new CustomEvent("att_answer") { { "status", name } })) return;
             PlayerPrefs.SetInt(AttKey, -1);
+            PlayerPrefs.Save();
+        }
+
+        const string StreakKey = "rogueai.streak.event"; // today's daily_streak event, waiting to be sent: "day|bonus|change"
+        static float nextStreakTry;
+
+        /// <summary>
+        /// The daily streak was updated: once a day. Change is "up", "down", "max" or "same".
+        /// The day starts before analytics does, so the event is kept until it can be sent.
+        /// </summary>
+        public static void DailyStreak(int day, int bonusPct, string change)
+        {
+            PlayerPrefs.SetString(StreakKey, day + "|" + bonusPct + "|" + change);
+            PlayerPrefs.Save();
+            nextStreakTry = 0f;
+            SendStreak();
+        }
+
+        static void SendStreak()
+        {
+            if (Time.unscaledTime < nextStreakTry) return;
+            nextStreakTry = Time.unscaledTime + 5f;
+            string[] parts = PlayerPrefs.GetString(StreakKey, "").Split('|');
+            int day, bonus;
+            if (parts.Length != 3 || !int.TryParse(parts[0], out day) || !int.TryParse(parts[1], out bonus)) return;
+            if (!Send(new CustomEvent("daily_streak") { { "day", day }, { "bonus_pct", bonus }, { "change", parts[2] } })) return;
+            PlayerPrefs.DeleteKey(StreakKey);
             PlayerPrefs.Save();
         }
 

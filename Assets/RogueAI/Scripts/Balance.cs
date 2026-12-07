@@ -256,6 +256,18 @@ namespace RogueAI
             public float flashMinGapSeconds = 600f, flashMaxGapSeconds = 900f;
         }
 
+        /// <summary>The daily streak: a bonus on all scrap earned that grows with each day the game is opened. In percent.</summary>
+        [Serializable]
+        public class StreakConfig
+        {
+            /// <summary>What each day opened adds.</summary>
+            public int percentPerDay = 1;
+            /// <summary>The bonus never goes above this.</summary>
+            public int maxPercent = 30;
+            /// <summary>What each missed day takes away. The bonus never goes below 0.</summary>
+            public int lossPerMissedDay = 3;
+        }
+
         /// <summary>How a hit and a kill feel. Looks and sound only: nothing here changes damage.</summary>
         [Serializable]
         public class FeelConfig
@@ -297,6 +309,7 @@ namespace RogueAI
             public Economy economy = new Economy();
             public DronesConfig drones = new DronesConfig();
             public SupplyDropConfig supplyDrop = new SupplyDropConfig();
+            public StreakConfig streak = new StreakConfig();
             public NotificationsConfig notifications = new NotificationsConfig();
             public FeelConfig feel = new FeelConfig();
             public Density density = new Density();
