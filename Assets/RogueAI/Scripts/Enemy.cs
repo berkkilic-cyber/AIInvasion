@@ -276,7 +276,7 @@ namespace RogueAI
             {
                 if (Def == null || Def.reward <= 0) return 0;
                 if (Def.frenzy) return Def.reward; // sized in reward tanks, so Double Scrap is in it already
-                float twice = Shop.DoubleFactor;   // Double Scrap doubles a prize too
+                float twice = Streak.Factor * Shop.DoubleFactor;   // the daily streak adds to a prize, and Double Scrap doubles it
                 if (Def.IsBoss && Balance.BossDefeats(Def.name) > 0) return Mathf.RoundToInt(Def.reward * Balance.Data.bossRepeatShare * twice);
                 return Mathf.RoundToInt(Def.reward * twice);
             }
@@ -768,7 +768,7 @@ namespace RogueAI
             int paid = RewardNow;
             string room = Territory.RoomAt(home).name;
             if (Wallet.Instance != null) Wallet.Instance.Add(paid);
-            Earnings.Record(Mathf.RoundToInt(paid / Shop.DoubleFactor)); // the record is kept without Double Scrap; the crate doubles at the end
+            Earnings.Record(Mathf.RoundToInt(paid / (Streak.Factor * Shop.DoubleFactor))); // the record is kept without the daily streak and Double Scrap; the crate gets both at the end
             Sfx.Play(Sfx.Id.Supply);
             Haptics.Success();
             Fx.Burst(transform.position + Vector3.up * (height * 0.6f), new Color(1f, 0.82f, 0.15f), 30);

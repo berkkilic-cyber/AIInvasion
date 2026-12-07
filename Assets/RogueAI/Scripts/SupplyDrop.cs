@@ -282,7 +282,7 @@ namespace RogueAI
             int tank = stats != null ? stats.FullCargoValue : 0;
             int goal = stats != null ? stats.GoalPrice : 0;
             double amount = DropLogic.Payout(Earnings.Best(cfg.windowMinutes), tank, cfg.floorTanks, goal, cfg.maxGoalShare, MinScrap);
-            amount *= Shop.DoubleFactor; // Double Scrap doubles a crate too (the record behind it is kept undoubled)
+            amount *= Streak.Factor * Shop.DoubleFactor; // the daily streak and Double Scrap apply to a crate too (the record behind it is kept without them)
             if (flash) amount *= FlashShare;
             if (reward == Reward.Golden) amount *= GoldenTimes;
             return (int)System.Math.Min(System.Math.Round(amount), int.MaxValue);

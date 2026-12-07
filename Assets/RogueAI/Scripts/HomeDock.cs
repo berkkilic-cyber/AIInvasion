@@ -52,11 +52,11 @@ namespace RogueAI
                 int plain = Mathf.RoundToInt(collector.Unload() * Memory.ScrapValue); // Scrap Sense (MEMORY)
                 int amount = plain;
                 Ads ads = Ads.Instance;
-                if (ads != null) amount = Mathf.RoundToInt(amount * ads.BankMultiplier); // the player's live multiplier pays out here
+                amount = Mathf.RoundToInt(amount * (ads != null ? ads.BankMultiplier : Streak.Factor)); // the player's live multiplier and the daily streak pay out here
                 Wallet.Instance.Add(amount);
                 // The rolling scrap-per-minute measure supply drops are sized by. Kept without
-                // Double Scrap, which doubles the crate itself at the end (not twice over).
-                Earnings.Record(ads != null ? DropLogic.RecordedLoad(plain, ads.BankMultiplier, Shop.DoubleFactor) : plain);
+                // Double Scrap and the daily streak, which the crate itself gets at the end (not twice over).
+                Earnings.Record(ads != null ? DropLogic.RecordedLoad(plain, ads.Multiplier, Shop.DoubleFactor) : plain);
                 if (Shop.Instance != null) Shop.Instance.FillVault(plain); // a share goes into the Scrap Vault too
                 Telemetry.ScrapBanked(amount);
                 Missions.Count("banks");

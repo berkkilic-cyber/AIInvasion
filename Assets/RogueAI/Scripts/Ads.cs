@@ -65,7 +65,8 @@ namespace RogueAI
         /// 1, plus Double Scrap, plus the ad boost. Never a product of the parts.
         /// </summary>
         public float Multiplier => Base + AdBonus;
-        public float BankMultiplier => Multiplier;
+        /// <summary>What a load pays at the dock: the live multiplier with the daily streak added to it.</summary>
+        public float BankMultiplier => Multiplier + Streak.Bonus;
         /// <summary>The total with no ad boost, for a HUD that has no Ads to ask.</summary>
         public static float Standing => Base;
         /// <summary>True once the Ad-Free Pass is owned: offers pay out at once.</summary>
@@ -210,7 +211,7 @@ namespace RogueAI
         public void OfferHaul(int amount, int pieces, int capacity)
         {
             if (amount <= 0 || pieces < capacity * HaulOfferMinFill) return;
-            haulOffer = Mathf.RoundToInt(amount * Shop.DoubleFactor); // a second load, doubled like the first for Double Scrap
+            haulOffer = Mathf.RoundToInt(amount * (Shop.DoubleFactor + Streak.Bonus)); // a second load, with Double Scrap and the daily streak like the first
             haulOfferUntil = Time.time + HaulOfferSeconds;
             if (!Skipped) Telemetry.AdOffered("haul");
         }

@@ -87,7 +87,7 @@ namespace RogueAI
                 if (rates == null || rates.Length == 0) return 0f;
                 PlayerStats stats = PlayerStats.Instance;
                 int form = Mathf.Clamp(stats != null ? stats.Form : 0, 0, rates.Length - 1);
-                return rates[form] * Memory.DronePace * Memory.PodBonus * Shop.DoubleFactor; // Double Scrap doubles drone scrap too
+                return rates[form] * Memory.DronePace * Memory.PodBonus * Streak.Factor * Shop.DoubleFactor; // the daily streak adds to drone scrap, and Double Scrap doubles it
             }
         }
 
