@@ -82,6 +82,9 @@ namespace RogueAI
         float eraseArmedUntil = -1f; // the erase button has to be tapped twice
         string logLine;
         float logUntil;
+        string streakToast;          // today's daily streak line, shown once
+        float streakToastUntil;
+        const float StreakToastSeconds = 4f;
         float shownScrap = -1f;
 
         static bool Portrait => Screen.height > Screen.width;
@@ -211,6 +214,7 @@ namespace RogueAI
             Wallet wallet = Wallet.Instance;
             Collector collector = Collector.Instance;
             if (stats == null || wallet == null || collector == null) return;
+            Streak.Check();
 
             EnsureStyles();
             if (shownScrap < 0f) shownScrap = wallet.Scrap; // no count-up for the saved total at start
@@ -279,11 +283,22 @@ namespace RogueAI
             lowRect = new Rect();
             DrawTargetProgress(scale);
             pillReserve = frenzy != null && frenzy.Inside ? 140f : 120f;
+            // Today's streak line waits for a free screen, so a card at launch does not hide it.
+            if (streakToast == null && !modal && !panelOpen)
+            {
+                streakToast = Streak.TakeToast();
+                if (streakToast != null) streakToastUntil = Time.unscaledTime + StreakToastSeconds;
+            }
             DrawStatus(stats, wallet, collector, left, right, top, width);
             if (boss != null) DrawBossBar(boss, left, top + 92f, width);
             if (ads != null && ads.Multiplier > 1f)
             {
                 DrawBoostPill(ads, right, pillY);
+                pillY += 28f;
+            }
+            if (Streak.Percent > 0)
+            {
+                DrawStreakPill(right, pillY);
                 pillY += 28f;
             }
             if (SupplyDrop.SurgeActive)
@@ -419,7 +434,16 @@ namespace RogueAI
             Flat(strip, BarBack);
             Flat(new Rect(strip.x, strip.y, strip.width * Mathf.Clamp01(goalFrac), strip.height), GoalColor * 0.9f);
 
-            if (Time.time < logUntil && !string.IsNullOrEmpty(logLine))
+            // The daily streak toast: under the scrap counter's column, in the log line's place while it is up.
+            if (streakToast != null && Time.unscaledTime >= streakToastUntil) streakToast = null;
+            if (streakToast != null)
+            {
+                float toastWidth = Mathf.Min(width - pillReserve, pillText.CalcSize(new GUIContent(streakToast)).x + 20f);
+                Rect toastRect = new Rect(left, top + 94f + bossShift, toastWidth, 24f);
+                Fill(toastRect, StreakColor);
+                Shadowed(toastRect, streakToast, pillText);
+            }
+            else if (Time.time < logUntil && !string.IsNullOrEmpty(logLine))
                 Shadowed(new Rect(left, top + 94f + bossShift, width - pillReserve, 44f), "> " + logLine, logText); // clear of the pills at the right
         }
 
@@ -440,7 +464,7 @@ namespace RogueAI
 
             if (collector.Carried > 0)
             {
-                float boost = Ads.Instance != null ? Ads.Instance.BankMultiplier : 1f;
+                float boost = Ads.Instance != null ? Ads.Instance.BankMultiplier : Streak.Factor;
                 Shadowed(new Rect(whole.x, whole.yMax + 2f, whole.width, 24f),
                     "WORTH " + Mathf.RoundToInt(collector.CarriedValue * boost * Memory.ScrapValue).ToString("N0") + " SCRAP", centered);
             }
@@ -1051,6 +1075,16 @@ namespace RogueAI
             Shadowed(r, text, pillText);
         }
 
+        static readonly Color StreakColor = new Color(0.62f, 0.47f, 0.12f);
+
+        /// <summary>The daily streak bonus, always a percentage: under the multiplier at the right.</summary>
+        void DrawStreakPill(float right, float y)
+        {
+            Rect r = new Rect(right - 52f, y, 52f, 24f);
+            Fill(r, StreakColor);
+            Shadowed(r, Strings.Format("streak.label", Streak.Percent), pillText);
+        }
+
         /// <summary>The same place, or under the boost when both run.</summary>
         void DrawSurgePill(float right, float y)
         {
@@ -1341,6 +1375,7 @@ namespace RogueAI
                     stats.ResetAll();
                     wallet.ResetAll();
                     Earnings.Reset();
+                    Streak.Reset();
                     SupplyDrop.ResetWaits();
                     if (Shop.Instance != null) Shop.Instance.ResetAll();
                     Balance.ResetProgress();
