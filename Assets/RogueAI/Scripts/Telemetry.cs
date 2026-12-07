@@ -362,12 +362,12 @@ namespace RogueAI
         /// <summary>A supply drop was put in front of the player. Kind is "pad" or "flash"; reward "scrap", "golden" or "surge" (amount 0).</summary>
         public static void SupplyDropOffered(string kind, string reward, int amount)
         {
-            Send(new CustomEvent("supply_drop_offered") { { "kind", kind }, { "reward", reward }, { "amount", amount }, { "form", PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0 } });
+            Send(new CustomEvent("supply_drop_offered") { { "kind", kind }, { "reward_kind", reward }, { "amount", amount }, { "form", PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0 } });
         }
 
         public static void SupplyDropClaimed(string kind, string reward, int amount)
         {
-            Send(new CustomEvent("supply_drop_claimed") { { "kind", kind }, { "reward", reward }, { "amount", amount }, { "form", PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0 } });
+            Send(new CustomEvent("supply_drop_claimed") { { "kind", kind }, { "reward_kind", reward }, { "amount", amount }, { "form", PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0 } });
         }
 
         public static void AwayCollected(int amount, float hours, bool doubled)
@@ -406,7 +406,7 @@ namespace RogueAI
         /// <summary>Kind is "daily" or "goal".</summary>
         public static void MissionCompleted(string mission, string kind, string reward)
         {
-            Send(new CustomEvent("mission_completed") { { "mission", mission }, { "kind", kind }, { "reward", reward } });
+            Send(new CustomEvent("mission_completed") { { "mission", mission }, { "kind", kind }, { "reward_kind", reward } });
         }
 
         /// <summary>Method is "ad", or "free" for owners of the Ad-Free Pass.</summary>
