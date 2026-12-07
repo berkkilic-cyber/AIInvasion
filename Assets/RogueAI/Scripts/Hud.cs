@@ -258,6 +258,21 @@ namespace RogueAI
             shownBoss = boss;
             float pillY = top + 92f + bossShift; // the row under the status: log line at the left, timers at the right
             hudBottom = pillY + 30f;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (Showcase.HideHud)
+            {
+                // Footage mode: no bars, buttons or panels; what floats over things in the world stays.
+                DrawHurt(scale);
+                if (!Showcase.HideWorldLabels)
+                {
+                    DrawLevelTags(scale);
+                    DrawHitNumbers(scale);
+                    DrawTargetProgress(scale);
+                    if (Drones.Count > 0 && !HomeDock.PlayerInRange) DrawStorage(scale);
+                }
+                return;
+            }
+#endif
             DrawHurt(scale);
             if (!modal && !panelOpen) DrawLevelTags(scale);
             if (!modal && !panelOpen) DrawHitNumbers(scale);

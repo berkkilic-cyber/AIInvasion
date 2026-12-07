@@ -77,6 +77,22 @@ namespace RogueAI
                 wantPos = FieldPosition(wantRot, WantedExtraZoom());
             }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (Showcase.Camera)
+            {
+                // Footage mode: closer and lower, aimed at the middle of the body.
+                int form = PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0;
+                float height = FormHeight[Mathf.Clamp(form, 0, FormHeight.Length - 1)];
+                float distance = HomeDock.PlayerInRange
+                    ? (workshopOffset * (1f + workshopZoomPerForm * form + (form >= 4 ? workshopZoomWarMachine : 0f))).magnitude * 0.85f
+                    : (offset * (Zoom() * WantedExtraZoom())).magnitude * Showcase.Closer;
+                wantRot = Quaternion.Euler(HomeDock.PlayerInRange ? Mathf.Min(Showcase.Pitch, 36f) : Showcase.Pitch, 0f, 0f);
+                float fov = cam != null ? cam.fieldOfView : 60f;
+                float lift = distance * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * (HomeDock.PlayerInRange ? Showcase.DockLift : Showcase.Lift);
+                wantPos = target.position + Vector3.up * Mathf.Max(0.3f, height * 0.5f) - (wantRot * Vector3.forward) * distance - (wantRot * Vector3.up) * lift;
+            }
+#endif
+
             // Every change (a new form, a longer Range, another room, on and off the dock) eases
             // in: 95% of the way after smoothSeconds.
             float k = Mathf.Clamp01(3f / Mathf.Max(0.05f, Balance.Data.camera.smoothSeconds) * Time.deltaTime);
