@@ -25,7 +25,6 @@ namespace RogueAI
         // ---- Balance ----
         /// <summary>What each rung of the ladder adds to the scrap multiplier.</summary>
         static readonly float[] BoostSteps = { 0.5f, 1f, 1.5f, 2f };
-        const float HaulOfferEvery = 240f;     // at most one bonus haul offer in this long
         public const float BoostDuration = 300f;
         const float KeepPromptSeconds = 5f;    // how long the "don't lose your multiplier" popup stays up
         const float KeepPendingSeconds = 30f;  // how long it waits for a free screen before giving up
@@ -44,7 +43,6 @@ namespace RogueAI
 
         int haulOffer;
         float haulOfferUntil;
-        float nextHaulOffer;
 
         bool reviveUsed;
         System.Action onRevive, onDecline;
@@ -211,8 +209,7 @@ namespace RogueAI
         /// <summary>Called by the dock after a load is banked, with the load's plain value (no multiplier).</summary>
         public void OfferHaul(int amount, int pieces, int capacity)
         {
-            if (amount <= 0 || pieces < capacity * HaulOfferMinFill || Time.time < nextHaulOffer) return;
-            nextHaulOffer = Time.time + HaulOfferEvery;
+            if (amount <= 0 || pieces < capacity * HaulOfferMinFill) return;
             haulOffer = Mathf.RoundToInt(amount * Shop.DoubleFactor); // a second load, doubled like the first for Double Scrap
             haulOfferUntil = Time.time + HaulOfferSeconds;
             if (!Skipped) Telemetry.AdOffered("haul");
