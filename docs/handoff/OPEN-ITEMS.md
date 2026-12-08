@@ -31,7 +31,7 @@ As of 8 December 2026.
 - A phone clock set forward shortens the supply drop wait. Nothing guards against it. (A clock set back is handled, for drops and for the streak.)
 - `Hud.cs` is one very large immediate-mode file. Changes there are easy to get wrong; look at the screen after any change.
 - The top-level `README.md` describes the first prototype and is out of date.
-- GitHub's default branch is `v1.2` (renamed from `v1.2` on 8 December). `main` holds only the first check-in and is not used.
+- GitHub's default branch is `v1.2` (renamed from `v1.1` on 8 December). `main` holds only the first check-in and is not used.
 
 ## "What do you want to work on?" Ready-made first messages
 
