@@ -4,7 +4,7 @@ As of 8 December 2026.
 
 ## State
 
-- Branch `v1.1` is on GitHub and matches this Mac. Working tree clean apart from files kept out of git on purpose.
+- Branch `v1.2` is on GitHub and matches this Mac. Working tree clean apart from files kept out of git on purpose.
 - Version 1.2.0, build 14. Archive made from commit `4f01f42`: `Builds/Robovore-14.xcarchive` (on the Mac only). **Not uploaded.**
 - 34 EditMode tests pass.
 - Nothing in 1.2.0 has been run on a phone.
@@ -31,7 +31,7 @@ As of 8 December 2026.
 - A phone clock set forward shortens the supply drop wait. Nothing guards against it. (A clock set back is handled, for drops and for the streak.)
 - `Hud.cs` is one very large immediate-mode file. Changes there are easy to get wrong; look at the screen after any change.
 - The top-level `README.md` describes the first prototype and is out of date.
-- GitHub's default branch is `main`, which holds only the first check-in. All work is on `v1.1`. Merging or changing the default is the owner's call.
+- GitHub's default branch is `v1.2` (renamed from `v1.2` on 8 December). `main` holds only the first check-in and is not used.
 
 ## "What do you want to work on?" Ready-made first messages
 
@@ -64,5 +64,5 @@ Build 14 has been on TestFlight for <N> days. Here are the exports from the Unit
 
 **F. Housekeeping**
 ```
-Bring the top-level README.md up to date with the game as it is in 1.2.0, and tell me whether main should be moved to v1.1. Do not change branches or push without asking.
+Bring the top-level README.md up to date with the game as it is in 1.2.0. Do not push without asking.
 ```

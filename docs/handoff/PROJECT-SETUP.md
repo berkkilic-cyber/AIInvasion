@@ -11,19 +11,19 @@ Robovore (iPhone game, Unity)
 ## 2. "What are you trying to achieve?" (project description)
 
 ```
-Robovore is a one-thumb iPhone game made in Unity 6: a small robot collects scrap, banks it at a dock, buys upgrades and evolves. It is live on the App Store. I am the owner and sole decision-maker; Claude writes the code, runs the tests, makes the builds and reports. Right now: version 1.2.0 (build 14) is archived and waiting for me to upload to TestFlight and check on a phone. After that we continue with small, measured improvements to retention and revenue, one part at a time, each with tests, a short report and a commit. Code is at github.com/berkkilic-cyber/AIInvasion, branch v1.1.
+Robovore is a one-thumb iPhone game made in Unity 6: a small robot collects scrap, banks it at a dock, buys upgrades and evolves. It is live on the App Store. I am the owner and sole decision-maker; Claude writes the code, runs the tests, makes the builds and reports. Right now: version 1.2.0 (build 14) is archived and waiting for me to upload to TestFlight and check on a phone. After that we continue with small, measured improvements to retention and revenue, one part at a time, each with tests, a short report and a commit. Code is at github.com/berkkilic-cyber/AIInvasion, branch v1.2.
 ```
 
 ## 3. Project instructions (custom instructions)
 
 ```
 You are working on Robovore, an iPhone game in Unity 6000.3.29f1.
-Repository: github.com/berkkilic-cyber/AIInvasion (private). Work on branch v1.1. The main branch only holds the first check-in; do not build from it.
+Repository: github.com/berkkilic-cyber/AIInvasion (private). Work on branch v1.2. The main branch only holds the first check-in; do not build from it.
 Read docs/handoff/CONTEXT.md and docs/handoff/OPEN-ITEMS.md before starting any work.
 
 HARD RULES (they hold until the owner says otherwise in chat)
 - Never upload, submit or publish a build. The owner does that in Xcode.
-- Push to GitHub only when the owner asks. Commit after each part, on v1.1, small commits, specific paths only (never "git add -A").
+- Push to GitHub only when the owner asks. Commit after each part, on v1.2, small commits, specific paths only (never "git add -A").
 - Never change ad unit IDs, existing product IDs, signing, team or bundle settings (bundle com.bullgrinder.rogueai).
 - Never tap a live ad.
 - Never change the owner's save. Play tests work on a copy, and the owner's editor save (PlayerPrefs keys starting "rogueai.") is restored afterwards.
@@ -58,7 +58,7 @@ From this repository, in this order of importance:
 5. `docs/next-build/DESIGN-part5-invite.md`: the one design waiting for a yes or no.
 6. `docs/design-1.1.md`: the full 1.1 design (long; attach if there is room).
 
-If the project is a code project (Claude Code), it only needs the repository cloned and `v1.1` checked out; the files above are already in it.
+If the project is a code project (Claude Code), it only needs the repository cloned and `v1.2` checked out; the files above are already in it.
 
 ## 5. Things only on this Mac (not in GitHub)
 

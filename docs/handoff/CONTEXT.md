@@ -1,6 +1,6 @@
 # Robovore: context for a new session
 
-Written 8 December 2026, at commit `4f01f42` plus this handoff folder, branch `v1.1`.
+Written 8 December 2026, at commit `4f01f42` plus this handoff folder, branch `v1.2`.
 
 ## The game
 
@@ -18,7 +18,7 @@ Money: rewarded ads (scrap multiplier ladder, supply drops, bonus haul, revive, 
 | App Store id | 6840931589 |
 | Version in the project | 1.2.0, build 14 |
 | Unity | 6000.3.29f1 |
-| Repository | `github.com/berkkilic-cyber/AIInvasion`, private, branch `v1.1` |
+| Repository | `github.com/berkkilic-cyber/AIInvasion`, private, branch `v1.2` |
 | Local path | `/Users/berkkilic/AIInvasion` |
 
 ## How the code is laid out
