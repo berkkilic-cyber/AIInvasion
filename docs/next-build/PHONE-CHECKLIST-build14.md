@@ -38,6 +38,13 @@ Never tap a live ad. Use a registered test device, or buy the Ad-Free Pass in sa
 22. A drone storage holding more than the new cap keeps what it has.
 23. A player who already owned a drone does not get the free one.
 
+## D. Daily streak and bonus haul (added 8 December)
+
+24. **First open of a day:** a gold line at the top left for 4 seconds, "Day 1 streak: +1% scrap", after any card has closed. It has no button and does not pause the game. A second open the same day shows nothing.
+25. **Streak label:** a small gold "+1%" under the SCRAP multiplier pill. Never written as a multiplier.
+26. **Next day:** "Day 2 streak: +2% scrap", and the label reads "+2%". `daily_streak` arrives in `development` with `day`, `bonus_pct`, `change`.
+27. **Bonus haul:** every load banked at least 70% full is followed by the second-load offer, with no wait between offers.
+
 ## What has never been checked on a phone
 
 Notifications, the tracking answer, the development environment, the carried-over crate wait, and frame rate with drones and in a crowded fight. Everything else on this list was checked in the editor or by tests only.

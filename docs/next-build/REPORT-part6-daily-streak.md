@@ -51,4 +51,4 @@ The earnings record that sizes supply drops is kept without the streak, as it is
 
 - The toast on screen, and the look of both pieces on a phone.
 - No balance run, as agreed. At the cap this is +30% on every source for daily players.
-- `Builds/Robovore-14.xcarchive` was made before this part and before the bonus-haul change.
+- `Builds/Robovore-14.xcarchive` was remade on 8 December from `4f01f42`, so it includes this part and the bonus-haul change. Not uploaded.
