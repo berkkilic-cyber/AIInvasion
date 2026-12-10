@@ -103,8 +103,12 @@ namespace RogueAI
             }
         }
 
-        /// <summary>The bonus as a part of the scrap multiplier: 0.07 for +7%. It is added to the other bonuses.</summary>
-        public static float Bonus => Percent / 100f;
+        /// <summary>
+        /// The bonus as a part of the scrap multiplier: 0.07 for +7%. It is added to the other
+        /// bonuses. Since 1.3 it also carries the finished-sector bonus (Sectors.ClearedBonus),
+        /// which is paid everywhere the streak is, in the same additive way.
+        /// </summary>
+        public static float Bonus => Percent / 100f + Sectors.ClearedBonus;
 
         /// <summary>For a source with no other bonus: 1.07 for +7%.</summary>
         public static float Factor => 1f + Bonus;

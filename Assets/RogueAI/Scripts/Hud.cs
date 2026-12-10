@@ -74,6 +74,7 @@ namespace RogueAI
         bool settingsOpen;
         bool missionsOpen;
         bool logsOpen;              // the LOGS list (1.3)
+        bool travelOpen;            // the TRAVEL list (1.3)
         float logsScroll;
         float hudBottom;  // level tags keep out of the status rows above this line
         float pillReserve = 120f; // room kept free at the right of the log line for the widest pill showing
@@ -200,7 +201,7 @@ namespace RogueAI
             if (Ads.Instance != null && Ads.Instance.Modal) return true;
             if (Shop.Instance != null && Shop.Instance.Open) return true;
             if (Instance.settingsOpen || Instance.missionsOpen || Instance.logsOpen || Rating.Showing != Rating.Stage.Hidden) return true;
-            if (Story.DoorCardUp) return true;
+            if (Story.DoorCardUp || Story.TravelCardUp || Instance.travelOpen) return true;
             if (FrenzyRoom.Instance != null && FrenzyRoom.Instance.CardUp) return true;
             if (Drones.CardUp || (Shop.Instance != null && Shop.Instance.OfferUp >= 0)) return true;
             if (Instance.resetRect.Contains(p) || Instance.shopRect.Contains(p) || Instance.missionsRect.Contains(p)) return true;
@@ -261,12 +262,13 @@ namespace RogueAI
             if (offer) settingsOpen = missionsOpen = shop.Open = false;
             shopOpen &= !offer;
             // The exit door's card (1.3): the robot is at the door, so nothing else is open.
-            bool doorCard = Story.DoorCardUp && !modal && !away && !rating && !frenzyCard && !offer;
-            if (doorCard) settingsOpen = missionsOpen = logsOpen = false;
+            bool doorCard = (Story.DoorCardUp || Story.TravelCardUp) && !modal && !away && !rating && !frenzyCard && !offer;
+            if (doorCard) settingsOpen = missionsOpen = logsOpen = travelOpen = false;
             if (doorCard && shop != null) shop.Open = false;
             shopOpen &= !doorCard;
-            if (modal || away || offer || rating || frenzyCard) logsOpen = false;
-            bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating || frenzyCard || away || offer || doorCard || logsOpen;
+            if (modal || away || offer || rating || frenzyCard) logsOpen = travelOpen = false;
+            if (!HomeDock.PlayerInRange) travelOpen = false;
+            bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating || frenzyCard || away || offer || doorCard || logsOpen || travelOpen;
             PanelOpen = panelOpen;
             shownBoss = boss;
             float pillY = top + 92f + bossShift; // the row under the status: log line at the left, timers at the right
@@ -331,7 +333,9 @@ namespace RogueAI
             else if (rating) DrawRating(Screen.width / scale, Screen.height / scale); // alone: nothing under it to tap by mistake
             else if (frenzyCard) DrawFrenzyCard(frenzy, stats, collector, Screen.width / scale, Screen.height / scale);
             else if (offer) DrawOffer(shop, Screen.width / scale, Screen.height / scale);
+            else if (doorCard && Story.TravelCardUp) DrawDoorTravelCard(Screen.width / scale, Screen.height / scale);
             else if (doorCard) DrawExitCard(Screen.width / scale, Screen.height / scale);
+            else if (travelOpen) DrawTravel(Screen.width / scale, Screen.height / scale);
             else if (logsOpen) DrawLogs(Screen.width / scale, Screen.height / scale);
             else if (settingsOpen) DrawSettings(stats, wallet, Screen.width / scale, Screen.height / scale);
             else if (shopOpen) DrawShop(shop, Screen.width / scale, Screen.height / scale);
@@ -351,7 +355,7 @@ namespace RogueAI
 
             // Top row: scrap at the left, the three buttons small at the right.
             const float buttonHeight = 26f;
-            bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen && !missionsOpen && !logsOpen && !Story.DoorCardUp
+            bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen && !missionsOpen && !logsOpen && !travelOpen && !Story.DoorCardUp && !Story.TravelCardUp
                 && Rating.Showing == Rating.Stage.Hidden && (FrenzyRoom.Instance == null || !FrenzyRoom.Instance.CardUp) && !Drones.CardUp
                 && (Shop.Instance == null || Shop.Instance.OfferUp < 0);
             resetRect = new Rect(right - 78f, top + 2f, 78f, buttonHeight);
@@ -657,7 +661,7 @@ namespace RogueAI
                 if (Memory.Shown((Memory.Up)i)) tiles++;
             float ph = memoryTab
                 ? headerHeight + MemoryNoteHeight + TileHeight * ((tiles + 1) / 2) + 6f
-                : headerHeight + 8f + RowHeight * (PlayerStats.StatCount + 2 + (Memory.ForgeOpen ? 1 : 0)) + 4f;
+                : headerHeight + 8f + RowHeight * (PlayerStats.StatCount + 2 + (Memory.ForgeOpen ? 1 : 0) + (Sectors.CanTravel ? 1 : 0)) + 4f;
             Rect body = new Rect(left + (width - pw) * 0.5f, bottom - ph, pw, ph);
 
             // The ad offer sits on top of the panel.
@@ -740,6 +744,15 @@ namespace RogueAI
             }
 
             DrawEvolveRow(stats, wallet, y);
+            y += RowHeight;
+
+            // TRAVEL (1.3): once a second sector is open, the other sector and a way there.
+            if (Sectors.CanTravel)
+            {
+                int other = Sectors.Current == Sectors.Lab ? Sectors.Factory : Sectors.Lab;
+                if (DrawRow(y, CoreColor, null, "", Strings.Get("sector.travel.name"), "", Sectors.Line(other), CoreColor, Strings.Get("sector.travel.button"), true))
+                    travelOpen = true;
+            }
         }
 
         // ---------- Back from a break: what the drones collected ----------
@@ -909,7 +922,9 @@ namespace RogueAI
         {
             Rect note = new Rect(body.x + 10f, body.y + headerHeight, body.width - 20f, MemoryNoteHeight);
             GUI.contentColor = Tint(CoreColor);
-            GUI.Label(note, "These stay with you forever.", small);
+            // Finished sectors (1.3): their bonus is permanent, so it is listed here.
+            int cleared = Sectors.ClearedBonusPercent;
+            GUI.Label(note, cleared > 0 ? Strings.Format("memory.cleared", cleared) : "These stay with you forever.", small);
             GUI.contentColor = Color.white;
 
             // Once a day: a core for an ad.
@@ -2011,6 +2026,82 @@ namespace RogueAI
             }
         }
 
+        /// <summary>The TRAVEL list (1.3): every open sector with its form and level, and GO for the others.</summary>
+        void DrawTravel(float screenWidth, float screenHeight)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0f, 0f, screenWidth, screenHeight), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            const float rowHeight = 64f;
+            float w = Mathf.Min(screenWidth - 24f, 430f);
+            float h = 46f + 10f + rowHeight * Sectors.Count + 8f + 46f + 14f;
+            Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
+            Fill(card, PanelColor);
+            Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), Strings.Get("sector.travel.title"), header);
+
+            float y = card.y + 56f;
+            for (int s = Sectors.Lab; s <= Sectors.Count; s++, y += rowHeight)
+            {
+                Rect row = new Rect(card.x + 8f, y, w - 16f, 58f);
+                Fill(row, CardColor);
+                bool open = Sectors.IsUnlocked(s);
+                GUI.contentColor = Tint(open ? TextColor : DimText);
+                GUI.Label(new Rect(row.x + 12f, row.y + 5f, row.width - 134f, 24f), Sectors.Name(s).ToUpper(), small);
+                GUI.contentColor = Tint(DimText);
+                GUI.Label(new Rect(row.x + 12f, row.y + 29f, row.width - 134f, 24f),
+                    open ? Sectors.FormName(s, Sectors.FormOf(s)) + "  LV " + Sectors.LevelOf(s) : Strings.Get("sector.locked"), small);
+                GUI.contentColor = Color.white;
+
+                Rect button = new Rect(row.xMax - 114f, row.y + 8f, 106f, row.height - 16f);
+                if (s == Sectors.Current)
+                {
+                    Fill(button, CannotBuyColor);
+                    GUI.contentColor = Tint(DimText);
+                    GUI.Label(button, Strings.Get("sector.here"), chip);
+                    GUI.contentColor = Color.white;
+                }
+                else if (open)
+                {
+                    GUI.backgroundColor = Tint(BuyColor);
+                    if (Press(button, Strings.Get("sector.travel.button"), buy))
+                    {
+                        travelOpen = false;
+                        Sectors.Travel(s);
+                    }
+                    GUI.backgroundColor = Color.white;
+                }
+            }
+
+            GUI.backgroundColor = Tint(CardColor);
+            if (Press(new Rect(card.x + 20f, y + 8f, w - 40f, 46f), Strings.Get("story.list.close"), buy)) travelOpen = false;
+            GUI.backgroundColor = Color.white;
+        }
+
+        /// <summary>The lab's open exit door, once the factory exists: GO takes the robot through.</summary>
+        void DrawDoorTravelCard(float screenWidth, float screenHeight)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0f, 0f, screenWidth, screenHeight), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            float w = Mathf.Min(screenWidth - 40f, 360f);
+            Rect card = new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 118f, w, 236f);
+            Fill(card, PanelColor);
+            Fill(new Rect(card.x, card.y, w, 46f), GoalColor * 0.8f);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), Strings.Get("exit.travel.title"), header);
+            GUI.Label(new Rect(card.x, card.y + 58f, w, 28f), Strings.Get("exit.travel.line"), centered);
+
+            GUI.backgroundColor = Tint(BuyColor);
+            if (Press(new Rect(card.x + 20f, card.y + 98f, w - 40f, 58f), Strings.Get("sector.travel.button"), buy)) Story.GoThroughDoor();
+            GUI.backgroundColor = Tint(CardColor);
+            if (Press(new Rect(card.x + 20f, card.y + 166f, w - 40f, 54f), Strings.Get("exit.card.later"), buy)) Story.NotYet();
+            GUI.backgroundColor = Color.white;
+        }
+
         /// <summary>A War Machine at the exit door: "EXIT UNSEALED. Leave the lab?" with OPEN and NOT YET.</summary>
         void DrawExitCard(float screenWidth, float screenHeight)
         {
@@ -2043,11 +2134,30 @@ namespace RogueAI
             if (stats.IsFinalForm)
             {
                 // Nothing is left to evolve into: the row points at the sealed exit in the Foundry.
-                // Once the door is open (1.3) it points at the factory instead.
-                bool open = Story.ExitOpen && !Balance.Data.story.factoryAvailable;
-                name = Strings.Get(open ? "dock.factory.name" : "dock.escape.name");
-                detail = Strings.Get(open ? "dock.factory.detail" : "dock.escape.detail");
-                buttonText = Strings.Get("dock.escape.button");
+                // Once the door is open (1.3) it points at the factory instead; in the factory, at the military base.
+                if (!Sectors.InLab)
+                {
+                    name = Strings.Get("dock.military.name");
+                    detail = Strings.Get("dock.military.detail");
+                    buttonText = Strings.Get("dock.escape.button");
+                }
+                else if (Story.ExitOpen && Balance.Data.story.factoryAvailable)
+                {
+                    name = Strings.Get("dock.factory.go.name");
+                    detail = Strings.Get("dock.factory.go.detail");
+                    buttonText = Strings.Get("sector.travel.button");
+                    enabled = true;
+                    if (DrawRow(y, GoalColor, null, (stats.Form + 1).ToString(), name, "", detail, GoalColor, buttonText, enabled))
+                        Sectors.EnterFactory();
+                    return;
+                }
+                else
+                {
+                    bool open = Story.ExitOpen;
+                    name = Strings.Get(open ? "dock.factory.name" : "dock.escape.name");
+                    detail = Strings.Get(open ? "dock.factory.detail" : "dock.escape.detail");
+                    buttonText = Strings.Get("dock.escape.button");
+                }
             }
             else if (!stats.EvolveReady)
             {

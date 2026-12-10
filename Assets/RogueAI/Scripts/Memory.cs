@@ -112,7 +112,7 @@ namespace RogueAI
         /// Head Start only matters to a game that starts over, and nothing starts one until
         /// ESCAPE exists. Until then it is not listed, and a save that bought it gets its cores back.
         /// </summary>
-        static readonly bool HeadStartOnSale = false;
+        static readonly bool HeadStartOnSale = true; // 1.3: a new sector starts over, with these levels
 
         /// <summary>The drones' own upgrades are only listed once a drone is owned.</summary>
         public static bool Shown(Up up)
@@ -268,7 +268,10 @@ namespace RogueAI
 
         // ---------- Earning ----------
 
-        static bool Flag(string name) => PlayerPrefs.GetInt(FlagKey + name, 0) != 0;
+        /// <summary>The lab keeps its 1.1 flags; another sector's evolutions, bosses and stages pay their own cores (1.3).</summary>
+        static string FlagName(string name) => Sectors.InLab ? name : "s" + Sectors.Current + "." + name;
+
+        static bool Flag(string name) => PlayerPrefs.GetInt(FlagKey + FlagName(name), 0) != 0;
 
         /// <summary>
         /// Hands out every core that is owed and not yet given: one per form reached, one per
@@ -287,20 +290,20 @@ namespace RogueAI
             for (int form = 1; form <= stats.Form; form++)
                 if (!Flag("evo." + form))
                 {
-                    PlayerPrefs.SetInt(FlagKey + "evo." + form, 1);
+                    PlayerPrefs.SetInt(FlagKey + FlagName("evo." + form), 1);
                     evolutions++;
                 }
             foreach (EnemyDef def in Balance.Data.enemies)
                 if (def.IsBoss && Balance.BossDefeats(def.name) > 0 && !Flag("boss." + Balance.Id(def.name)))
                 {
-                    PlayerPrefs.SetInt(FlagKey + "boss." + Balance.Id(def.name), 1);
+                    PlayerPrefs.SetInt(FlagKey + FlagName("boss." + Balance.Id(def.name)), 1);
                     bosses++;
                 }
-            int paidStage = PlayerPrefs.GetInt(FlagKey + "stage", 0);
+            int paidStage = PlayerPrefs.GetInt(FlagKey + FlagName("stage"), 0);
             if (FrenzyRoom.BestStage > paidStage)
             {
                 stages = FrenzyRoom.BestStage - paidStage;
-                PlayerPrefs.SetInt(FlagKey + "stage", FrenzyRoom.BestStage);
+                PlayerPrefs.SetInt(FlagKey + FlagName("stage"), FrenzyRoom.BestStage);
             }
 
             int total = evolutions + bosses + stages;

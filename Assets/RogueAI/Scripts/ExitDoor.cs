@@ -28,7 +28,7 @@ namespace RogueAI
         public void Init()
         {
             if (Opening != null) Opening.SetActive(false);
-            if (Story.ExitOpen) ShowOpen();
+            if (Story.ExitOpen && Sectors.InLab) ShowOpen(); // in the factory this door is the military exit: shut
         }
 
         void OnDisable()

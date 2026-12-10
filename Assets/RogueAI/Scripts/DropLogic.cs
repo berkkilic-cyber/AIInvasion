@@ -82,7 +82,7 @@ namespace RogueAI
     /// </summary>
     public static class Earnings
     {
-        const string Key = "rogueai.earn.minutes";
+        static string Key => Sectors.Key("rogueai.earn.minutes"); // per sector (1.3)
 
         static List<int> minutes;   // closed minutes, oldest first
         static int current;         // the minute now running
@@ -123,6 +123,14 @@ namespace RogueAI
             List<int> list = new List<int>(Minutes);
             list.Add(current);
             return DropLogic.BestWindow(list, window);
+        }
+
+        /// <summary>Travel (1.3): the next sector's record is read from its own key.</summary>
+        public static void Forget()
+        {
+            minutes = null;
+            current = 0;
+            seconds = 0f;
         }
 
         public static void Reset()

@@ -157,6 +157,7 @@ namespace RogueAI
             SendStreak();
             StartIfNeeded();
             playSeconds = PlaySeconds + deltaTime;
+            Sectors.AddPlayTime(deltaTime);
             if (playSeconds - savedAt >= SaveEvery)
             {
                 savedAt = playSeconds;
@@ -280,6 +281,28 @@ namespace RogueAI
         public static bool StoryLogUnlocked(string log, int count, int form, bool backfill)
         {
             return Send(new CustomEvent("story_log_unlocked") { { "log", log }, { "count", count }, { "form", form }, { "backfill", backfill } });
+        }
+
+        // ---------- Sectors (1.3): new events only, the 1.1 ones keep their fields ----------
+
+        public static void SectorEntered(int sector, bool first, int formInLab, int playMinutes)
+        {
+            Send(new CustomEvent("sector_entered") { { "sector", sector }, { "first", first }, { "form_in_lab", formInLab }, { "play_minutes", playMinutes } });
+        }
+
+        public static void SectorFormReached(int sector, int form, int minutesInSector)
+        {
+            Send(new CustomEvent("sector_form_reached") { { "sector", sector }, { "form", form }, { "minutes_in_sector", minutesInSector } });
+        }
+
+        public static void SectorBossDefeated(int sector, string boss, bool first, int robotLevel)
+        {
+            Send(new CustomEvent("sector_boss_defeated") { { "sector", sector }, { "boss", boss }, { "first", first }, { "robot_level", robotLevel } });
+        }
+
+        public static void SectorTravel(int from, int to)
+        {
+            Send(new CustomEvent("sector_travel") { { "from", from }, { "to", to } });
         }
 
         /// <summary>The exit door was opened (1.3).</summary>

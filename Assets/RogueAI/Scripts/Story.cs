@@ -172,6 +172,7 @@ namespace RogueAI
         static float nextCheck;
         static readonly List<Pending> unsent = new List<Pending>();
         static float nextSend;
+        static bool goToFactory;
 
         public static StoryBook Book
         {
@@ -251,7 +252,12 @@ namespace RogueAI
                 CheckNow(stats);
             }
 
-            Showing = Book.Queue.Tick(Time.unscaledDeltaTime, blocked || DoorCardUp);
+            Showing = Book.Queue.Tick(Time.unscaledDeltaTime, blocked || DoorCardUp || TravelCardUp);
+            if (goToFactory && Showing == null && Book.Queue.Waiting == 0)
+            {
+                goToFactory = false;
+                Sectors.EnterFactory();
+            }
         }
 
         static void CheckNow(PlayerStats stats)
@@ -266,10 +272,11 @@ namespace RogueAI
             return new StoryLogic.Facts
             {
                 booted = readyAt >= 0f && Time.unscaledTime - readyAt >= Balance.Data.story.bootDelaySeconds,
-                form = stats.Form,
+                // The sector 1 logs follow the lab's progress, wherever the robot is (1.3).
+                form = Sectors.InLab ? stats.Form : Sectors.FormOf(Sectors.Lab),
                 coresEarned = Memory.Earned,
                 exitOpen = Book.ExitOpen,
-                bossDefeats = Balance.BossDefeats
+                bossDefeats = name => Balance.BossDefeatsIn(Sectors.Lab, name)
             };
         }
 
@@ -310,19 +317,34 @@ namespace RogueAI
         /// <summary>Raised when OPEN is pressed: the arena plays the door, then calls DoorOpened.</summary>
         public static event System.Action DoorOpening;
 
-        /// <summary>From the arena, each time the robot is checked at the door.</summary>
+        /// <summary>The open door's card, once the factory exists: "Go to the factory?" (1.3).</summary>
+        public static bool TravelCardUp { get; private set; }
+
+        /// <summary>From the arena, each time the robot is checked at the lab's exit door.</summary>
         public static void AtDoor(bool atDoor, bool farFromDoor, bool finalForm)
         {
             if (farFromDoor) DeclinedHere = false;
             bool show = StoryLogic.ShowDoorCard(finalForm, atDoor, ExitOpen, Opening, DeclinedHere);
             if (show) DoorCardUp = true;
             else if (!atDoor) DoorCardUp = false;
+
+            bool travel = atDoor && ExitOpen && !Opening && !DeclinedHere && Balance.Data.story.factoryAvailable && !Sectors.Travelling;
+            if (travel) TravelCardUp = true;
+            else if (!atDoor) TravelCardUp = false;
         }
 
         public static void NotYet()
         {
             DoorCardUp = false;
+            TravelCardUp = false;
             DeclinedHere = true;
+        }
+
+        /// <summary>GO on the open door's card.</summary>
+        public static void GoThroughDoor()
+        {
+            TravelCardUp = false;
+            Sectors.EnterFactory();
         }
 
         public static void Open()
@@ -347,7 +369,7 @@ namespace RogueAI
             Book.Say(Strings.Get("story.exit.1"));
             Book.Say(Strings.Get("story.exit.2"));
             Book.Say(Strings.Get("story.exit.3"));
-            if (Balance.Data.story.factoryAvailable) Sectors.EnterFactory();
+            if (Balance.Data.story.factoryAvailable) goToFactory = true; // once the lines have been read
             else Book.Say(Strings.Get("story.exit.factory_soon"));
         }
 
@@ -362,7 +384,7 @@ namespace RogueAI
             Book.Queue.Clear();
             began = false;
             oldSave = false;
-            DoorCardUp = Opening = DeclinedHere = false;
+            DoorCardUp = TravelCardUp = Opening = DeclinedHere = false;
         }
     }
 }

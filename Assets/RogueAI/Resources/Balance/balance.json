@@ -66,13 +66,17 @@
     "lossPerMissedDay": 3
   },
 
+  "sectors": {
+    "clearedBonusPercent": 25
+  },
+
   "story": {
     "logSeconds": 7,
     "lineSeconds": 4.5,
     "gapSeconds": 1.5,
     "bootDelaySeconds": 3,
     "doorOpenSeconds": 1.5,
-    "factoryAvailable": false,
+    "factoryAvailable": true,
     "logs": [
       { "id": "boot", "trigger": "boot" },
       { "id": "form2", "trigger": "form", "value": "1" },

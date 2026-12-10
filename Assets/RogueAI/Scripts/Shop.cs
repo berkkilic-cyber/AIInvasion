@@ -94,6 +94,8 @@ namespace RogueAI
         public static float DoubleFactor => Instance != null && Instance.DoubleScrap ? 2f : 1f;
 
         StoreController store;
+        // Travel (1.3) builds the scene again: the store connection made at launch is kept and reused.
+        static StoreController connectedStore;
         readonly string[] prices = new string[ProductCount];
         bool restoring;
         bool fetchRetried;
@@ -154,7 +156,8 @@ namespace RogueAI
         {
             try
             {
-                store = UnityIAPServices.StoreController();
+                bool reused = connectedStore != null;
+                store = reused ? connectedStore : UnityIAPServices.StoreController();
                 store.OnProductsFetched += ProductsFetched;
                 store.OnProductsFetchFailed += ProductsFetchFailed;
                 store.OnPurchasesFetched += PurchasesFetched;
@@ -162,7 +165,11 @@ namespace RogueAI
                 store.OnPurchaseFailed += PurchaseFailed;
                 store.OnPurchaseDeferred += PurchaseDeferred;
 
-                await store.Connect();
+                if (!reused)
+                {
+                    await store.Connect();
+                    connectedStore = store;
+                }
                 Fetch(false);
             }
             catch (System.Exception e)

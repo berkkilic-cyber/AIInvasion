@@ -7,7 +7,7 @@ namespace RogueAI
     {
         public static Wallet Instance { get; private set; }
 
-        const string Key = "rogueai.scrap";
+        static string Key => Sectors.Key("rogueai.scrap"); // per sector (1.3)
 
         public int Scrap { get; private set; }
 

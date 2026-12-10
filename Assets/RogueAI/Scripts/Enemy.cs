@@ -778,7 +778,8 @@ namespace RogueAI
                 bool first = Balance.BossDefeats(Def.name) == 0;
                 Balance.CountBossDefeat(Def.name);
                 Hud.Log(Def.name + " destroyed. +" + paid.ToString("N0") + " scrap.");
-                Telemetry.BossDefeated(Balance.Id(Def.name), room, Balance.RobotLevel, Mathf.RoundToInt(Time.time - fightStart), first, paid);
+                if (Sectors.InLab) Telemetry.BossDefeated(Balance.Id(Def.name), room, Balance.RobotLevel, Mathf.RoundToInt(Time.time - fightStart), first, paid);
+                else Telemetry.SectorBossDefeated(Sectors.Current, Balance.Id(Def.name), first, Balance.RobotLevel);
                 Missions.Count("bosses");
                 Missions.Reach("boss_" + Balance.Id(Def.name), 1);
                 Rating.HighPoint("boss_defeat");

@@ -21,7 +21,7 @@ namespace RogueAI
 
         const float RotorSpeed = 1500f;    // degrees a second
         const string SeenKey = "rogueai.away.seen";
-        const string StorageKey = "rogueai.drone.storage";
+        static string StorageKey => Sectors.Key("rogueai.drone.storage"); // per sector (1.3)
         const string LegacyPendingKey = "rogueai.away.pending"; // 1.1 build 13 and earlier: a haul waiting on the away card
         const string LegacyHoursKey = "rogueai.away.hours";
         const float StampEvery = 15f;
@@ -480,6 +480,13 @@ namespace RogueAI
         public static bool AwayCardUp => Instance != null && AwayAmount > 0 && !Instance.watching;
 
         static double Now => (System.DateTime.UtcNow - new System.DateTime(1970, 1, 1)).TotalSeconds;
+
+        /// <summary>Travel (1.3): the drones stop working for the sector being left at this moment.</summary>
+        public static void StampNow()
+        {
+            Stamp();
+            PlayerPrefs.Save();
+        }
 
         static void Stamp()
         {

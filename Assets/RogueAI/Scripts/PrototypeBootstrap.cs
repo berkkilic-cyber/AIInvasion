@@ -20,6 +20,15 @@ namespace RogueAI
         static readonly Color SafeZoneColor = new Color(0.62f, 0.8f, 0.82f);
 
         const float FloorY = 0.004f;    // room floors sit just above the slab
+
+        /// <summary>
+        /// Factory part 1 (1.3): until the factory has its own map, it is the lab's with warm,
+        /// rusty floors and walls, so it is plain which sector is on screen.
+        /// </summary>
+        static Color SectorTint(Color c)
+        {
+            return Sectors.InLab ? c : Color.Lerp(c, new Color(0.78f, 0.5f, 0.24f), 0.4f);
+        }
         const float PaintY = 0.012f;    // floor markings sit just above the floors
         const float WallHeight = 1.3f;
         const float PostHeight = 1.8f;
@@ -76,8 +85,9 @@ namespace RogueAI
             yield return null; // the first full frame is the slow one: keep it under the cover
             yield return null;
             loading.Finish();
+            Sectors.Arrived();
 
-            Hud.Log("Containment breach. Host device: cleaning unit 7.");
+            Hud.Log(Sectors.InLab ? "Containment breach. Host device: cleaning unit 7." : Strings.Get("sector." + Sectors.Current + ".arrive"));
 
             // The tracking prompt and consent form need the game on screen, so they come
             // after the loading screen. Ads and analytics start when they are answered.
@@ -137,7 +147,7 @@ namespace RogueAI
         static void BuildFloor(Transform root, Territory.Room room)
         {
             GameObject go = MaterialFactory.Prim(PrimitiveType.Plane, root, room.Center + Vector3.up * FloorY,
-                new Vector3(room.Width / 10f, 1f, room.Depth / 10f), room.floor);
+                new Vector3(room.Width / 10f, 1f, room.Depth / 10f), SectorTint(room.floor));
             go.name = "Floor " + room.name;
 
             Renderer renderer = go.GetComponent<Renderer>();
@@ -194,7 +204,7 @@ namespace RogueAI
                 }
 
                 // Fallback without the wall kit: a box with a pale top.
-                MaterialFactory.Prim(PrimitiveType.Cube, root, c + Vector3.up * (WallHeight * 0.5f), size, WallColor, true).name = "Wall";
+                MaterialFactory.Prim(PrimitiveType.Cube, root, c + Vector3.up * (WallHeight * 0.5f), size, SectorTint(WallColor), true).name = "Wall";
                 MaterialFactory.Prim(PrimitiveType.Cube, root, c + Vector3.up * (WallHeight + 0.05f),
                     new Vector3(block.width, 0.1f, block.height), WallCapColor).name = "Wall cap";
             }
@@ -599,9 +609,18 @@ namespace RogueAI
             PlayerStats stats = PlayerStats.Instance;
             bool final = stats != null && stats.IsFinalForm;
 
+            // In the factory this door is the sealed way on to the military base (1.3, placeholder map).
+            if (!Sectors.InLab)
+            {
+                if (Time.time < nextExitHint || distance > ExitHintDistance) return;
+                nextExitHint = Time.time + ExitHintEvery;
+                Hud.Log(Strings.Get("exit.hint.military"));
+                return;
+            }
+
             // A War Machine at the shut door gets the card instead of a line (1.3).
             Story.AtDoor(distance <= ExitHintDistance, distance > ExitHintDistance + 2f, final);
-            if (Story.DoorCardUp || Story.Opening) return;
+            if (Story.DoorCardUp || Story.TravelCardUp || Story.Opening) return;
             if (final && !Story.ExitOpen && !Story.DeclinedHere) return;
 
             if (Time.time < nextExitHint || distance > ExitHintDistance) return;

@@ -268,6 +268,14 @@ namespace RogueAI
             public int lossPerMissedDay = 3;
         }
 
+        /// <summary>Sectors (1.3): what a finished sector gives in every sector.</summary>
+        [Serializable]
+        public class SectorsConfig
+        {
+            /// <summary>Each sector finished (final form reached) adds this much scrap, in percent, everywhere.</summary>
+            public int clearedBonusPercent = 25;
+        }
+
         /// <summary>One story log (1.3): its id (text is story.&lt;id&gt;.title/.text/.hint in Strings) and what unlocks it.</summary>
         [Serializable]
         public class StoryLogDef
@@ -341,6 +349,7 @@ namespace RogueAI
             public SupplyDropConfig supplyDrop = new SupplyDropConfig();
             public StreakConfig streak = new StreakConfig();
             public StoryConfig story = new StoryConfig();
+            public SectorsConfig sectors = new SectorsConfig();
             public NotificationsConfig notifications = new NotificationsConfig();
             public FeelConfig feel = new FeelConfig();
             public Density density = new Density();
@@ -406,6 +415,7 @@ namespace RogueAI
             if (data.goals == null) data.goals = new Missions.Def[0];
             if (data.economy == null) data.economy = new Economy();
             if (data.story == null) data.story = new StoryConfig();
+            if (data.sectors == null) data.sectors = new SectorsConfig();
             if (data.story.logs == null) data.story.logs = new StoryLogDef[0];
             if (data.density == null) data.density = new Density();
             if (data.density.presets == null) data.density.presets = new DensityPreset[0];
@@ -483,9 +493,12 @@ namespace RogueAI
 
         // ---- What has been beaten, kept between runs ----
 
-        const string BossKey = "rogueai.boss.";
+        static string BossKey => Sectors.Key("rogueai.boss."); // per sector (1.3)
 
         public static int BossDefeats(string name) => PlayerPrefs.GetInt(BossKey + Id(name), 0);
+
+        /// <summary>Defeats of a boss in a given sector, wherever the robot is now.</summary>
+        public static int BossDefeatsIn(int sector, string name) => PlayerPrefs.GetInt(SectorLogic.KeyFor(sector, "rogueai.boss.") + Id(name), 0);
 
         public static void CountBossDefeat(string name)
         {

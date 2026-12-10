@@ -27,13 +27,13 @@ namespace RogueAI
     {
         public static FrenzyRoom Instance { get; private set; }
 
-        const string LevelKey = "rogueai.frenzy.level";     // the room's level; 0 until the robot first comes near
-        const string BestKey = "rogueai.frenzy.best";       // the highest level cleared (statistics only)
-        const string BestStageKey = "rogueai.frenzy.beststage"; // the highest stage cleared
-        const string ClearsKey = "rogueai.frenzy.clears";   // times cleared: picks the boss
-        const string StateKey = "rogueai.frenzy.state";     // each machine's share of health left, in order
-        const string VisitsKey = "rogueai.frenzy.visits";   // times entered at this level
-        const string SecondsKey = "rogueai.frenzy.seconds"; // time spent inside at this level
+        static string LevelKey => Sectors.Key("rogueai.frenzy.level"); // per sector (1.3)     // the room's level; 0 until the robot first comes near
+        static string BestKey => Sectors.Key("rogueai.frenzy.best"); // per sector (1.3)       // the highest level cleared (statistics only)
+        static string BestStageKey => Sectors.Key("rogueai.frenzy.beststage"); // per sector (1.3) // the highest stage cleared
+        static string ClearsKey => Sectors.Key("rogueai.frenzy.clears"); // per sector (1.3)   // times cleared: picks the boss
+        static string StateKey => Sectors.Key("rogueai.frenzy.state"); // per sector (1.3)     // each machine's share of health left, in order
+        static string VisitsKey => Sectors.Key("rogueai.frenzy.visits"); // per sector (1.3)   // times entered at this level
+        static string SecondsKey => Sectors.Key("rogueai.frenzy.seconds"); // per sector (1.3) // time spent inside at this level
 
         const float CardDistance = 3.4f;   // the card comes up this close to the shut door
         const float CloseAgain = 7f;       // opened but not entered: it shuts when the robot is this far off

@@ -70,10 +70,10 @@ namespace RogueAI
         /// <summary>Capacity and Damage jump by half their base value every this many levels (the "leap").</summary>
         const int LeapEvery = 10;
 
-        const string FormKey = "rogueai.form";
-        const string ArmsKey = "rogueai.arms";
+        static string FormKey => Sectors.Key("rogueai.form"); // per sector (1.3)
+        static string ArmsKey => Sectors.Key("rogueai.arms"); // per sector (1.3)
         /// <summary>Total of the four levels at the last Evolve. Absent in older saves, where evolving lifted every stat to the old cap.</summary>
-        const string FormBaseKey = "rogueai.formbase";
+        static string FormBaseKey => Sectors.Key("rogueai.formbase"); // per sector (1.3)
 
         readonly int[] levels = new int[StatCount];
         int form;
@@ -100,9 +100,18 @@ namespace RogueAI
                 levels[i] = Mathf.Clamp(PlayerPrefs.GetInt(Key(i), 0), 0, LevelCap);
             formBase = Mathf.Clamp(PlayerPrefs.GetInt(FormBaseKey, LevelFloor * StatCount), 0, Mathf.Min(LevelFloor * StatCount, TotalLevel));
             extraArms = Mathf.Clamp(PlayerPrefs.GetInt(ArmsKey, 0), 0, ArmCosts.Length);
+
+            // A sector entered for the first time (1.3) starts small, with Head Start's levels bought.
+            if (!Sectors.InLab && !PlayerPrefs.HasKey(FormKey))
+            {
+                for (int i = 0; i < StatCount; i++) levels[i] = Mathf.Min(Memory.HeadStart, FormLevelCap[0]);
+                formBase = 0;
+                Save();
+            }
+            Sectors.CheckCleared(form); // a save already in its final form has finished its sector
         }
 
-        static string Key(int i) => "rogueai.level." + i;
+        static string Key(int i) => Sectors.Key("rogueai.level." + i); // per sector (1.3)
 
         public int Level(StatType t) => levels[(int)t];
 
@@ -124,9 +133,9 @@ namespace RogueAI
 
         // ---- Forms and ranks ----
         public int Form => form;
-        public string FormName => FormNames[form];
+        public string FormName => Sectors.FormName(Sectors.Current, form);
         public bool IsFinalForm => form >= FormNames.Length - 1;
-        public string NextFormName => IsFinalForm ? "" : FormNames[form + 1];
+        public string NextFormName => IsFinalForm ? "" : Sectors.FormName(Sectors.Current, form + 1);
 
         /// <summary>Highest rank of scrap the robot can collect. Rank 1 at the start.</summary>
         public int Rank => Mathf.Min(form + 1, Pickup.MaxRank);
@@ -303,7 +312,10 @@ namespace RogueAI
             // Levels stay exactly as bought: nothing is raised for free.
             formBase = TotalLevel;
             Save();
-            Telemetry.FormReached(form, FormName);
+            // The 1.1 event stays the lab's; other sectors have their own (1.3).
+            if (Sectors.InLab) Telemetry.FormReached(form, FormNames[form]);
+            else Telemetry.SectorFormReached(Sectors.Current, form, Sectors.MinutesIn(Sectors.Current));
+            Sectors.CheckCleared(form);
             if (Shop.Instance != null) Shop.Instance.Evolved(form); // the one-time offer for this form
             Rating.HighPoint("evolution");
             Sfx.Play(Sfx.Id.Evolve);

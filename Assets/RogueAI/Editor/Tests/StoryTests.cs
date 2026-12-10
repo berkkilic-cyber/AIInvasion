@@ -165,7 +165,6 @@ namespace RogueAI.Tests
         public void TheShippedListAndTextsAreComplete()
         {
             Balance.StoryConfig story = Balance.Data.story;
-            Assert.IsFalse(story.factoryAvailable, "the factory is not in this build");
             Assert.AreEqual(14, story.logs.Length);
             var ids = new HashSet<string>();
             foreach (Balance.StoryLogDef def in story.logs)

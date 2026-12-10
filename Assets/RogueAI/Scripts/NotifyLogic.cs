@@ -130,7 +130,7 @@ namespace RogueAI
     {
         const string StateKey = "rogueai.notify.state"; // 0 never asked, 1 allowed, 2 declined
         const string OffKey = "rogueai.notify.off";     // the settings toggle
-        const string FrenzyLevelKey = "rogueai.frenzy.level";
+        static string FrenzyLevelKey => Sectors.Key("rogueai.frenzy.level"); // per sector (1.3)
 
         public const string StorageFull = "storage_full", MissionsReset = "missions_reset", FrenzyReady = "frenzy_ready",
             Comeback24 = "comeback_24h", Comeback3d = "comeback_3d";
