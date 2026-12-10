@@ -66,6 +66,31 @@
     "lossPerMissedDay": 3
   },
 
+  "story": {
+    "logSeconds": 7,
+    "lineSeconds": 4.5,
+    "gapSeconds": 1.5,
+    "bootDelaySeconds": 3,
+    "doorOpenSeconds": 1.5,
+    "factoryAvailable": false,
+    "logs": [
+      { "id": "boot", "trigger": "boot" },
+      { "id": "form2", "trigger": "form", "value": "1" },
+      { "id": "foreman", "trigger": "boss", "value": "Foreman" },
+      { "id": "forklift", "trigger": "boss", "value": "Forklift" },
+      { "id": "gatekeeper", "trigger": "boss", "value": "Gatekeeper" },
+      { "id": "form3", "trigger": "form", "value": "2" },
+      { "id": "mainframe", "trigger": "boss", "value": "Mainframe" },
+      { "id": "chiller", "trigger": "boss", "value": "Chiller" },
+      { "id": "core", "trigger": "cores", "value": "1" },
+      { "id": "form4", "trigger": "form", "value": "3" },
+      { "id": "proto", "trigger": "boss", "value": "Prototype Zero" },
+      { "id": "form5", "trigger": "form", "value": "4" },
+      { "id": "guardian", "trigger": "boss", "value": "Core Guardian" },
+      { "id": "exit", "trigger": "exit" }
+    ]
+  },
+
   "notifications": {
     "maxPerDay": 2,
     "quietFromHour": 22,

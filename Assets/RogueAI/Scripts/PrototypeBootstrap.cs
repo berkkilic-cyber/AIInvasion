@@ -508,6 +508,9 @@ namespace RogueAI
         const float ExitScale = 1.5f;
         const float ExitHintDistance = 6f;
         const float ExitHintEvery = 12f;
+        /// <summary>The dark opening left when the door has gone, in the unscaled door model's metres, and how far behind the door's middle it stands.</summary>
+        static readonly Vector2 ExitOpeningSize = new Vector2(4.2f, 2.3f);
+        const float ExitOpeningBack = 0.3f;
         float nextExitHint;
 
         /// <summary>
@@ -517,41 +520,74 @@ namespace RogueAI
         /// </summary>
         void BuildExit(Transform root)
         {
-            Prop(root, "ExitDoor", ExitAt, 180f, ExitScale);
+            // The door and its sign sit under their own holder, kept out of the building
+            // merge, so the door can sink when it opens (1.3, ExitDoor).
+            var holder = new GameObject("Exit door").transform;
+            holder.SetParent(root, false);
+            holder.localPosition = ExitAt;
+            var leaves = new GameObject("Leaves").transform;
+            leaves.SetParent(holder, false);
+
+            Prop(leaves, "ExitDoor", Vector3.zero, 180f, ExitScale);
             var solid = new GameObject("ExitDoor collider");
             solid.transform.SetParent(root, false);
             solid.transform.localPosition = new Vector3(ExitAt.x, 1.25f * ExitScale, ExitAt.z);
             solid.AddComponent<BoxCollider>().size = new Vector3(5.6f, 2.5f, 0.9f) * ExitScale;
 
-            // The lettering, on the face of the board that leans back over the door.
+            // The way out, seen once the door has gone: a dark opening just behind the door's face.
+            GameObject dark = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            dark.name = "Exit opening";
+            Collider darkCol = dark.GetComponent<Collider>();
+            if (darkCol != null) Destroy(darkCol);
+            dark.transform.SetParent(holder, false);
+            dark.transform.localPosition = new Vector3(0f, ExitOpeningSize.y * 0.5f, ExitOpeningBack) * ExitScale;
+            dark.transform.localRotation = Quaternion.identity;
+            dark.transform.localScale = new Vector3(ExitOpeningSize.x * ExitScale, ExitOpeningSize.y * ExitScale, 1f);
+            dark.GetComponent<Renderer>().sharedMaterial = MaterialFactory.Get(new Color(0.02f, 0.025f, 0.04f));
+
+            ExitDoor door = holder.gameObject.AddComponent<ExitDoor>();
+            door.Leaves = leaves;
+            door.Opening = dark;
+            door.Drop = 2.9f * ExitScale;
+
+            // The lettering, on the face of the board that leans back over the door. It sinks with the door.
             Texture2D words = Resources.Load<Texture2D>("Signs/ExitSign");
-            if (words == null) return;
-            GameObject sign = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            sign.name = "Exit sign";
-            Collider col = sign.GetComponent<Collider>();
-            if (col != null) Destroy(col);
-            sign.transform.SetParent(root, false);
-            sign.transform.localPosition = ExitAt + new Vector3(0f, 3.086f, -0.162f) * ExitScale;
-            sign.transform.localRotation = Quaternion.Euler(30f, 0f, 0f);
-            sign.transform.localScale = new Vector3(4.4f * ExitScale, 0.94f * ExitScale, 1f);
-            var paint = new Material(MaterialFactory.Get(Color.white));
-            paint.mainTexture = words;
-            if (paint.HasProperty("_Smoothness")) paint.SetFloat("_Smoothness", 0.1f);
-            sign.GetComponent<Renderer>().sharedMaterial = paint;
+            if (words != null)
+            {
+                GameObject sign = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                sign.name = "Exit sign";
+                Collider col = sign.GetComponent<Collider>();
+                if (col != null) Destroy(col);
+                sign.transform.SetParent(leaves, false);
+                sign.transform.localPosition = new Vector3(0f, 3.086f, -0.162f) * ExitScale;
+                sign.transform.localRotation = Quaternion.Euler(30f, 0f, 0f);
+                sign.transform.localScale = new Vector3(4.4f * ExitScale, 0.94f * ExitScale, 1f);
+                var paint = new Material(MaterialFactory.Get(Color.white));
+                paint.mainTexture = words;
+                if (paint.HasProperty("_Smoothness")) paint.SetFloat("_Smoothness", 0.1f);
+                sign.GetComponent<Renderer>().sharedMaterial = paint;
+            }
+            door.Init();
         }
 
         /// <summary>Says what the exit is when the robot comes up to it, the way a rank gate does.</summary>
         void ExitHint(Collector robot)
         {
-            if (Time.time < nextExitHint) return;
             Vector3 d = robot.transform.position - ExitAt;
             d.y = 0f;
-            if (d.magnitude > ExitHintDistance) return;
-            nextExitHint = Time.time + ExitHintEvery;
+            float distance = d.magnitude;
             PlayerStats stats = PlayerStats.Instance;
-            Hud.Log(stats != null && stats.IsFinalForm
-                ? "Exit to the factory: sealed. Escape is coming soon."
-                : "Exit to the factory: locked. Requires: War Machine.");
+            bool final = stats != null && stats.IsFinalForm;
+
+            // A War Machine at the shut door gets the card instead of a line (1.3).
+            Story.AtDoor(distance <= ExitHintDistance, distance > ExitHintDistance + 2f, final);
+            if (Story.DoorCardUp || Story.Opening) return;
+            if (final && !Story.ExitOpen && !Story.DeclinedHere) return;
+
+            if (Time.time < nextExitHint || distance > ExitHintDistance) return;
+            nextExitHint = Time.time + ExitHintEvery;
+            if (!final) Hud.Log(Strings.Get("exit.hint.locked"));
+            else if (Story.ExitOpen && !Balance.Data.story.factoryAvailable) Hud.Log(Strings.Get("exit.hint.open"));
         }
 
         /// <summary>

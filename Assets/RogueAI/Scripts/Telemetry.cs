@@ -144,6 +144,9 @@ namespace RogueAI
 
         static int MinutesPlayed => Mathf.FloorToInt(PlaySeconds / 60f);
 
+        /// <summary>Whole minutes played on this install.</summary>
+        public static int PlayMinutes => MinutesPlayed;
+
         /// <summary>
         /// Called every frame by the robot. Keeps the play clock, times each outing from
         /// the dock, and reports a room once the robot has settled in it.
@@ -272,6 +275,18 @@ namespace RogueAI
         }
 
         // ---------- 1.1 build 12: memory cores, drones, offers, the vault ----------
+
+        /// <summary>A story log was unlocked (1.3). False if it could not be sent yet (analytics not running): try again later.</summary>
+        public static bool StoryLogUnlocked(string log, int count, int form, bool backfill)
+        {
+            return Send(new CustomEvent("story_log_unlocked") { { "log", log }, { "count", count }, { "form", form }, { "backfill", backfill } });
+        }
+
+        /// <summary>The exit door was opened (1.3).</summary>
+        public static void ExitOpened(int form, int playMinutes)
+        {
+            Send(new CustomEvent("exit_opened") { { "form", form }, { "play_minutes", playMinutes } });
+        }
 
         public static void CoreEarned(string source, int amount, int total)
         {

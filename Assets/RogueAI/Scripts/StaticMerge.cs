@@ -37,6 +37,7 @@ namespace RogueAI
                 MeshFilter filter = renderer.GetComponent<MeshFilter>();
                 Mesh mesh = filter != null ? filter.sharedMesh : null;
                 if (mesh == null || !mesh.isReadable || !renderer.enabled) continue;
+                if (renderer.GetComponentInParent<ExitDoor>() != null) continue; // the exit door moves (1.3)
 
                 Material[] materials = renderer.sharedMaterials;
                 int room = RoomIndex(renderer.bounds.center);

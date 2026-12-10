@@ -268,6 +268,36 @@ namespace RogueAI
             public int lossPerMissedDay = 3;
         }
 
+        /// <summary>One story log (1.3): its id (text is story.&lt;id&gt;.title/.text/.hint in Strings) and what unlocks it.</summary>
+        [Serializable]
+        public class StoryLogDef
+        {
+            public string id;
+            /// <summary>"boot", "form" (value: form index, 1 = Hacked Vacuum), "boss" (value: boss name), "cores" (value: cores earned), "exit".</summary>
+            public string trigger;
+            public string value;
+        }
+
+        /// <summary>Story logs and the exit door finale (1.3). Times in seconds.</summary>
+        [Serializable]
+        public class StoryConfig
+        {
+            /// <summary>How long a new log stays up.</summary>
+            public float logSeconds = 7f;
+            /// <summary>How long a plain story line (the exit lines, the recovered-memory line) stays up.</summary>
+            public float lineSeconds = 4.5f;
+            /// <summary>The pause between two queued lines.</summary>
+            public float gapSeconds = 1.5f;
+            /// <summary>The first log comes this long after the tracking and consent prompts are over.</summary>
+            public float bootDelaySeconds = 3f;
+            /// <summary>How long the exit door takes to open.</summary>
+            public float doorOpenSeconds = 1.5f;
+            /// <summary>False until the factory sector exists: the open door then says "next update".</summary>
+            public bool factoryAvailable = false;
+            /// <summary>The logs, in the order the LOGS list shows them.</summary>
+            public StoryLogDef[] logs = new StoryLogDef[0];
+        }
+
         /// <summary>How a hit and a kill feel. Looks and sound only: nothing here changes damage.</summary>
         [Serializable]
         public class FeelConfig
@@ -310,6 +340,7 @@ namespace RogueAI
             public DronesConfig drones = new DronesConfig();
             public SupplyDropConfig supplyDrop = new SupplyDropConfig();
             public StreakConfig streak = new StreakConfig();
+            public StoryConfig story = new StoryConfig();
             public NotificationsConfig notifications = new NotificationsConfig();
             public FeelConfig feel = new FeelConfig();
             public Density density = new Density();
@@ -374,6 +405,8 @@ namespace RogueAI
             if (data.dailies == null) data.dailies = new Missions.Def[0];
             if (data.goals == null) data.goals = new Missions.Def[0];
             if (data.economy == null) data.economy = new Economy();
+            if (data.story == null) data.story = new StoryConfig();
+            if (data.story.logs == null) data.story.logs = new StoryLogDef[0];
             if (data.density == null) data.density = new Density();
             if (data.density.presets == null) data.density.presets = new DensityPreset[0];
             if (data.frenzy == null) data.frenzy = new Frenzy();
@@ -467,6 +500,7 @@ namespace RogueAI
                 if (def.IsBoss) PlayerPrefs.DeleteKey(BossKey + Id(def.name));
             Missions.ResetAll();
             FrenzyRoom.ResetProgress();
+            Story.ResetProgress();
             PlayerPrefs.Save();
         }
     }

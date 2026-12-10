@@ -73,6 +73,8 @@ namespace RogueAI
         float bossShift; // how far the log line and the surge pill move down while a boss bar shows
         bool settingsOpen;
         bool missionsOpen;
+        bool logsOpen;              // the LOGS list (1.3)
+        float logsScroll;
         float hudBottom;  // level tags keep out of the status rows above this line
         float pillReserve = 120f; // room kept free at the right of the log line for the widest pill showing
         float safeLeft, safeRight; // labels that follow things in the world stay between these
@@ -197,7 +199,8 @@ namespace RogueAI
             Vector2 p = new Vector2(screenPos.x / Scale, (Screen.height - screenPos.y) / Scale);
             if (Ads.Instance != null && Ads.Instance.Modal) return true;
             if (Shop.Instance != null && Shop.Instance.Open) return true;
-            if (Instance.settingsOpen || Instance.missionsOpen || Rating.Showing != Rating.Stage.Hidden) return true;
+            if (Instance.settingsOpen || Instance.missionsOpen || Instance.logsOpen || Rating.Showing != Rating.Stage.Hidden) return true;
+            if (Story.DoorCardUp) return true;
             if (FrenzyRoom.Instance != null && FrenzyRoom.Instance.CardUp) return true;
             if (Drones.CardUp || (Shop.Instance != null && Shop.Instance.OfferUp >= 0)) return true;
             if (Instance.resetRect.Contains(p) || Instance.shopRect.Contains(p) || Instance.missionsRect.Contains(p)) return true;
@@ -257,7 +260,13 @@ namespace RogueAI
             bool offer = shop != null && shop.OfferUp >= 0 && !modal && !away && !rating && !frenzyCard;
             if (offer) settingsOpen = missionsOpen = shop.Open = false;
             shopOpen &= !offer;
-            bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating || frenzyCard || away || offer;
+            // The exit door's card (1.3): the robot is at the door, so nothing else is open.
+            bool doorCard = Story.DoorCardUp && !modal && !away && !rating && !frenzyCard && !offer;
+            if (doorCard) settingsOpen = missionsOpen = logsOpen = false;
+            if (doorCard && shop != null) shop.Open = false;
+            shopOpen &= !doorCard;
+            if (modal || away || offer || rating || frenzyCard) logsOpen = false;
+            bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating || frenzyCard || away || offer || doorCard || logsOpen;
             PanelOpen = panelOpen;
             shownBoss = boss;
             float pillY = top + 92f + bossShift; // the row under the status: log line at the left, timers at the right
@@ -289,6 +298,8 @@ namespace RogueAI
                 streakToast = Streak.TakeToast();
                 if (streakToast != null) streakToastUntil = Time.unscaledTime + StreakToastSeconds;
             }
+            // Story logs wait for a free screen too, and for the streak line to finish.
+            if (Event.current.type == EventType.Layout) Story.Tick(modal || panelOpen || streakToast != null);
             DrawStatus(stats, wallet, collector, left, right, top, width);
             if (boss != null) DrawBossBar(boss, left, top + 92f, width);
             if (ads != null && ads.Multiplier > 1f)
@@ -320,6 +331,8 @@ namespace RogueAI
             else if (rating) DrawRating(Screen.width / scale, Screen.height / scale); // alone: nothing under it to tap by mistake
             else if (frenzyCard) DrawFrenzyCard(frenzy, stats, collector, Screen.width / scale, Screen.height / scale);
             else if (offer) DrawOffer(shop, Screen.width / scale, Screen.height / scale);
+            else if (doorCard) DrawExitCard(Screen.width / scale, Screen.height / scale);
+            else if (logsOpen) DrawLogs(Screen.width / scale, Screen.height / scale);
             else if (settingsOpen) DrawSettings(stats, wallet, Screen.width / scale, Screen.height / scale);
             else if (shopOpen) DrawShop(shop, Screen.width / scale, Screen.height / scale);
             else if (missionsOpen) DrawMissions(Screen.width / scale, Screen.height / scale);
@@ -338,7 +351,7 @@ namespace RogueAI
 
             // Top row: scrap at the left, the three buttons small at the right.
             const float buttonHeight = 26f;
-            bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen && !missionsOpen
+            bool free = (Ads.Instance == null || !Ads.Instance.Modal) && (Shop.Instance == null || !Shop.Instance.Open) && !settingsOpen && !missionsOpen && !logsOpen && !Story.DoorCardUp
                 && Rating.Showing == Rating.Stage.Hidden && (FrenzyRoom.Instance == null || !FrenzyRoom.Instance.CardUp) && !Drones.CardUp
                 && (Shop.Instance == null || Shop.Instance.OfferUp < 0);
             resetRect = new Rect(right - 78f, top + 2f, 78f, buttonHeight);
@@ -443,6 +456,7 @@ namespace RogueAI
                 Fill(toastRect, StreakColor);
                 Shadowed(toastRect, streakToast, pillText);
             }
+            else if (Story.Showing != null) DrawStoryLine(Story.Showing, left, top + 94f + bossShift, width - pillReserve);
             else if (Time.time < logUntil && !string.IsNullOrEmpty(logLine))
                 Shadowed(new Rect(left, top + 94f + bossShift, width - pillReserve, 44f), "> " + logLine, logText); // clear of the pills at the right
         }
@@ -654,16 +668,20 @@ namespace RogueAI
             if (ads != null) DrawAdBanner(ads, new Rect(body.x, panelRect.y, pw, bannerHeight));
 
             Fill(body, PanelColor);
+            // LOGS (1.3): a button at the right end of the header from the first log on.
+            float logsWidth = Story.Count > 0 ? 104f : 0f;
+            float tabsWidth = pw - logsWidth;
+            if (logsWidth > 0f) DrawLogsButton(new Rect(body.x + tabsWidth, body.y, logsWidth, headerHeight));
             if (!tabs)
             {
-                Fill(new Rect(body.x, body.y, pw, headerHeight), HeaderColor);
-                GUI.Label(new Rect(body.x, body.y, pw, headerHeight), "UPGRADES", header);
+                Fill(new Rect(body.x, body.y, tabsWidth, headerHeight), HeaderColor);
+                GUI.Label(new Rect(body.x, body.y, tabsWidth, headerHeight), "UPGRADES", header);
             }
             else
             {
                 // Two tabs: the one in front carries the header colour, the other sits back.
-                Rect upgradesTab = new Rect(body.x, body.y, pw * 0.5f, headerHeight);
-                Rect memoryRect = new Rect(body.x + pw * 0.5f, body.y, pw * 0.5f, headerHeight);
+                Rect upgradesTab = new Rect(body.x, body.y, tabsWidth * 0.5f, headerHeight);
+                Rect memoryRect = new Rect(body.x + tabsWidth * 0.5f, body.y, tabsWidth * 0.5f, headerHeight);
                 Fill(upgradesTab, memoryTab ? CardColor : HeaderColor);
                 Fill(memoryRect, memoryTab ? HeaderColor : CardColor);
                 panelButtons.Add(upgradesTab);
@@ -1870,6 +1888,149 @@ namespace RogueAI
             GUI.backgroundColor = Color.white;
         }
 
+        // ---------- Story (1.3): the log line, LOGS, the exit door ----------
+
+        static readonly Color StoryTagColor = new Color(0.2f, 0.62f, 0.38f);
+
+        /// <summary>A story log in the log line: a small NEW LOG tag, then its two lines. A plain story line has no tag.</summary>
+        void DrawStoryLine(StoryLogic.Item item, float x, float y, float w)
+        {
+            if (item.isLog)
+            {
+                string tag = Strings.Get("story.tag");
+                float tagWidth = tinyCentered.CalcSize(new GUIContent(tag)).x + 12f;
+                Rect tagRect = new Rect(x, y, tagWidth, 18f);
+                Fill(tagRect, StoryTagColor);
+                GUI.Label(tagRect, tag, tinyCentered);
+                y += 21f;
+            }
+            string body = "> " + item.title + (string.IsNullOrEmpty(item.text) ? "" : "\n" + item.text);
+            float h = logText.CalcHeight(new GUIContent(body), w);
+            Shadowed(new Rect(x, y, w, h + 4f), body, logText);
+        }
+
+        void DrawLogsButton(Rect r)
+        {
+            panelButtons.Add(r);
+            Fill(r, CardColor);
+            GUI.contentColor = Tint(TextColor);
+            if (Press(r, Strings.Format("story.button", Story.Count, Story.Total), small))
+            {
+                logsOpen = true;
+                logsScroll = 0f;
+                Story.MarkRead();
+            }
+            GUI.contentColor = Color.white;
+            if (Story.Unread) Fill(new Rect(r.xMax - 14f, r.y + 6f, 9f, 9f), DangerColor);
+        }
+
+        /// <summary>
+        /// The LOGS list: every log in order. Found ones show their two lines, locked ones
+        /// "???" and what unlocks them, so the player sees how many are still out there.
+        /// Dragged with a finger, like a list on the phone.
+        /// </summary>
+        void DrawLogs(float screenWidth, float screenHeight)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0f, 0f, screenWidth, screenHeight), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            float w = Mathf.Min(screenWidth - 24f, 430f);
+            float h = Mathf.Min(screenHeight - 140f, 720f);
+            Rect card = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
+            Fill(card, PanelColor);
+            Fill(new Rect(card.x, card.y, w, 46f), HeaderColor);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), Strings.Get("story.list.title") + "  " + Story.Count + " / " + Story.Total, header);
+
+            Rect view = new Rect(card.x + 8f, card.y + 54f, w - 16f, h - 54f - 68f);
+            Balance.StoryLogDef[] logs = Story.Book.Logs;
+            float textWidth = view.width - 24f;
+            var heights = new float[logs.Length];
+            float total = 0f;
+            for (int i = 0; i < logs.Length; i++)
+            {
+                heights[i] = LogRowHeight(logs[i], textWidth);
+                total += heights[i] + 6f;
+            }
+
+            Event e = Event.current;
+            if (e.type == EventType.MouseDrag && view.Contains(e.mousePosition))
+            {
+                logsScroll -= e.delta.y;
+                e.Use();
+            }
+            else if (e.type == EventType.ScrollWheel && view.Contains(e.mousePosition))
+            {
+                logsScroll += e.delta.y * 20f;
+                e.Use();
+            }
+            logsScroll = Mathf.Clamp(logsScroll, 0f, Mathf.Max(0f, total - view.height));
+
+            GUI.BeginGroup(view);
+            float y = -logsScroll;
+            for (int i = 0; i < logs.Length; i++)
+            {
+                if (y + heights[i] > 0f && y < view.height) DrawLogRow(logs[i], new Rect(0f, y, view.width, heights[i]), textWidth);
+                y += heights[i] + 6f;
+            }
+            GUI.EndGroup();
+
+            GUI.backgroundColor = Tint(CardColor);
+            if (Press(new Rect(card.x + 20f, card.yMax - 60f, w - 40f, 46f), Strings.Get("story.list.close"), buy)) logsOpen = false;
+            GUI.backgroundColor = Color.white;
+        }
+
+        float LogRowHeight(Balance.StoryLogDef def, float textWidth)
+        {
+            if (def == null || !Story.Book.IsUnlocked(def.id)) return 56f;
+            return 16f + small.CalcHeight(new GUIContent(Strings.Get("story." + def.id + ".title")), textWidth)
+                + logText.CalcHeight(new GUIContent(Strings.Get("story." + def.id + ".text")), textWidth);
+        }
+
+        void DrawLogRow(Balance.StoryLogDef def, Rect row, float textWidth)
+        {
+            Fill(row, CardColor);
+            if (def != null && Story.Book.IsUnlocked(def.id))
+            {
+                string head = Strings.Get("story." + def.id + ".title");
+                float headHeight = small.CalcHeight(new GUIContent(head), textWidth);
+                GUI.Label(new Rect(row.x + 12f, row.y + 6f, textWidth, headHeight), head, small);
+                string line = Strings.Get("story." + def.id + ".text");
+                GUI.Label(new Rect(row.x + 12f, row.y + 8f + headHeight, textWidth, row.height - headHeight - 8f), line, logText);
+            }
+            else
+            {
+                GUI.contentColor = Tint(DimText);
+                GUI.Label(new Rect(row.x + 12f, row.y + 5f, textWidth, 24f), Strings.Get("story.list.locked"), small);
+                string hint = def != null ? Strings.Get("story." + def.id + ".hint") : "";
+                GUI.Label(new Rect(row.x + 12f, row.y + 28f, textWidth, 22f), hint, tiny);
+                GUI.contentColor = Color.white;
+            }
+        }
+
+        /// <summary>A War Machine at the exit door: "EXIT UNSEALED. Leave the lab?" with OPEN and NOT YET.</summary>
+        void DrawExitCard(float screenWidth, float screenHeight)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0f, 0f, screenWidth, screenHeight), Texture2D.whiteTexture);
+            GUI.color = old;
+
+            float w = Mathf.Min(screenWidth - 40f, 360f);
+            Rect card = new Rect((screenWidth - w) * 0.5f, screenHeight * 0.5f - 118f, w, 236f);
+            Fill(card, PanelColor);
+            Fill(new Rect(card.x, card.y, w, 46f), GoalColor * 0.8f);
+            GUI.Label(new Rect(card.x, card.y, w, 46f), Strings.Get("exit.card.title"), header);
+            GUI.Label(new Rect(card.x, card.y + 58f, w, 28f), Strings.Get("exit.card.line"), centered);
+
+            GUI.backgroundColor = Tint(BuyColor);
+            if (Press(new Rect(card.x + 20f, card.y + 98f, w - 40f, 58f), Strings.Get("exit.card.open"), buy)) Story.Open();
+            GUI.backgroundColor = Tint(CardColor);
+            if (Press(new Rect(card.x + 20f, card.y + 166f, w - 40f, 54f), Strings.Get("exit.card.later"), buy)) Story.NotYet();
+            GUI.backgroundColor = Color.white;
+        }
+
         void DrawEvolveRow(PlayerStats stats, Wallet wallet, float y)
         {
             string name;
@@ -1880,9 +2041,11 @@ namespace RogueAI
             if (stats.IsFinalForm)
             {
                 // Nothing is left to evolve into: the row points at the sealed exit in the Foundry.
-                name = "ESCAPE: coming soon";
-                detail = "Factory exit sealed, for now";
-                buttonText = "SOON";
+                // Once the door is open (1.3) it points at the factory instead.
+                bool open = Story.ExitOpen && !Balance.Data.story.factoryAvailable;
+                name = Strings.Get(open ? "dock.factory.name" : "dock.escape.name");
+                detail = Strings.Get(open ? "dock.factory.detail" : "dock.escape.detail");
+                buttonText = Strings.Get("dock.escape.button");
             }
             else if (!stats.EvolveReady)
             {
