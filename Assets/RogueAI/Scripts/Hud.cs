@@ -1905,8 +1905,10 @@ namespace RogueAI
                 y += 21f;
             }
             string body = "> " + item.title + (string.IsNullOrEmpty(item.text) ? "" : "\n" + item.text);
-            float h = logText.CalcHeight(new GUIContent(body), w);
-            Shadowed(new Rect(x, y, w, h + 4f), body, logText);
+            float h = logText.CalcHeight(new GUIContent(body), w - 16f);
+            // A dark backing so the log reads over the floor and the scrap pop-ups behind it.
+            Fill(new Rect(x - 4f, y - 2f, w + 4f, h + 8f), PillColor);
+            Shadowed(new Rect(x + 4f, y, w - 16f, h + 4f), body, logText);
         }
 
         void DrawLogsButton(Rect r)

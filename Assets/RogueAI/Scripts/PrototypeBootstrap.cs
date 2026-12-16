@@ -534,16 +534,24 @@ namespace RogueAI
             solid.transform.localPosition = new Vector3(ExitAt.x, 1.25f * ExitScale, ExitAt.z);
             solid.AddComponent<BoxCollider>().size = new Vector3(5.6f, 2.5f, 0.9f) * ExitScale;
 
-            // The way out, seen once the door has gone: a dark opening just behind the door's face.
-            GameObject dark = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            dark.name = "Exit opening";
-            Collider darkCol = dark.GetComponent<Collider>();
-            if (darkCol != null) Destroy(darkCol);
-            dark.transform.SetParent(holder, false);
-            dark.transform.localPosition = new Vector3(0f, ExitOpeningSize.y * 0.5f, ExitOpeningBack) * ExitScale;
-            dark.transform.localRotation = Quaternion.identity;
-            dark.transform.localScale = new Vector3(ExitOpeningSize.x * ExitScale, ExitOpeningSize.y * ExitScale, 1f);
-            dark.GetComponent<Renderer>().sharedMaterial = MaterialFactory.Get(new Color(0.02f, 0.025f, 0.04f));
+            // The way out, seen once the door has gone: a dark opening in front of the wall behind,
+            // in a steel frame with hazard stripes and a green light over it, so it reads as a doorway.
+            var opening = new GameObject("Exit opening").transform;
+            opening.SetParent(holder, false);
+            float w = ExitOpeningSize.x, h = ExitOpeningSize.y, back = ExitOpeningBack;
+            Color steel = new Color(0.17f, 0.18f, 0.22f);
+            ExitPiece(opening, PrimitiveType.Quad, new Vector3(0f, (h + 0.2f) * 0.5f, -0.12f), new Vector3(w, h + 0.2f, 1f), new Color(0.02f, 0.025f, 0.04f));
+            ExitPiece(opening, PrimitiveType.Cube, new Vector3(0f, 0.01f, back * 0.5f - 0.2f), new Vector3(w, 0.02f, 1.2f), new Color(0.05f, 0.055f, 0.07f));
+            foreach (float side in new[] { -1f, 1f })
+            {
+                ExitPiece(opening, PrimitiveType.Cube, new Vector3(side * (w * 0.5f + 0.25f), (h + 0.3f) * 0.5f, back - 0.1f), new Vector3(0.5f, h + 0.3f, 0.7f), steel);
+                for (int i = 0; i < 4; i++) // hazard stripes up the inside face of each post
+                    ExitPiece(opening, PrimitiveType.Cube, new Vector3(side * (w * 0.5f + 0.25f), 0.2f + i * 0.55f, back - 0.46f), new Vector3(0.51f, 0.24f, 0.02f), new Color(0.95f, 0.72f, 0.12f));
+            }
+            ExitPiece(opening, PrimitiveType.Cube, new Vector3(0f, h + 0.45f, back - 0.1f), new Vector3(w + 1f, 0.5f, 0.7f), steel);
+            ExitPiece(opening, PrimitiveType.Cube, new Vector3(0f, h + 0.45f, back - 0.46f), new Vector3(w * 0.8f, 0.14f, 0.02f), new Color(0.35f, 1f, 0.55f));
+            opening.localScale = Vector3.one * ExitScale;
+            GameObject dark = opening.gameObject;
 
             ExitDoor door = holder.gameObject.AddComponent<ExitDoor>();
             door.Leaves = leaves;
@@ -568,6 +576,18 @@ namespace RogueAI
                 sign.GetComponent<Renderer>().sharedMaterial = paint;
             }
             door.Init();
+        }
+
+        /// <summary>One plain piece of the open exit's frame, without a collider (the door's own collider stays).</summary>
+        static void ExitPiece(Transform parent, PrimitiveType shape, Vector3 at, Vector3 size, Color color)
+        {
+            GameObject piece = GameObject.CreatePrimitive(shape);
+            Collider col = piece.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+            piece.transform.SetParent(parent, false);
+            piece.transform.localPosition = at;
+            piece.transform.localScale = size;
+            piece.GetComponent<Renderer>().sharedMaterial = MaterialFactory.Get(color);
         }
 
         /// <summary>Says what the exit is when the robot comes up to it, the way a rank gate does.</summary>
