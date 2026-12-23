@@ -2,7 +2,7 @@
 
 Branch `claude/project-thread-s3b5cg`, from `v1.2`. The first test APK compiled without errors, passed 36 of 36 EditMode tests and ran in an Android 14 emulator. **Not run on a real phone.** Nothing was uploaded or submitted.
 
-The emulator run found two bugs, fixed afterwards: analytics failed to start at launch, because Google's consent kit answers on another thread on Android, and the first Back press was ignored.
+The emulator run found two bugs, fixed afterwards: analytics failed to start at launch, because Google's consent kit answers on another thread on Android, and the first Back press was ignored. The second APK (commit f4ca98e) confirmed both fixes in the emulator: 7 fresh launches without errors, analytics data leaving for Unity, and the first Back press working in 5 of 5 launches. The first evolution, the drone and notification cards, a test ad, test purchases and a 1080x1920 screen were also checked.
 
 ## What was built
 
@@ -23,9 +23,10 @@ The emulator run found two bugs, fixed afterwards: analytics failed to start at 
 
 ## Not verified
 
-- Everything on a phone: ads, purchases, notifications, haptics, Back, the icon, short and tall screens, frame rate.
-- That Back arrives as Escape with Android 16's back gesture.
-- That tapping a notification opens the game and sends `notification_opened`.
+- A real phone: speed, dragging, haptics, sound, Android 16 and its back gesture.
+- That the analytics events arrive in the `development` environment (the traffic is encrypted).
+- The second evolution, bosses and later areas on Android.
+- Real Google Play purchases, the consent form in Europe, and the Google Play rating link.
 
 ## Still needed from the owner
 
