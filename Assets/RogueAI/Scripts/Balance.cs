@@ -69,6 +69,8 @@ namespace RogueAI
             public float belowCentre = 0f;
             /// <summary>About how long any change of zoom takes.</summary>
             public float smoothSeconds = 0.5f;
+            /// <summary>On the dock with the upgrade panel folded down (1.3): how far above the middle the robot sits, as a share of half the screen. Distance is unchanged.</summary>
+            public float dockFoldedLift = 0.08f;
             /// <summary>Rooms seen from further out (or closer in) than the rest.</summary>
             public RoomZoom[] rooms = new RoomZoom[0];
         }
@@ -298,6 +300,28 @@ namespace RogueAI
             public string[] frenzyBosses = new string[0];
             /// <summary>What the lab's machines are called here (shown names only: saves and analytics keep the lab names).</summary>
             public Rename[] names = new Rename[0];
+            /// <summary>Models the lab's machines wear here (1.3): the factory's own scrap sources in place of lab furniture.</summary>
+            public Remodel[] models = new Remodel[0];
+            /// <summary>Paint for the machines' shared materials here (1.3), so the lab's robots come in factory colours. Rank tints are kept.</summary>
+            public Repaint[] paint = new Repaint[0];
+        }
+
+        [System.Serializable]
+        public class Remodel
+        {
+            public string from;
+            /// <summary>Path under Resources/Models.</summary>
+            public string model;
+            /// <summary>Where its health bar sits, in metres before the machine's size.</summary>
+            public float height;
+        }
+
+        [System.Serializable]
+        public class Repaint
+        {
+            /// <summary>A model material by name, e.g. RAI_Body.</summary>
+            public string material;
+            public Color color;
         }
 
         [System.Serializable]
@@ -433,6 +457,18 @@ namespace RogueAI
                 if (r != null && r.from == name && !string.IsNullOrEmpty(r.to)) return r.to;
             return name;
         }
+
+        /// <summary>The model a machine wears in the sector being played (1.3), or null for its own.</summary>
+        public static Remodel ModelIn(string name)
+        {
+            if (SectorNumbers == null || SectorNumbers.models == null) return null;
+            foreach (Remodel r in SectorNumbers.models)
+                if (r != null && r.from == name && !string.IsNullOrEmpty(r.model)) return r;
+            return null;
+        }
+
+        /// <summary>The sector's paint for the machines' shared materials (1.3). Empty in the lab.</summary>
+        public static Repaint[] SectorPaint => SectorNumbers != null && SectorNumbers.paint != null ? SectorNumbers.paint : new Repaint[0];
 
         /// <summary>The Frenzy Room's boss rotation in the sector being played.</summary>
         public static string[] FrenzyBosses => SectorNumbers != null && SectorNumbers.frenzyBosses != null && SectorNumbers.frenzyBosses.Length > 0

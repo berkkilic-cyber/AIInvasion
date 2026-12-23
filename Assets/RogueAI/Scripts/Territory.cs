@@ -148,7 +148,7 @@ namespace RogueAI
             new Room { name = "Conveyor Line", rank = 1, xMin = -54, xMax = -14, zMin = -6, zMax = 4,
                 floor = new Color(0.56f, 0.58f, 0.6f), tile = 1f, finish = 2 },
             new Room { name = "Paint Shop", rank = 2, xMin = -54, xMax = -31, zMin = 5, zMax = 29,
-                floor = new Color(0.5f, 0.6f, 0.66f), tile = 6f, finish = 3 },
+                floor = new Color(0.6f, 0.58f, 0.54f), tile = 6f, finish = 3 },
             new Room { name = "Press Hall", rank = 3, xMin = -30, xMax = 13, zMin = 9, zMax = 34,
                 floor = new Color(0.55f, 0.53f, 0.5f), tile = 5f, finish = 1 },
             new Room { name = "Assembly Floor", rank = 4, xMin = 14, xMax = 50, zMin = -9, zMax = 46,
@@ -307,7 +307,7 @@ namespace RogueAI
 
             // Press Hall: robot frames in bays along the north wall and between the presses.
             foreach (float x in new[] { -19f, -12f, -5f, 2f, 9f }) Place("Prototype Rig", x, 31f, 180f);
-            foreach (float x in new[] { -22.5f, -8.5f, 5.5f }) Place("Prototype Rig", x, 12.5f, 0f);
+            foreach (float x in new[] { -22.5f, -15.5f, -8.5f, -1.5f, 5.5f }) Place("Prototype Rig", x, 12.5f, 0f);
         }
 
         static void Place(string def, float x, float z, float yaw)

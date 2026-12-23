@@ -58,6 +58,34 @@ namespace RogueAI
             }
         }
 
+        /// <summary>
+        /// Repaints named model materials (1.3): the factory's machines are the lab's models in factory colours.
+        /// Shares one copy per material and colour, as Tint does.
+        /// </summary>
+        public static void Repaint(GameObject model, Balance.Repaint[] paint)
+        {
+            if (model == null || paint == null || paint.Length == 0) return;
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null) continue;
+                    foreach (Balance.Repaint p in paint)
+                    {
+                        if (p == null || string.IsNullOrEmpty(p.material)) continue;
+                        string name = mats[i].name;
+                        if (name != p.material && !name.StartsWith(p.material + " ")) continue; // "RAI_Body" or "RAI_Body (Instance)"
+                        mats[i] = Painted(mats[i], p.color);
+                        changed = true;
+                        break;
+                    }
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+        }
+
         static readonly Dictionary<Material, Dictionary<Color, Material>> Paints = new Dictionary<Material, Dictionary<Color, Material>>();
 
         /// <summary>One shared copy of a material per colour, so tinting does not break batching.</summary>

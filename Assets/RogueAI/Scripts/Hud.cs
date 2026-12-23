@@ -49,6 +49,7 @@ namespace RogueAI
         static readonly Color DimText = new Color(0.66f, 0.7f, 0.86f);
         static readonly Color OutlineColor = new Color(0.05f, 0.06f, 0.13f, 0.9f);
 
+        GUIStyle tabSmall, countSmall; // the dock's tabs when LOGS leaves them little room (1.3)
         GUIStyle label, small, title, centered, barText, logText, round, buy, chip, header, priceText, bannerText;
         Texture2D roundTex;
         Material pictureMaterial;
@@ -56,6 +57,8 @@ namespace RogueAI
         static readonly string[] IconNames = { "Icon_Capacity", "Icon_Range", "Icon_Speed", "Icon_Damage", "Icon_Arms" };
         readonly Texture[] icons = new Texture[5];
         Rect panelRect;
+        /// <summary>The dock's upgrade panel folded down to one bar (1.3), so the robot can be seen. Opens again off the dock.</summary>
+        public static bool DockPanelFolded { get; private set; }
         // Buttons on the upgrade panel that would act on a tap. Only these stop the joystick:
         // the rest of the panel sits where the thumb rests, so a drag from it steers.
         readonly System.Collections.Generic.List<Rect> panelButtons = new System.Collections.Generic.List<Rect>();
@@ -267,7 +270,7 @@ namespace RogueAI
             if (doorCard && shop != null) shop.Open = false;
             shopOpen &= !doorCard;
             if (modal || away || offer || rating || frenzyCard) logsOpen = travelOpen = false;
-            if (!HomeDock.PlayerInRange) travelOpen = false;
+            if (!HomeDock.PlayerInRange) travelOpen = DockPanelFolded = false;
             bool panelOpen = settingsOpen || shopOpen || missionsOpen || rating || frenzyCard || away || offer || doorCard || logsOpen || travelOpen;
             PanelOpen = panelOpen;
             shownBoss = boss;
@@ -664,12 +667,29 @@ namespace RogueAI
                 : headerHeight + 8f + RowHeight * (PlayerStats.StatCount + 2 + (Memory.ForgeOpen ? 1 : 0) + (Sectors.CanTravel ? 1 : 0)) + 4f;
             Rect body = new Rect(left + (width - pw) * 0.5f, bottom - ph, pw, ph);
 
-            // The ad offer sits on top of the panel.
+            // Folded down (1.3), the panel is one bar at the foot of the screen, so a tall robot shows on the dock.
             panelButtons.Clear();
+            if (DockPanelFolded)
+            {
+                Rect bar = new Rect(body.x, bottom - headerHeight, pw, headerHeight);
+                panelRect = bar;
+                panelButtons.Add(bar);
+                Fill(bar, HeaderColor);
+                if (Press(bar, Strings.Get("dock.panel.show"), header)) DockPanelFolded = false;
+                return;
+            }
+
+            // The ad offer sits on top of the panel.
             Ads ads = Ads.Instance;
             float extra = ads != null ? bannerHeight + bannerGap : 0f;
             panelRect = new Rect(body.x, body.y - extra, pw, ph + extra);
             if (ads != null) DrawAdBanner(ads, new Rect(body.x, panelRect.y, pw, bannerHeight));
+
+            // A handle on top of the panel folds it down (1.3).
+            Rect handle = new Rect(body.center.x - 40f, panelRect.y - 30f, 80f, 28f);
+            panelButtons.Add(handle);
+            Fill(handle, HeaderColor);
+            if (Press(handle, Strings.Get("dock.panel.hide"), pillText)) DockPanelFolded = true;
 
             Fill(body, PanelColor);
             // LOGS (1.3): a button at the right end of the header from the first log on.
@@ -684,25 +704,39 @@ namespace RogueAI
             else
             {
                 // Two tabs: the one in front carries the header colour, the other sits back.
-                Rect upgradesTab = new Rect(body.x, body.y, tabsWidth * 0.5f, headerHeight);
-                Rect memoryRect = new Rect(body.x + tabsWidth * 0.5f, body.y, tabsWidth * 0.5f, headerHeight);
+                // Each tab as wide as its words need (1.3): with LOGS beside them the halves no longer fit.
+                string cores = Memory.Cores.ToString();
+                GUIStyle tabText = header, countText = priceText;
+                float labelWidth = 0f, countWidth = 0f, memoryNeeds = 0f, upgradesNeeds = 0f;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    labelWidth = tabText.CalcSize(new GUIContent("MEMORY")).x;
+                    countWidth = countText.CalcSize(new GUIContent(cores)).x;
+                    memoryNeeds = labelWidth + 34f + countWidth + 18f;
+                    upgradesNeeds = tabText.CalcSize(new GUIContent("UPGRADES")).x + 18f;
+                    if (memoryNeeds + upgradesNeeds <= tabsWidth) break;
+                    if (tabSmall == null) tabSmall = new GUIStyle(header) { fontSize = 19 };
+                    if (countSmall == null) countSmall = new GUIStyle(priceText) { fontSize = Mathf.Max(14, priceText.fontSize - 4) };
+                    tabText = tabSmall;
+                    countText = countSmall;
+                }
+                float upgradesWidth = Mathf.Clamp(tabsWidth * 0.5f, upgradesNeeds, Mathf.Max(upgradesNeeds, tabsWidth - memoryNeeds));
+                Rect upgradesTab = new Rect(body.x, body.y, upgradesWidth, headerHeight);
+                Rect memoryRect = new Rect(body.x + upgradesWidth, body.y, tabsWidth - upgradesWidth, headerHeight);
                 Fill(upgradesTab, memoryTab ? CardColor : HeaderColor);
                 Fill(memoryRect, memoryTab ? HeaderColor : CardColor);
                 panelButtons.Add(upgradesTab);
                 panelButtons.Add(memoryRect);
                 GUI.contentColor = Tint(memoryTab ? DimText : TextColor);
-                if (Press(upgradesTab, "UPGRADES", header)) memoryTab = false;
+                if (Press(upgradesTab, "UPGRADES", tabText)) memoryTab = false;
                 GUI.contentColor = Tint(memoryTab ? TextColor : DimText);
-                string cores = Memory.Cores.ToString();
-                float labelWidth = header.CalcSize(new GUIContent("MEMORY")).x;
-                float countWidth = title.CalcSize(new GUIContent(cores)).x;
                 float startX = memoryRect.center.x - (labelWidth + 10f + 20f + 4f + countWidth) * 0.5f;
-                if (Press(memoryRect, "", header)) memoryTab = true;
-                GUI.Label(new Rect(startX, memoryRect.y, labelWidth + 4f, headerHeight), "MEMORY", header);
+                if (Press(memoryRect, "", tabText)) memoryTab = true;
+                GUI.Label(new Rect(startX, memoryRect.y, labelWidth + 4f, headerHeight), "MEMORY", tabText);
                 GUI.contentColor = Color.white;
                 Picture(new Rect(startX + labelWidth + 10f, memoryRect.center.y - 10f, 20f, 20f), coreIcon);
                 GUI.contentColor = Tint(CoreColor);
-                GUI.Label(new Rect(startX + labelWidth + 34f, memoryRect.y, countWidth + 6f, headerHeight), cores, priceText);
+                GUI.Label(new Rect(startX + labelWidth + 34f, memoryRect.y, countWidth + 6f, headerHeight), cores, countText);
                 GUI.contentColor = Color.white;
             }
             if (memoryTab)

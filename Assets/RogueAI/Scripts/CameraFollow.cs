@@ -68,6 +68,7 @@ namespace RogueAI
                 float fov = cam != null ? cam.fieldOfView : 60f;
                 // Aim at the middle of the body and lift a tall one less, or its head ends up under the status bars.
                 float liftShare = Mathf.Max(0.2f, workshopLift - 0.03f * height);
+                if (Hud.DockPanelFolded) liftShare = Balance.Data.camera.dockFoldedLift; // the panel is down (1.3): the whole robot, just above the middle
                 float lift = off.magnitude * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * (portrait ? liftShare : liftShare * 0.4f);
                 wantPos = target.position + Vector3.up * Mathf.Max(0.4f, height * 0.5f) + off - (wantRot * Vector3.up) * lift;
             }

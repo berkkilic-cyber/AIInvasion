@@ -946,8 +946,16 @@ namespace RogueAI
                 default: model = "Workstation"; modelHeight = 1.31f; break;
             }
 
+            Balance.Remodel remodel = Balance.ModelIn(Def.name); // the factory's own scrap sources (1.3)
+            if (remodel != null && Resources.Load<GameObject>("Models/" + remodel.model) != null)
+            {
+                model = remodel.model;
+                modelHeight = remodel.height;
+            }
+
             GameObject spawned = ModelLibrary.Spawn("Models/" + model, body, Def.color);
             if (spawned == null) return false;
+            ModelLibrary.Repaint(spawned, Balance.SectorPaint); // factory colours; the rank tint stays (1.3)
             height = modelHeight * Def.size;
 
             foreach (Transform part in spawned.GetComponentsInChildren<Transform>(true))

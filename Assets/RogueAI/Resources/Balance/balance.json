@@ -107,13 +107,23 @@
         { "from": "Crusher", "to": "Crate Crusher" },
         { "from": "Siege Unit", "to": "Siege Loader" },
         { "from": "Scuttler", "to": "Bolt Scuttler" },
-        { "from": "Workstation", "to": "Shift Terminal" },
+        { "from": "Workstation", "to": "Welding Station" },
         { "from": "Courier Bot", "to": "Parts Runner" },
-        { "from": "Vending Machine", "to": "Snack Machine" },
-        { "from": "Server Rack", "to": "Control Cabinet" },
+        { "from": "Vending Machine", "to": "Parts Dispenser" },
+        { "from": "Server Rack", "to": "Paint Mixer" },
         { "from": "Lab Drone", "to": "Inspection Drone" },
         { "from": "Test Walker", "to": "Line Walker" },
         { "from": "Prototype Rig", "to": "Robot Frame" }
+      ],
+      "models": [
+        { "from": "Workstation", "model": "Factory/WeldingStation", "height": 1.31 },
+        { "from": "Vending Machine", "model": "Factory/PartsDispenser", "height": 1.33 },
+        { "from": "Server Rack", "model": "Factory/PaintMixer", "height": 1.48 }
+      ],
+      "paint": [
+        { "material": "RAI_Body", "color": { "r": 0.25, "g": 0.22, "b": 0.19, "a": 1 } },
+        { "material": "RAI_Shell", "color": { "r": 0.46, "g": 0.53, "b": 0.43, "a": 1 } },
+        { "material": "RAI_Metal", "color": { "r": 0.64, "g": 0.61, "b": 0.56, "a": 1 } }
       ],
       "frenzyBosses": ["Shift Supervisor", "Conveyor King", "Overspray", "The Press", "Quality Control", "Plant Manager"],
       "caches": [
@@ -241,6 +251,7 @@
     "formZoom": [1.0, 1.0, 1.0, 1.0, 1.0],
     "belowCentre": 0.0,
     "smoothSeconds": 0.5,
+    "dockFoldedLift": 0.08,
     "rooms": []
   },
   "guardedColor": { "r": 0.2, "g": 0.95, "b": 0.6, "a": 1.0 },
