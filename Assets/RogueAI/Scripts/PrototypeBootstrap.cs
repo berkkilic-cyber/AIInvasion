@@ -104,7 +104,7 @@ namespace RogueAI
             float width = Territory.MaxX - Territory.MinX;
             float depth = Territory.MaxZ - Territory.MinZ;
             var middle = new Vector3((Territory.MinX + Territory.MaxX) * 0.5f, 0f, (Territory.MinZ + Territory.MaxZ) * 0.5f);
-            MaterialFactory.Prim(PrimitiveType.Plane, root, middle, new Vector3(width / 10f, 1f, depth / 10f), SlabColor, true).name = "Slab";
+            MaterialFactory.Prim(PrimitiveType.Plane, root, middle, new Vector3(width / 10f, 1f, depth / 10f), Sectors.InLab ? SlabColor : FactorySlabColor, true).name = "Slab";
 
             foreach (Territory.Room room in Territory.Rooms) BuildFloor(root, room);
             loading.Progress = ++step / steps; yield return null;
@@ -157,9 +157,9 @@ namespace RogueAI
 
             Renderer renderer = go.GetComponent<Renderer>();
             var mat = new Material(renderer.sharedMaterial);
-            mat.mainTexture = TileTexture();
+            mat.mainTexture = room.finish > 0 ? FactoryFloorTexture(room.finish) : TileTexture(); // the factory's own floors (1.3)
             mat.mainTextureScale = new Vector2(room.Width / room.tile, room.Depth / room.tile);
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.15f); // no glare off the floor
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", room.finish == 3 ? 0.3f : 0.15f); // no glare off the floor; epoxy has a little sheen
             renderer.sharedMaterial = mat;
         }
 
@@ -214,6 +214,7 @@ namespace RogueAI
                     new Vector3(block.width, 0.1f, block.height), WallCapColor).name = "Wall cap";
             }
             if (!modelled) return;
+            if (!Sectors.InLab && BuildFactoryWalls(root)) return; // brick and steel (1.3)
 
             var posts = new System.Collections.Generic.List<Vector3>();
             foreach (Territory.Door door in Territory.Doors)
@@ -285,7 +286,8 @@ namespace RogueAI
             for (int side = -1; side <= 1; side += 2)
             {
                 Vector3 post = PostPosition(door, side);
-                GameObject model = ModelLibrary.Spawn("Models/Building/DoorPost", root, accent);
+                GameObject model = (Sectors.InLab ? null : ModelLibrary.Spawn("Models/Building/Factory/FactoryDoorPost", root, accent))
+                    ?? ModelLibrary.Spawn("Models/Building/DoorPost", root, accent);
                 if (model != null)
                 {
                     model.transform.localPosition = post;
@@ -826,6 +828,13 @@ namespace RogueAI
 
         void EnsureLight()
         {
+            if (!Sectors.InLab)
+            {
+                // The factory's light (1.3): warm sodium lamps instead of the lab's cool white.
+                Light sun = RenderSettings.sun;
+                if (sun == null) foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) { sun = l; break; }
+                if (sun != null) { FactoryLight(sun); return; }
+            }
             if (RenderSettings.sun != null) return;
             if (Light.GetLights(LightType.Directional, 0).Length > 0) return;
 
@@ -835,6 +844,7 @@ namespace RogueAI
             light.type = LightType.Directional;
             light.intensity = 1.1f;
             light.shadows = LightShadows.Soft;
+            if (!Sectors.InLab) FactoryLight(light);
         }
     }
 }

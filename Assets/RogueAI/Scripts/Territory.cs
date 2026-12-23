@@ -30,6 +30,8 @@ namespace RogueAI
             public Color floor;
             /// <summary>Side of one floor tile in metres.</summary>
             public float tile = 2f;
+            /// <summary>What the floor is made of: 0 the lab's tiles; in the factory (1.3) 1 concrete slabs, 2 steel tread plate, 3 sealed epoxy.</summary>
+            public int finish;
 
             public float Width => xMax - xMin;
             public float Depth => zMax - zMin;
@@ -136,29 +138,32 @@ namespace RogueAI
             new Zone { name = "Frenzy Room", rank = FrenzyRank, accent = new Color(0.95f, 0.15f, 0.2f) }
         };
 
+        // The factory's plan (1.3): not the lab's. A wide dock in the middle, a long conveyor hall
+        // running west to the paint shop (the Frenzy Room behind it), the press hall across the
+        // north, and one tall assembly floor down the whole east side with the sealed exit at its end.
         static readonly Room[] FactoryRooms =
         {
-            new Room { name = "Loading Bay", rank = 1, xMin = -12, xMax = 12, zMin = -9, zMax = 9,
-                floor = new Color(0.74f, 0.72f, 0.68f) },
-            new Room { name = "Conveyor Line", rank = 1, xMin = -26, xMax = 12, zMin = 10, zMax = 18,
-                floor = new Color(0.64f, 0.66f, 0.67f), tile = 1f },
-            new Room { name = "Paint Shop", rank = 2, xMin = -34, xMax = -2, zMin = 19, zMax = 38,
-                floor = new Color(0.66f, 0.69f, 0.74f) },
-            new Room { name = "Press Hall", rank = 3, xMin = 13, xMax = 41, zMin = -12, zMax = 30,
-                floor = new Color(0.58f, 0.56f, 0.54f), tile = 3f },
-            new Room { name = "Assembly Floor", rank = 4, xMin = -1, xMax = 41, zMin = 31, zMax = 64,
-                floor = new Color(0.52f, 0.5f, 0.48f), tile = 2f },
-            new Room { name = "Frenzy Room", rank = FrenzyRank, xMin = -30, xMax = -4, zMin = 39, zMax = 57,
-                floor = new Color(0.4f, 0.27f, 0.3f), tile = 2f }
+            new Room { name = "Loading Bay", rank = 1, xMin = -13, xMax = 13, zMin = -9, zMax = 8,
+                floor = new Color(0.62f, 0.6f, 0.56f), tile = 4f, finish = 1 },
+            new Room { name = "Conveyor Line", rank = 1, xMin = -54, xMax = -14, zMin = -6, zMax = 4,
+                floor = new Color(0.56f, 0.58f, 0.6f), tile = 1f, finish = 2 },
+            new Room { name = "Paint Shop", rank = 2, xMin = -54, xMax = -31, zMin = 5, zMax = 29,
+                floor = new Color(0.5f, 0.6f, 0.66f), tile = 6f, finish = 3 },
+            new Room { name = "Press Hall", rank = 3, xMin = -30, xMax = 13, zMin = 9, zMax = 34,
+                floor = new Color(0.55f, 0.53f, 0.5f), tile = 5f, finish = 1 },
+            new Room { name = "Assembly Floor", rank = 4, xMin = 14, xMax = 50, zMin = -9, zMax = 46,
+                floor = new Color(0.46f, 0.56f, 0.5f), tile = 6f, finish = 3 },
+            new Room { name = "Frenzy Room", rank = FrenzyRank, xMin = -54, xMax = -31, zMin = 30, zMax = 47,
+                floor = new Color(0.4f, 0.27f, 0.3f), tile = 1f, finish = 2 }
         };
 
         static readonly Door[] FactoryDoors =
         {
-            new Door { rank = 1, xMin = -2, xMax = 2, zMin = 9, zMax = 10 },      // Loading Bay - Conveyor Line
-            new Door { rank = 2, xMin = -12, xMax = -8, zMin = 18, zMax = 19 },   // Conveyor Line - Paint Shop
-            new Door { rank = 3, xMin = 12, xMax = 13, zMin = 12, zMax = 17 },    // Conveyor Line - Press Hall
-            new Door { rank = 4, xMin = 25, xMax = 29, zMin = 30, zMax = 31, gated = true }, // Press Hall - Assembly Floor
-            new Door { rank = FrenzyRank, xMin = -15, xMax = -11, zMin = 38, zMax = 39, frenzy = true } // Paint Shop - Frenzy Room
+            new Door { rank = 1, xMin = -14, xMax = -13, zMin = -3, zMax = 1 },   // Loading Bay - Conveyor Line
+            new Door { rank = 2, xMin = -46, xMax = -41, zMin = 4, zMax = 5 },    // Conveyor Line - Paint Shop
+            new Door { rank = 3, xMin = -31, xMax = -30, zMin = 15, zMax = 20 },  // Paint Shop - Press Hall
+            new Door { rank = 4, xMin = 13, xMax = 14, zMin = 25, zMax = 30, gated = true }, // Press Hall - Assembly Floor
+            new Door { rank = FrenzyRank, xMin = -45, xMax = -41, zMin = 29, zMax = 30, frenzy = true } // Paint Shop - Frenzy Room
         };
 
         /// <summary>The sector whose floor plan is loaded (see Load).</summary>
@@ -287,22 +292,22 @@ namespace RogueAI
         /// <summary>The factory's equipment rows: dock terminals, rack rows in the Paint Shop, press bays.</summary>
         static void BuildFactoryPlacements()
         {
-            // Loading Bay: the dock office's terminals along the north wall, either side of the door.
-            foreach (float x in new[] { -9f, -6f, 6f, 9f }) Place("Workstation", x, 7.8f, 180f);
+            // Loading Bay: the dispatch office's terminals on the north wall.
+            foreach (float x in new[] { -9f, -6f, 6f, 9f }) Place("Workstation", x, 7.2f, 180f);
 
-            // Conveyor Line: vending machines on the break wall, clear of the belts.
-            Place("Vending Machine", -24f, 17.1f, 180f);
-            Place("Vending Machine", -21.5f, 17.1f, 180f);
-            Place("Vending Machine", 9f, 17.1f, 180f);
+            // Conveyor Line: snack machines in the break corner by the dock door.
+            Place("Vending Machine", -17f, 3.2f, 180f);
+            Place("Vending Machine", -19.5f, 3.2f, 180f);
+            Place("Vending Machine", -51f, 3.2f, 180f);
 
-            // Paint Shop: three rows of paint stores west of the spray booths.
-            foreach (float z in new[] { 24f, 29f, 34f })
-                foreach (float x in new[] { -31f, -28f, -25f, -22f })
-                    Place("Server Rack", x, z, 180f);
+            // Paint Shop: paint stores (control cabinets) in two rows down the west side.
+            foreach (float z in new[] { 10f, 14f, 18f, 22f })
+                foreach (float x in new[] { -52f, -48.5f })
+                    Place("Server Rack", x, z, 90f);
 
-            // Press Hall: rigs in bays down both long walls, clear of the doorways.
-            foreach (float z in new[] { -8f, -1f, 6f, 22f }) Place("Prototype Rig", 16.5f, z, 90f);
-            foreach (float z in new[] { -8f, -1f, 6f, 13f, 20f, 27f }) Place("Prototype Rig", 37.5f, z, 270f);
+            // Press Hall: robot frames in bays along the north wall and between the presses.
+            foreach (float x in new[] { -19f, -12f, -5f, 2f, 9f }) Place("Prototype Rig", x, 31f, 180f);
+            foreach (float x in new[] { -22.5f, -8.5f, 5.5f }) Place("Prototype Rig", x, 12.5f, 0f);
         }
 
         static void Place(string def, float x, float z, float yaw)

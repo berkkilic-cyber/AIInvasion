@@ -301,7 +301,7 @@ namespace RogueAI
                 if (streakToast != null) streakToastUntil = Time.unscaledTime + StreakToastSeconds;
             }
             // Story logs wait for a free screen too, and for the streak line to finish.
-            if (Event.current.type == EventType.Layout) Story.Tick(modal || panelOpen || streakToast != null);
+            if (Event.current.type == EventType.Layout) Story.Tick(modal || panelOpen || streakToast != null || HomeDock.PlayerInRange); // on the dock the upgrade panel and its banner fill that space (1.3)
             DrawStatus(stats, wallet, collector, left, right, top, width);
             if (boss != null) DrawBossBar(boss, left, top + 92f, width);
             if (ads != null && ads.Multiplier > 1f)
@@ -460,7 +460,7 @@ namespace RogueAI
                 Fill(toastRect, StreakColor);
                 Shadowed(toastRect, streakToast, pillText);
             }
-            else if (Story.Showing != null) DrawStoryLine(Story.Showing, left, top + 94f + bossShift, width - pillReserve);
+            else if (Story.Showing != null && !HomeDock.PlayerInRange) DrawStoryLine(Story.Showing, left, top + 94f + bossShift, width - pillReserve);
             else if (Time.time < logUntil && !string.IsNullOrEmpty(logLine))
                 Shadowed(new Rect(left, top + 94f + bossShift, width - pillReserve, 44f), "> " + logLine, logText); // clear of the pills at the right
         }
@@ -673,7 +673,7 @@ namespace RogueAI
 
             Fill(body, PanelColor);
             // LOGS (1.3): a button at the right end of the header from the first log on.
-            float logsWidth = Story.Count > 0 ? 104f : 0f;
+            float logsWidth = Story.Count > 0 ? Mathf.Max(104f, small.CalcSize(new GUIContent(Strings.Format("story.button", Story.Count, Story.Total))).x + 30f) : 0f;
             float tabsWidth = pw - logsWidth;
             if (logsWidth > 0f) DrawLogsButton(new Rect(body.x + tabsWidth, body.y, logsWidth, headerHeight));
             if (!tabs)
@@ -750,14 +750,14 @@ namespace RogueAI
             if (Sectors.CanTravel)
             {
                 int other = Sectors.Current == Sectors.Lab ? Sectors.Factory : Sectors.Lab;
-                if (DrawRow(y, CoreColor, null, "", Strings.Get("sector.travel.name"), "", Sectors.Line(other), CoreColor, Strings.Get("sector.travel.button"), true))
+                if (DrawRow(y, CoreColor, travelIcon, "", Strings.Get("sector.travel.name"), "", Sectors.Line(other), CoreColor, Strings.Get("sector.travel.button"), true))
                     travelOpen = true;
             }
         }
 
         // ---------- Back from a break: what the drones collected ----------
 
-        Texture droneIcon;
+        Texture droneIcon, travelIcon;
 
         /// <summary>
         /// The away card. One clear number, the drones that earned it, how long they were out
@@ -2432,6 +2432,7 @@ namespace RogueAI
             bigNumber = new GUIStyle(label) { fontSize = 44, fontStyle = bold, alignment = TextAnchor.MiddleLeft };
             Sprite droneSprite = Resources.Load<Sprite>("Icons/Icon_Drone");
             droneIcon = droneSprite != null ? droneSprite.texture : Resources.Load<Texture>("Icons/Icon_Drone");
+            travelIcon = Resources.Load<Texture>("Icons/Icon_Travel");
             tinyRight = new GUIStyle(tiny) { fontSize = 12, alignment = TextAnchor.MiddleRight };
             tinyCentered = new GUIStyle(tiny) { fontSize = 12, alignment = TextAnchor.MiddleCenter };
             warningIcon = MakeWarning(48);

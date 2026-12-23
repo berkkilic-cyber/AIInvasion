@@ -78,7 +78,7 @@ namespace RogueAI
         Coroutine pop;
 
         // Moving parts of the current model. All null or empty for the primitive fallback.
-        Transform modelRoot, wheelsPart, toolPart, toolMuzzle;
+        Transform modelRoot, wheelsPart, wheelsRear, toolPart, toolMuzzle;
         /// <summary>The part each stat grows, in StatType order, so a purchase can show it off.</summary>
         readonly Transform[] statParts = new Transform[PlayerStats.StatCount];
         static readonly Color[] StatPartColors = { TankColor, AntennaColor, BoostColor, WeaponColor };
@@ -194,6 +194,7 @@ namespace RogueAI
             walkPhase += speed * (warMachine ? 1.7f : 2.6f) * dt; // longer legs, longer stride
 
             if (wheelsPart != null) wheelsPart.Rotate(speed / 0.155f * Mathf.Rad2Deg * dt, 0f, 0f, Space.Self);
+            if (wheelsRear != null) wheelsRear.Rotate(speed / 0.155f * Mathf.Rad2Deg * dt, 0f, 0f, Space.Self);
 
             // Diagonal pairs of legs swing together, like a trotting dog.
             for (int i = 0; i < legs.Count; i++)
@@ -344,7 +345,7 @@ namespace RogueAI
                 Destroy(old);
             }
 
-            modelRoot = wheelsPart = toolPart = toolMuzzle = null;
+            modelRoot = wheelsPart = wheelsRear = toolPart = toolMuzzle = null;
             warMachine = standIn = false;
             for (int i = 0; i < statParts.Length; i++) statParts[i] = null;
             legs.Clear();
@@ -534,7 +535,18 @@ namespace RogueAI
                 Vector3 axle = wheels.localPosition;
                 wheels.localPosition = new Vector3(axle.x, axle.y * s, axle.z); // keep them on the floor
                 wheels.localScale = Vector3.one * s;
-                wheelsPart = wheels;
+                // Factory vehicles (1.3): one part per axle, so each pair turns on its own hub; the
+                // Crane Crawler's tracks don't turn as a whole at all.
+                bool crawler = !Sectors.InLab && form == 2;
+                wheelsPart = crawler ? null : wheels;
+                Transform rear = modelRoot != null ? ModelLibrary.FindPart(modelRoot, "_WheelsRear") : null;
+                if (rear != null)
+                {
+                    Vector3 back = rear.localPosition;
+                    rear.localPosition = new Vector3(back.x, back.y * s, back.z);
+                    rear.localScale = Vector3.one * s;
+                    wheelsRear = rear;
+                }
                 statParts[(int)StatType.Speed] = wheels;
             }
 
