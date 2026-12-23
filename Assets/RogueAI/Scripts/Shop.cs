@@ -107,9 +107,26 @@ namespace RogueAI
             for (int i = 0; i < OfferCount; i++) offerBought[i] = PlayerPrefs.GetInt(OfferKey + i, 0) == 1;
         }
 
+        /// <summary>
+        /// No real store: buying applies at once, for free, and prices read TEST. In the editor,
+        /// and in the Android test APK, which is installed by hand and has no Google Play listing
+        /// behind it. Never in a build that goes to a store (see AndroidBuild).
+        /// </summary>
+        static bool FreeTest
+        {
+            get
+            {
+#if UNITY_ANDROID && ROBOVORE_FREE_SHOP && !ROBOVORE_STORE
+                return true;
+#else
+                return Application.isEditor;
+#endif
+            }
+        }
+
         void Start()
         {
-            if (!Application.isEditor) Connect();
+            if (!FreeTest) Connect();
         }
 
         void OnDestroy()
@@ -262,7 +279,7 @@ namespace RogueAI
         /// <summary>The store's own price text, or "" while the store has not answered.</summary>
         public string Price(int product)
         {
-            if (Application.isEditor) return "TEST";
+            if (FreeTest) return "TEST";
             return prices[product] ?? "";
         }
 
@@ -394,7 +411,7 @@ namespace RogueAI
         {
             if (Busy || !Available(product)) return;
 
-            if (Application.isEditor)
+            if (FreeTest)
             {
                 Apply(product, true);
                 return;
@@ -426,7 +443,7 @@ namespace RogueAI
             if (Busy || restoring) return;
             if (store == null)
             {
-                Hud.Log(Application.isEditor ? "Restore needs a phone." : "The store is not available right now.");
+                Hud.Log(FreeTest ? "Nothing to restore in a test build." : "The store is not available right now.");
                 return;
             }
 

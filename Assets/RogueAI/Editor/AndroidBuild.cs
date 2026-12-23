@@ -8,24 +8,37 @@ using UnityEngine;
 namespace RogueAI.EditorTools
 {
     /// <summary>
-    /// The two Android builds, from the menu or from the command line (-executeMethod).
+    /// The three Android builds, from the menu or from the command line (-executeMethod).
     ///
-    ///   Test APK:     Google's test ads and the development analytics. Installs on any phone.
+    ///   Test APK:     to send to someone directly. Google's test ads, free test purchases and
+    ///                 the development analytics. Installs on any phone.
+    ///   Play test bundle: for Google Play's test tracks. Test ads and development analytics, but
+    ///                 Google's own purchases (free for licence testers). Needs the upload key.
     ///   Store bundle: real ads and production analytics, signed with the upload key. It stops
     ///                 with a message while an ad ID or the key is missing.
     ///
-    /// Neither uploads anything. A build made any other way counts as a test build.
+    /// None of them uploads anything. A build made any other way counts as a test build.
     /// </summary>
     public static class AndroidBuild
     {
         const string Folder = "Builds/Android";
         const string StoreDefine = "ROBOVORE_STORE";
+        const string FreeShopDefine = "ROBOVORE_FREE_SHOP";
         const string GoogleSample = "ca-app-pub-3940256099942544"; // Google's sample account: test ads only
+
+        const string NoKey = "no upload key is chosen (Player Settings > Publishing Settings).";
 
         [MenuItem("Robovore/Android/Test APK")]
         public static void TestApk()
         {
-            Build(false);
+            Build("test", false, FreeShopDefine);
+        }
+
+        [MenuItem("Robovore/Android/Play test bundle")]
+        public static void PlayTestBundle()
+        {
+            if (!PlayerSettings.Android.useCustomKeystore) throw new BuildFailedException("Play test bundle not built: " + NoKey);
+            Build("playtest", true);
         }
 
         [MenuItem("Robovore/Android/Store bundle")]
@@ -33,7 +46,7 @@ namespace RogueAI.EditorTools
         {
             string missing = Missing(AndroidAppId(), AndroidStoreUnit(), PlayerSettings.Android.useCustomKeystore);
             if (missing != null) throw new BuildFailedException("Store bundle not built: " + missing);
-            Build(true);
+            Build("store", true, StoreDefine);
         }
 
         /// <summary>What a store build still lacks, or null when it may go ahead.</summary>
@@ -41,7 +54,7 @@ namespace RogueAI.EditorTools
         {
             if (string.IsNullOrEmpty(appId) || appId.StartsWith(GoogleSample)) return "the AdMob Android app ID is not set (GoogleMobileAdsSettings).";
             if (string.IsNullOrEmpty(rewardedUnit) || rewardedUnit.StartsWith(GoogleSample)) return "the Android rewarded ad unit is not set (AdNetwork.StoreUnit).";
-            if (!hasKey) return "no upload key is chosen (Player Settings > Publishing Settings).";
+            if (!hasKey) return NoKey;
             return null;
         }
 
@@ -62,7 +75,7 @@ namespace RogueAI.EditorTools
 #endif
         }
 
-        static void Build(bool store)
+        static void Build(string kind, bool bundle, params string[] defines)
         {
             Directory.CreateDirectory(Folder);
             var scenes = new List<string>();
@@ -71,17 +84,17 @@ namespace RogueAI.EditorTools
 
             string name = "Robovore-" + PlayerSettings.bundleVersion + "-" + PlayerSettings.Android.bundleVersionCode;
             bool bundleBefore = EditorUserBuildSettings.buildAppBundle;
-            EditorUserBuildSettings.buildAppBundle = store;
+            EditorUserBuildSettings.buildAppBundle = bundle;
             try
             {
                 BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = scenes.ToArray(),
-                    locationPathName = Folder + "/" + name + (store ? "-store.aab" : "-test.apk"),
+                    locationPathName = Folder + "/" + name + "-" + kind + (bundle ? ".aab" : ".apk"),
                     target = BuildTarget.Android,
                     targetGroup = BuildTargetGroup.Android,
                     options = BuildOptions.None,
-                    extraScriptingDefines = store ? new[] { StoreDefine } : new string[0]
+                    extraScriptingDefines = defines
                 });
                 if (report.summary.result != BuildResult.Succeeded)
                     throw new BuildFailedException("Android build " + report.summary.result + ", " + report.summary.totalErrors + " errors.");
