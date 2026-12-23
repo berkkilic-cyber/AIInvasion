@@ -67,7 +67,62 @@
   },
 
   "sectors": {
-    "clearedBonusPercent": 25
+    "clearedBonusPercent": 25,
+    "factory": {
+      "costScale": 8.0,
+      "incomeScale": 8.0,
+      "evolveCosts": [960, 160000, 8000000, 11360000],
+      "places": [
+        { "def": "Turret Mk2", "x": -14.0, "z": 22.0, "yaw": 0 },
+        { "def": "Turret Mk2", "x": -11.0, "z": 31.0, "yaw": 180 },
+        { "def": "Turret Mk2", "x": -16.0, "z": 30.5, "yaw": 90 },
+        { "def": "Turret Mk2", "x": -8.0, "z": 25.0, "yaw": 270 },
+        { "def": "Siege Unit", "x": 21.0, "z": 26.0, "yaw": 180 },
+        { "def": "Crusher", "x": 33.0, "z": 26.0, "yaw": 180 },
+        { "def": "Sweeper", "x": -9.0, "z": 0.5, "yaw": 90 },
+        { "def": "Scuttler", "x": -8.0, "z": 5.5, "yaw": 200 },
+        { "def": "Scuttler", "x": -7.2, "z": 4.6, "yaw": 230 },
+        { "def": "Scuttler", "x": -8.6, "z": 4.4, "yaw": 180 },
+        { "def": "Scuttler", "x": 4.0, "z": -6.5, "yaw": 90 },
+        { "def": "Scuttler", "x": 4.8, "z": -7.4, "yaw": 60 },
+        { "def": "Scuttler", "x": 3.4, "z": -7.6, "yaw": 120 },
+        { "def": "Warden", "x": -23.0, "z": 11.6, "yaw": 90 },
+        { "def": "Warden Mk2", "x": -6.5, "z": 34.5, "yaw": 180 },
+        { "def": "Warden Mk3", "x": 25.5, "z": -8.5, "yaw": 0 },
+        { "def": "Warden Mk4", "x": 37.0, "z": 60.0, "yaw": 180 },
+        { "def": "Smelter", "x": 0.2, "z": 40.0, "yaw": 90 },
+        { "def": "Smelter", "x": 0.2, "z": 50.0, "yaw": 90 },
+        { "def": "Smelter", "x": 0.2, "z": 55.0, "yaw": 90 },
+        { "def": "Smelter", "x": 39.8, "z": 40.0, "yaw": 270 },
+        { "def": "Smelter", "x": 39.8, "z": 46.0, "yaw": 270 },
+        { "def": "Smelter", "x": 39.8, "z": 52.0, "yaw": 270 },
+        { "def": "Smelter", "x": 8.0, "z": 63.2, "yaw": 180 },
+        { "def": "Smelter", "x": 32.0, "z": 63.2, "yaw": 180 }
+      ],
+      "names": [
+        { "from": "Sweeper", "to": "Floor Scrubber" },
+        { "from": "Sentry", "to": "Gantry Turret" },
+        { "from": "Enforcer", "to": "Line Enforcer" },
+        { "from": "Turret Mk2", "to": "Paint Turret" },
+        { "from": "Crusher", "to": "Crate Crusher" },
+        { "from": "Siege Unit", "to": "Siege Loader" },
+        { "from": "Scuttler", "to": "Bolt Scuttler" },
+        { "from": "Workstation", "to": "Shift Terminal" },
+        { "from": "Courier Bot", "to": "Parts Runner" },
+        { "from": "Vending Machine", "to": "Snack Machine" },
+        { "from": "Server Rack", "to": "Control Cabinet" },
+        { "from": "Lab Drone", "to": "Inspection Drone" },
+        { "from": "Test Walker", "to": "Line Walker" },
+        { "from": "Prototype Rig", "to": "Robot Frame" }
+      ],
+      "frenzyBosses": ["Shift Supervisor", "Conveyor King", "Overspray", "The Press", "Quality Control", "Plant Manager"],
+      "caches": [
+        { "room": "Conveyor Line", "x": -17.5, "z": 16.3, "rank": 1, "pieces": 10, "valueTimes": 4, "refillSeconds": 180, "guard": "Warden" },
+        { "room": "Paint Shop", "x": -4.6, "z": 36.6, "rank": 2, "pieces": 10, "valueTimes": 4, "refillSeconds": 180, "guard": "Warden Mk2" },
+        { "room": "Press Hall", "x": 23.5, "z": -10.4, "rank": 3, "pieces": 10, "valueTimes": 4, "refillSeconds": 180, "guard": "Warden Mk3" },
+        { "room": "Assembly Floor", "x": 38.5, "z": 61.5, "rank": 4, "pieces": 10, "valueTimes": 4, "refillSeconds": 180, "guard": "Warden Mk4" }
+      ]
+    }
   },
 
   "story": {
@@ -77,6 +132,7 @@
     "bootDelaySeconds": 3,
     "doorOpenSeconds": 1.5,
     "factoryAvailable": true,
+    "militaryAvailable": false,
     "logs": [
       { "id": "boot", "trigger": "boot" },
       { "id": "form2", "trigger": "form", "value": "1" },
@@ -91,7 +147,19 @@
       { "id": "proto", "trigger": "boss", "value": "Prototype Zero" },
       { "id": "form5", "trigger": "form", "value": "4" },
       { "id": "guardian", "trigger": "boss", "value": "Core Guardian" },
-      { "id": "exit", "trigger": "exit" }
+      { "id": "exit", "trigger": "exit" },
+      { "id": "f_enter", "sector": 2, "trigger": "enter" },
+      { "id": "f_form2", "sector": 2, "trigger": "form", "value": "1" },
+      { "id": "f_supervisor", "sector": 2, "trigger": "boss", "value": "Shift Supervisor" },
+      { "id": "f_conveyor", "sector": 2, "trigger": "boss", "value": "Conveyor King" },
+      { "id": "f_form3", "sector": 2, "trigger": "form", "value": "2" },
+      { "id": "f_overspray", "sector": 2, "trigger": "boss", "value": "Overspray" },
+      { "id": "f_press", "sector": 2, "trigger": "boss", "value": "The Press" },
+      { "id": "f_form4", "sector": 2, "trigger": "form", "value": "3" },
+      { "id": "f_quality", "sector": 2, "trigger": "boss", "value": "Quality Control" },
+      { "id": "f_form5", "sector": 2, "trigger": "form", "value": "4" },
+      { "id": "f_manager", "sector": 2, "trigger": "boss", "value": "Plant Manager" },
+      { "id": "f_exit", "sector": 2, "trigger": "exit" }
     ]
   },
 
@@ -240,6 +308,24 @@
       "regenDelay": 10, "regenPerSecond": 0.25,
       "model": "CoreGuardian", "modelHeight": 1.47,
       "color": { "r": 1.0, "g": 0.45, "b": 0.05, "a": 1 }
+    },
+    {
+      "name": "Shift Supervisor", "kind": "boss", "level": 8, "rank": 1, "size": 1.5, "maxHealth": 400, "damage": 9, "attackInterval": 1.0, "attackRange": 1.9, "ranged": false, "speed": 3.0, "aggroRadius": 4.5, "leash": 10, "reward": 60, "dropBatteries": 2, "dropPieces": 4, "count": 0, "respawnDelay": 300, "regenDelay": 10, "regenPerSecond": 0.25, "model": "Foreman", "modelHeight": 0.93, "color": { "r": 0.95, "g": 0.78, "b": 0.12, "a": 1 }
+    },
+    {
+      "name": "Conveyor King", "kind": "boss", "level": 12, "rank": 1, "size": 1.6, "maxHealth": 700, "damage": 10, "attackInterval": 1.0, "attackRange": 2.0, "ranged": false, "speed": 3.4, "aggroRadius": 5.0, "leash": 10, "reward": 90, "dropBatteries": 2, "dropPieces": 4, "count": 0, "respawnDelay": 300, "regenDelay": 10, "regenPerSecond": 0.25, "model": "Forklift", "modelHeight": 1.3, "color": { "r": 0.3, "g": 0.7, "b": 0.35, "a": 1 }
+    },
+    {
+      "name": "Overspray", "kind": "boss", "level": 22, "rank": 2, "size": 1.9, "maxHealth": 3000, "damage": 18, "attackInterval": 1.0, "attackRange": 5.5, "ranged": true, "speed": 1.6, "aggroRadius": 6.0, "leash": 8, "reward": 1500, "dropBatteries": 3, "dropPieces": 5, "count": 0, "respawnDelay": 300, "regenDelay": 10, "regenPerSecond": 0.25, "model": "Mainframe", "modelHeight": 1.78, "color": { "r": 0.85, "g": 0.18, "b": 0.2, "a": 1 }
+    },
+    {
+      "name": "The Press", "kind": "boss", "level": 45, "rank": 3, "size": 2.6, "maxHealth": 20000, "damage": 110, "attackInterval": 1.0, "attackRange": 3.0, "ranged": false, "speed": 3.6, "aggroRadius": 6.0, "leash": 10, "reward": 160000, "dropBatteries": 3, "dropPieces": 5, "count": 0, "respawnDelay": 300, "regenDelay": 10, "regenPerSecond": 0.25, "model": "CoreGuardian", "modelHeight": 1.47, "color": { "r": 0.45, "g": 0.5, "b": 0.62, "a": 1 }
+    },
+    {
+      "name": "Quality Control", "kind": "boss", "level": 50, "rank": 3, "size": 1.5, "maxHealth": 700, "damage": 13, "attackInterval": 1.2, "attackRange": 4.5, "ranged": true, "speed": 1.8, "aggroRadius": 5.0, "leash": 7, "reward": 140, "dropBatteries": 3, "dropPieces": 5, "count": 0, "respawnDelay": 300, "regenDelay": 10, "regenPerSecond": 0.25, "model": "Gatekeeper", "modelHeight": 1.47, "color": { "r": 0.25, "g": 0.85, "b": 0.75, "a": 1 }
+    },
+    {
+      "name": "Plant Manager", "kind": "boss", "level": 60, "rank": 4, "size": 2.3, "maxHealth": 10000, "damage": 55, "attackInterval": 1.0, "attackRange": 6.5, "ranged": true, "speed": 3.0, "aggroRadius": 8.0, "leash": 14, "reward": 20000, "dropBatteries": 3, "dropPieces": 5, "count": 0, "respawnDelay": 300, "regenDelay": 10, "regenPerSecond": 0.25, "model": "PrototypeZero", "modelHeight": 1.4, "color": { "r": 0.95, "g": 0.5, "b": 0.08, "a": 1 }
     },
 
     {

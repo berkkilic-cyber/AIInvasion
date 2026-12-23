@@ -245,6 +245,9 @@ namespace RogueAI
         static readonly Color FlashColor = Color.white;
         static readonly Color AlarmColor = new Color(1f, 0.8f, 0.1f);
 
+        /// <summary>The name shown on screen: the factory renames the lab's machines (1.3).</summary>
+        public string ShownName => Balance.ShownName(Def.name);
+
         public EnemyDef Def { get; private set; }
         public float Health { get; private set; }
 
@@ -277,6 +280,7 @@ namespace RogueAI
                 if (Def == null || Def.reward <= 0) return 0;
                 if (Def.frenzy) return Def.reward; // sized in reward tanks, so Double Scrap is in it already
                 float twice = Streak.Factor * Shop.DoubleFactor;   // the daily streak adds to a prize, and Double Scrap doubles it
+                twice *= Balance.IncomeScale; // the sector's scale (1.3)
                 if (Def.IsBoss && Balance.BossDefeats(Def.name) > 0) return Mathf.RoundToInt(Def.reward * Balance.Data.bossRepeatShare * twice);
                 return Mathf.RoundToInt(Def.reward * twice);
             }
@@ -490,11 +494,11 @@ namespace RogueAI
             if (WarnTooStrong()) return;
             if (Def.IsBoss)
             {
-                Hud.Log(Def.name + " online. Level " + Def.level + " boss.");
+                Hud.Log(ShownName + " online. Level " + Def.level + " boss.");
                 Telemetry.BossStarted(Balance.Id(Def.name), Territory.RoomAt(home).name, Balance.RobotLevel,
                     PlayerStats.Instance != null ? PlayerStats.Instance.Form : 0);
             }
-            else if (Def.IsVault) Hud.Log(Def.name + ". Armoured in front: get behind it.");
+            else if (Def.IsVault) Hud.Log(ShownName + ". Armoured in front: get behind it.");
         }
 
         /// <summary>The "too strong" hint, once per kind of machine each session. True if it was shown.</summary>
@@ -503,8 +507,8 @@ namespace RogueAI
             if (Gap < Balance.Data.levelGap.dangerGap || warned.Contains(Def.name)) return false;
             warned.Add(Def.name);
             Hud.Log(Def.IsVault
-                ? Def.name + " is level " + Def.level + ": too strong head on. Its back is the weak point."
-                : Def.name + " is level " + Def.level + ": too strong for now. Grab the scrap and run.");
+                ? ShownName + " is level " + Def.level + ": too strong head on. Its back is the weak point."
+                : ShownName + " is level " + Def.level + ": too strong for now. Grab the scrap and run.");
             return true;
         }
 
@@ -777,7 +781,7 @@ namespace RogueAI
             {
                 bool first = Balance.BossDefeats(Def.name) == 0;
                 Balance.CountBossDefeat(Def.name);
-                Hud.Log(Def.name + " destroyed. +" + paid.ToString("N0") + " scrap.");
+                Hud.Log(ShownName + " destroyed. +" + paid.ToString("N0") + " scrap.");
                 if (Sectors.InLab) Telemetry.BossDefeated(Balance.Id(Def.name), room, Balance.RobotLevel, Mathf.RoundToInt(Time.time - fightStart), first, paid);
                 else Telemetry.SectorBossDefeated(Sectors.Current, Balance.Id(Def.name), first, Balance.RobotLevel);
                 Missions.Count("bosses");
@@ -786,7 +790,7 @@ namespace RogueAI
             }
             else
             {
-                Hud.Log(Def.name + " cracked. +" + paid.ToString("N0") + " scrap.");
+                Hud.Log(ShownName + " cracked. +" + paid.ToString("N0") + " scrap.");
                 string method = allDamage > 0f && rearDamage / allDamage > 0.5f ? "weak_point" : "damage";
                 Telemetry.ToughTargetDestroyed(Balance.Id(Def.name), room, Balance.RobotLevel, method, paid);
                 Missions.Count("vaults");

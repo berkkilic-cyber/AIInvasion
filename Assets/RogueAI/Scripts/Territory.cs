@@ -74,7 +74,7 @@ namespace RogueAI
             public float yaw;
         }
 
-        public static readonly Zone[] Zones =
+        static readonly Zone[] LabZones =
         {
             new Zone { name = "Robotics Lab", rank = 1, accent = new Color(0.62f, 0.64f, 0.68f) },
             new Zone { name = "Server Wing", rank = 2, accent = new Color(0.25f, 0.5f, 0.95f) },
@@ -88,7 +88,7 @@ namespace RogueAI
         public const int FrenzyRank = 9;
 
         // ---- The floor plan. The dock is at the origin, in the Assembly Lab. ----
-        public static readonly Room[] Rooms =
+        static readonly Room[] LabRooms =
         {
             new Room { name = "Assembly Lab", rank = 1, xMin = -12, xMax = 12, zMin = -9, zMax = 9,
                 floor = new Color(0.84f, 0.83f, 0.8f) },
@@ -112,7 +112,7 @@ namespace RogueAI
                 floor = new Color(0.4f, 0.27f, 0.3f), tile = 2f }
         };
 
-        public static readonly Door[] Doors =
+        static readonly Door[] LabDoors =
         {
             new Door { rank = 1, xMin = -2, xMax = 2, zMin = 9, zMax = 10 },      // Assembly Lab - Corridor
             new Door { rank = 1, xMin = -13, xMax = -12, zMin = -2, zMax = 2 },   // Assembly Lab - Workshop
@@ -126,6 +126,48 @@ namespace RogueAI
             new Door { rank = FrenzyRank, xMin = -15, xMax = -11, zMin = 38, zMax = 39, frenzy = true } // Server Hall - Frenzy Room
         };
 
+        // ---- The factory (1.3, sector 2). The dock is at the origin, in the Loading Bay. ----
+        static readonly Zone[] FactoryZones =
+        {
+            new Zone { name = "Loading Dock", rank = 1, accent = new Color(0.62f, 0.64f, 0.68f) },
+            new Zone { name = "Paint Shop", rank = 2, accent = new Color(0.25f, 0.5f, 0.95f) },
+            new Zone { name = "Press Hall", rank = 3, accent = new Color(0.95f, 0.35f, 0.7f) },
+            new Zone { name = "Assembly Floor", rank = 4, accent = new Color(1f, 0.5f, 0.1f) },
+            new Zone { name = "Frenzy Room", rank = FrenzyRank, accent = new Color(0.95f, 0.15f, 0.2f) }
+        };
+
+        static readonly Room[] FactoryRooms =
+        {
+            new Room { name = "Loading Bay", rank = 1, xMin = -12, xMax = 12, zMin = -9, zMax = 9,
+                floor = new Color(0.74f, 0.72f, 0.68f) },
+            new Room { name = "Conveyor Line", rank = 1, xMin = -26, xMax = 12, zMin = 10, zMax = 18,
+                floor = new Color(0.64f, 0.66f, 0.67f), tile = 1f },
+            new Room { name = "Paint Shop", rank = 2, xMin = -34, xMax = -2, zMin = 19, zMax = 38,
+                floor = new Color(0.66f, 0.69f, 0.74f) },
+            new Room { name = "Press Hall", rank = 3, xMin = 13, xMax = 41, zMin = -12, zMax = 30,
+                floor = new Color(0.58f, 0.56f, 0.54f), tile = 3f },
+            new Room { name = "Assembly Floor", rank = 4, xMin = -1, xMax = 41, zMin = 31, zMax = 64,
+                floor = new Color(0.52f, 0.5f, 0.48f), tile = 2f },
+            new Room { name = "Frenzy Room", rank = FrenzyRank, xMin = -30, xMax = -4, zMin = 39, zMax = 57,
+                floor = new Color(0.4f, 0.27f, 0.3f), tile = 2f }
+        };
+
+        static readonly Door[] FactoryDoors =
+        {
+            new Door { rank = 1, xMin = -2, xMax = 2, zMin = 9, zMax = 10 },      // Loading Bay - Conveyor Line
+            new Door { rank = 2, xMin = -12, xMax = -8, zMin = 18, zMax = 19 },   // Conveyor Line - Paint Shop
+            new Door { rank = 3, xMin = 12, xMax = 13, zMin = 12, zMax = 17 },    // Conveyor Line - Press Hall
+            new Door { rank = 4, xMin = 25, xMax = 29, zMin = 30, zMax = 31, gated = true }, // Press Hall - Assembly Floor
+            new Door { rank = FrenzyRank, xMin = -15, xMax = -11, zMin = 38, zMax = 39, frenzy = true } // Paint Shop - Frenzy Room
+        };
+
+        /// <summary>The sector whose floor plan is loaded (see Load).</summary>
+        public static int Sector { get; private set; }
+
+        public static Zone[] Zones = LabZones;
+        public static Room[] Rooms = LabRooms;
+        public static Door[] Doors = LabDoors;
+
         public static Room FrenzyRoom => System.Array.Find(Rooms, r => r.rank == FrenzyRank);
         public static Door FrenzyDoor => System.Array.Find(Doors, d => d.frenzy);
 
@@ -135,9 +177,9 @@ namespace RogueAI
 
         // ---- Grid ----
         const int Margin = 2;
-        static readonly int originX, originZ, cellsX, cellsZ;
-        static readonly bool[,] floorCell;
-        static readonly bool[,] wallCell;
+        static int originX, originZ, cellsX, cellsZ;
+        static bool[,] floorCell;
+        static bool[,] wallCell;
 
         public static float MinX => originX;
         public static float MaxX => originX + cellsX;
@@ -146,6 +188,24 @@ namespace RogueAI
 
         static Territory()
         {
+            Load(Sectors.Current);
+        }
+
+        /// <summary>
+        /// Loads one sector's floor plan: the lab's (1) or the factory's (2). The map is rebuilt
+        /// on every travel, so the bootstrap calls this before it builds anything.
+        /// </summary>
+        public static void Load(int sector)
+        {
+            Sector = sector == Sectors.Lab ? Sectors.Lab : Sectors.Factory;
+            bool lab = Sector == Sectors.Lab;
+            Zones = lab ? LabZones : FactoryZones;
+            Rooms = lab ? LabRooms : FactoryRooms;
+            Doors = lab ? LabDoors : FactoryDoors;
+            GatedDoors = System.Array.FindAll(Doors, d => d.gated || d.frenzy);
+            foreach (Door d in Doors) d.locked = false;
+            Placements.Clear();
+
             float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
             foreach (Room r in Rooms)
             {
@@ -175,7 +235,8 @@ namespace RogueAI
                 for (int j = 0; j < cellsZ; j++)
                     wallCell[i, j] = !floorCell[i, j] && TouchesFloor(i, j);
 
-            BuildPlacements();
+            if (lab) BuildPlacements();
+            else BuildFactoryPlacements();
         }
 
         static bool TouchesFloor(int i, int j)
@@ -223,6 +284,27 @@ namespace RogueAI
             Place("Prototype Rig", 33.5f, 35f, 180f);
         }
 
+        /// <summary>The factory's equipment rows: dock terminals, rack rows in the Paint Shop, press bays.</summary>
+        static void BuildFactoryPlacements()
+        {
+            // Loading Bay: the dock office's terminals along the north wall, either side of the door.
+            foreach (float x in new[] { -9f, -6f, 6f, 9f }) Place("Workstation", x, 7.8f, 180f);
+
+            // Conveyor Line: vending machines on the break wall, clear of the belts.
+            Place("Vending Machine", -24f, 17.1f, 180f);
+            Place("Vending Machine", -21.5f, 17.1f, 180f);
+            Place("Vending Machine", 9f, 17.1f, 180f);
+
+            // Paint Shop: three rows of paint stores west of the spray booths.
+            foreach (float z in new[] { 24f, 29f, 34f })
+                foreach (float x in new[] { -31f, -28f, -25f, -22f })
+                    Place("Server Rack", x, z, 180f);
+
+            // Press Hall: rigs in bays down both long walls, clear of the doorways.
+            foreach (float z in new[] { -8f, -1f, 6f, 22f }) Place("Prototype Rig", 16.5f, z, 90f);
+            foreach (float z in new[] { -8f, -1f, 6f, 13f, 20f, 27f }) Place("Prototype Rig", 37.5f, z, 270f);
+        }
+
         static void Place(string def, float x, float z, float yaw)
         {
             Placements.Add(new Placement { def = def, position = new Vector3(x, 0f, z), yaw = yaw });
@@ -240,7 +322,7 @@ namespace RogueAI
             return false;
         }
 
-        static readonly Door[] GatedDoors = System.Array.FindAll(Doors, d => d.gated || d.frenzy);
+        static Door[] GatedDoors = new Door[0];
 
         /// <summary>True while the zone of this rank is shut behind its gate: its machines then leave the robot alone.</summary>
         public static bool Sealed(int rank)

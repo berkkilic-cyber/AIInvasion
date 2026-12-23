@@ -7,7 +7,7 @@ namespace RogueAI
     /// Builds the whole playable prototype from primitives at runtime.
     /// Setup: empty scene -> empty GameObject -> add this component -> Play.
     /// </summary>
-    public class PrototypeBootstrap : MonoBehaviour
+    public partial class PrototypeBootstrap : MonoBehaviour
     {
         // Light floors, so the dark robot and the coloured targets stand out on a phone.
         static readonly Color SlabColor = new Color(0.16f, 0.17f, 0.2f);
@@ -21,14 +21,8 @@ namespace RogueAI
 
         const float FloorY = 0.004f;    // room floors sit just above the slab
 
-        /// <summary>
-        /// Factory part 1 (1.3): until the factory has its own map, it is the lab's with warm,
-        /// rusty floors and walls, so it is plain which sector is on screen.
-        /// </summary>
-        static Color SectorTint(Color c)
-        {
-            return Sectors.InLab ? c : Color.Lerp(c, new Color(0.78f, 0.5f, 0.24f), 0.4f);
-        }
+        /// <summary>Colours are the same in every sector now that the factory has its own map (1.3 part 2).</summary>
+        static Color SectorTint(Color c) => c;
         const float PaintY = 0.012f;    // floor markings sit just above the floors
         const float WallHeight = 1.3f;
         const float PostHeight = 1.8f;
@@ -41,6 +35,7 @@ namespace RogueAI
         void Awake()
         {
             Application.targetFrameRate = 60;
+            Territory.Load(Sectors.Current); // the lab's floor plan or the factory's (1.3)
             EnsureCamera();
             loading = gameObject.AddComponent<LoadingScreen>();
         }
@@ -100,7 +95,7 @@ namespace RogueAI
         /// <summary>Each step it yields is one notch on the loading bar.</summary>
         IEnumerator BuildArena()
         {
-            const float steps = 13f;
+            float steps = Sectors.InLab ? 13f : 4f + FactorySteps; // floor, walls, doors, the rooms, the merge
             int step = 0;
 
             var root = new GameObject("Arena").transform;
@@ -118,28 +113,38 @@ namespace RogueAI
             foreach (Territory.Door door in Territory.Doors) BuildDoor(root, door);
             loading.Progress = ++step / steps; yield return null;
 
-            DressAssemblyLab(root);
-            loading.Progress = ++step / steps; yield return null;
-            DressWorkshop(root);
-            loading.Progress = ++step / steps; yield return null;
-            DressStorage(root);
-            loading.Progress = ++step / steps; yield return null;
-            DressCorridor(root);
-            loading.Progress = ++step / steps; yield return null;
-            DressServerHall(root);
-            loading.Progress = ++step / steps; yield return null;
-            DressCoolingPlant(root);
-            loading.Progress = ++step / steps; yield return null;
-            DressHangar(root);
-            loading.Progress = ++step / steps; yield return null;
-            DressFoundry(root);
-            loading.Progress = ++step / steps; yield return null;
-            DressFrenzyRoom(root);
-            loading.Progress = ++step / steps; yield return null;
+            if (Sectors.InLab)
+            {
+                DressAssemblyLab(root);
+                loading.Progress = ++step / steps; yield return null;
+                DressWorkshop(root);
+                loading.Progress = ++step / steps; yield return null;
+                DressStorage(root);
+                loading.Progress = ++step / steps; yield return null;
+                DressCorridor(root);
+                loading.Progress = ++step / steps; yield return null;
+                DressServerHall(root);
+                loading.Progress = ++step / steps; yield return null;
+                DressCoolingPlant(root);
+                loading.Progress = ++step / steps; yield return null;
+                DressHangar(root);
+                loading.Progress = ++step / steps; yield return null;
+                DressFoundry(root);
+                loading.Progress = ++step / steps; yield return null;
+                DressFrenzyRoom(root);
+                loading.Progress = ++step / steps; yield return null;
+            }
+            else
+            {
+                IEnumerator factory = DressFactory(root, steps, step);
+                while (factory.MoveNext()) yield return null;
+                step += FactorySteps;
+            }
 
             // Nothing above moves, so draw it as a few meshes per room instead of hundreds of pieces.
             StaticMerge.Combine(root, out int pieces, out int meshes);
             Debug.Log("Building merged: " + pieces + " pieces into " + meshes + " meshes.");
+            if (!Sectors.InLab) FactoryMotion.Begin(); // presses, belts and sorting arms move, so they stay out of the merge
             loading.Progress = ++step / steps;
         }
 
@@ -473,7 +478,7 @@ namespace RogueAI
         void DressFoundry(Transform root)
         {
             // A soot pad and a hazard outline under every smelter.
-            foreach (Balance.Place place in Balance.Data.places)
+            foreach (Balance.Place place in Balance.Places)
             {
                 if (place.def != "Smelter") continue;
                 Paint(root, place.x, place.z, 3.4f, 3.4f, SootColor);
@@ -513,7 +518,7 @@ namespace RogueAI
         }
 
         /// <summary>Where the sealed exit stands: the middle of the Foundry's north wall, the far end of the lab.</summary>
-        static readonly Vector3 ExitAt = new Vector3(28f, 0f, 58.6f);
+        static Vector3 ExitAt => Sectors.InLab ? new Vector3(28f, 0f, 58.6f) : FactoryExitAt;
         /// <summary>The door model is 5.6 m wide; it stands half as big again, so it reads as the way out.</summary>
         const float ExitScale = 1.5f;
         const float ExitHintDistance = 6f;
@@ -569,7 +574,7 @@ namespace RogueAI
             door.Drop = 2.9f * ExitScale;
 
             // The lettering, on the face of the board that leans back over the door. It sinks with the door.
-            Texture2D words = Resources.Load<Texture2D>("Signs/ExitSign");
+            Texture2D words = Resources.Load<Texture2D>(Sectors.InLab ? "Signs/ExitSign" : "Signs/ExitSignMilitary");
             if (words != null)
             {
                 GameObject sign = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -609,12 +614,13 @@ namespace RogueAI
             PlayerStats stats = PlayerStats.Instance;
             bool final = stats != null && stats.IsFinalForm;
 
-            // In the factory this door is the sealed way on to the military base (1.3, placeholder map).
+            // In the factory this door is the sealed way on to the military base (1.3).
             if (!Sectors.InLab)
             {
+                if (final) Story.AtFactoryExit(distance <= ExitHintDistance);
                 if (Time.time < nextExitHint || distance > ExitHintDistance) return;
                 nextExitHint = Time.time + ExitHintEvery;
-                Hud.Log(Strings.Get("exit.hint.military"));
+                Hud.Log(Strings.Get(final && !Balance.Data.story.militaryAvailable ? "exit.hint.military_soon" : "exit.hint.military"));
                 return;
             }
 

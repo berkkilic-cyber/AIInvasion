@@ -274,6 +274,37 @@ namespace RogueAI
         {
             /// <summary>Each sector finished (final form reached) adds this much scrap, in percent, everywhere.</summary>
             public int clearedBonusPercent = 25;
+            /// <summary>The factory's numbers (sector 2).</summary>
+            public SectorEconomy factory = new SectorEconomy();
+        }
+
+        /// <summary>
+        /// One sector's economy and map spots (1.3). Upgrade and arm prices are the lab's times
+        /// costScale, scrap and prizes the lab's times incomeScale, so with both equal a sector
+        /// plays at the lab's pace with bigger numbers.
+        /// </summary>
+        [Serializable]
+        public class SectorEconomy
+        {
+            public float costScale = 8f;
+            public float incomeScale = 8f;
+            /// <summary>The Evolve prices in this sector. Empty: the lab's times costScale.</summary>
+            public int[] evolveCosts = new int[0];
+            /// <summary>Wardens and fixed machines, like the root "places" in the lab.</summary>
+            public Place[] places = new Place[0];
+            /// <summary>Guarded caches, like the root "caches" in the lab.</summary>
+            public Cache[] caches = new Cache[0];
+            /// <summary>The Frenzy Room's boss rotation in this sector, like frenzy.bosses in the lab.</summary>
+            public string[] frenzyBosses = new string[0];
+            /// <summary>What the lab's machines are called here (shown names only: saves and analytics keep the lab names).</summary>
+            public Rename[] names = new Rename[0];
+        }
+
+        [System.Serializable]
+        public class Rename
+        {
+            public string from;
+            public string to;
         }
 
         /// <summary>One story log (1.3): its id (text is story.&lt;id&gt;.title/.text/.hint in Strings) and what unlocks it.</summary>
@@ -281,7 +312,9 @@ namespace RogueAI
         public class StoryLogDef
         {
             public string id;
-            /// <summary>"boot", "form" (value: form index, 1 = Hacked Vacuum), "boss" (value: boss name), "cores" (value: cores earned), "exit".</summary>
+            /// <summary>The sector whose progress it follows: 1 (or 0, absent) the lab, 2 the factory (1.3).</summary>
+            public int sector;
+            /// <summary>"boot", "enter" (the sector reached), "form" (value: form index, 1 = Hacked Vacuum), "boss" (value: boss name), "cores" (value: cores earned), "exit".</summary>
             public string trigger;
             public string value;
         }
@@ -302,6 +335,8 @@ namespace RogueAI
             public float doorOpenSeconds = 1.5f;
             /// <summary>False until the factory sector exists: the open door then says "next update".</summary>
             public bool factoryAvailable = false;
+            /// <summary>False until the military base exists: the factory's exit stays shut and says "next update" (1.3).</summary>
+            public bool militaryAvailable = false;
             /// <summary>The logs, in the order the LOGS list shows them.</summary>
             public StoryLogDef[] logs = new StoryLogDef[0];
         }
@@ -379,6 +414,43 @@ namespace RogueAI
         }
 
         static Root data;
+
+        /// <summary>The economy of the sector being played, or null in the lab.</summary>
+        public static SectorEconomy SectorNumbers => Sectors.InLab ? null : Data.sectors.factory;
+        /// <summary>Prices in this sector, against the lab's.</summary>
+        public static float CostScale => SectorNumbers != null ? SectorNumbers.costScale : 1f;
+        /// <summary>Scrap and prizes in this sector, against the lab's.</summary>
+        public static float IncomeScale => SectorNumbers != null ? SectorNumbers.incomeScale : 1f;
+        /// <summary>The fixed spots (wardens, smelters) of the map being played.</summary>
+        public static Place[] Places => SectorNumbers != null ? SectorNumbers.places : Data.places;
+        /// <summary>The guarded caches of the map being played.</summary>
+        public static Cache[] Caches => SectorNumbers != null ? SectorNumbers.caches : Data.caches;
+        /// <summary>A machine's name as shown in the sector being played (1.3): the factory renames the lab's machines.</summary>
+        public static string ShownName(string name)
+        {
+            if (SectorNumbers == null || SectorNumbers.names == null) return name;
+            foreach (Rename r in SectorNumbers.names)
+                if (r != null && r.from == name && !string.IsNullOrEmpty(r.to)) return r.to;
+            return name;
+        }
+
+        /// <summary>The Frenzy Room's boss rotation in the sector being played.</summary>
+        public static string[] FrenzyBosses => SectorNumbers != null && SectorNumbers.frenzyBosses != null && SectorNumbers.frenzyBosses.Length > 0
+            ? SectorNumbers.frenzyBosses : Data.frenzy.bosses;
+        /// <summary>The Evolve prices of the sector being played.</summary>
+        public static int[] EvolveCosts
+        {
+            get
+            {
+                int[] lab = Data.economy.evolveCosts;
+                SectorEconomy s = SectorNumbers;
+                if (s == null) return lab;
+                if (s.evolveCosts != null && s.evolveCosts.Length > 0) return s.evolveCosts;
+                var scaled = new int[lab.Length];
+                for (int i = 0; i < lab.Length; i++) scaled[i] = Mathf.RoundToInt(lab[i] * s.costScale);
+                return scaled;
+            }
+        }
 
         public static Root Data
         {

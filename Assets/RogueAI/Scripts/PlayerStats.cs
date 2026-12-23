@@ -30,7 +30,7 @@ namespace RogueAI
         // The War Machine is the far goal that keeps a Humanoid working: it is meant to take
         // many sessions, boosts and all. Its price is a first guess too.
         // 1.1: the prices are in balance.json ("economy"), tuned to a target time per form.
-        static int[] EvolveCosts => Balance.Data.economy.evolveCosts;
+        static int[] EvolveCosts => Balance.EvolveCosts; // per sector (1.3)
         /// <summary>Health multiplier per form.</summary>
         static readonly float[] FormHealth = { 1f, 2f, 4f, 7f, 12f };
 
@@ -229,7 +229,7 @@ namespace RogueAI
         public int Arms => 1 + extraArms;
         public int MaxArms => 1 + ArmCosts.Length;
         public bool ArmsMaxed => extraArms >= ArmCosts.Length;
-        public int ArmCost => ArmsMaxed ? 0 : ArmCosts[extraArms];
+        public int ArmCost => ArmsMaxed ? 0 : Mathf.RoundToInt(ArmCosts[extraArms] * Balance.CostScale);
 
         public bool TryBuyArm()
         {
@@ -265,7 +265,7 @@ namespace RogueAI
                 factor *= Mathf.Pow(At(growth, b, 1.08f), upTo - from);
                 from = upTo;
             }
-            return Mathf.RoundToInt(BaseCost[(int)t] * factor * At(FormCostMultiplier, band, 1f));
+            return Mathf.RoundToInt(BaseCost[(int)t] * factor * At(FormCostMultiplier, band, 1f) * Balance.CostScale);
         }
 
         static float At(float[] values, int i, float otherwise)

@@ -68,7 +68,7 @@ namespace RogueAI
             // kind placed here still gets its random homes as well. The density preset says how
             // many of a kind's spots are used.
             var used = new Dictionary<string, int>();
-            foreach (Balance.Place place in Balance.Data.places)
+            foreach (Balance.Place place in Balance.Places)
             {
                 EnemyDef def = EnemyDef.Find(place.def);
                 if (def == null || !HasRoom(def.rank)) continue;
@@ -79,7 +79,7 @@ namespace RogueAI
                 slots.Add(slot);
                 SpawnInto(slot);
             }
-            foreach (Balance.Cache cache in Balance.Data.caches)
+            foreach (Balance.Cache cache in Balance.Caches)
                 if (HasRoom(cache.rank)) GuardedCache.Create(cache, transform);
 
             foreach (EnemyDef def in EnemyDef.All)

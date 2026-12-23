@@ -198,7 +198,21 @@ namespace RogueAI
 
         public static bool Unread => Book.Unread;
         public static int Count => Book.UnlockedCount;
-        public static int Total => Book.Total;
+        public static int Total => Shown.Length;
+
+        /// <summary>The LOGS list: the factory's logs (1.3) only once the factory is open, so a lab player isn't shown its hints.</summary>
+        public static Balance.StoryLogDef[] Shown
+        {
+            get
+            {
+                Balance.StoryLogDef[] all = Book.Logs;
+                if (Sectors.IsUnlocked(Sectors.Factory)) return all;
+                var lab = new System.Collections.Generic.List<Balance.StoryLogDef>();
+                foreach (Balance.StoryLogDef def in all)
+                    if (def != null && def.sector != Sectors.Factory) lab.Add(def);
+                return lab.ToArray();
+            }
+        }
         public static bool ExitOpen => Book.ExitOpen;
 
         /// <summary>The line to draw this frame, or null. Set by Tick.</summary>
@@ -276,11 +290,23 @@ namespace RogueAI
                 form = Sectors.InLab ? stats.Form : Sectors.FormOf(Sectors.Lab),
                 coresEarned = Memory.Earned,
                 exitOpen = Book.ExitOpen,
-                bossDefeats = name => Balance.BossDefeatsIn(Sectors.Lab, name)
+                bossDefeats = name => Balance.BossDefeatsIn(Sectors.Lab, name),
+                factoryEntered = !Sectors.InLab || PlayerPrefs.GetInt("rogueai.sector.visited." + Sectors.Factory, 0) == 1,
+                factoryForm = Sectors.InLab ? Sectors.FormOf(Sectors.Factory) : stats.Form,
+                factoryExitReached = factoryExitReached,
+                factoryBossDefeats = name => Balance.BossDefeatsIn(Sectors.Factory, name)
             };
         }
 
         public static void MarkRead() => Book.MarkRead();
+
+        static bool factoryExitReached;
+
+        /// <summary>From the arena: a Megafoundry has come up to the factory's sealed exit (its log, 1.3).</summary>
+        public static void AtFactoryExit(bool atDoor)
+        {
+            if (atDoor) factoryExitReached = true;
+        }
 
         // ---------- Analytics, retried until analytics is running ----------
 

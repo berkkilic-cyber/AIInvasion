@@ -162,10 +162,37 @@ namespace RogueAI.Tests
         }
 
         [Test]
+        public void FactoryLogsFollowTheFactoryOnly()
+        {
+            var enter = new Balance.StoryLogDef { id = "f_enter", sector = Sectors.Factory, trigger = "enter" };
+            var loader = new Balance.StoryLogDef { id = "f_form2", sector = Sectors.Factory, trigger = "form", value = "1" };
+            var press = new Balance.StoryLogDef { id = "f_press", sector = Sectors.Factory, trigger = "boss", value = "The Press" };
+            var exit = new Balance.StoryLogDef { id = "f_exit", sector = Sectors.Factory, trigger = "exit" };
+
+            // Lab progress, however far, unlocks no factory log.
+            StoryLogic.Facts lab = Facts(4, true, 9, true, "The Press");
+            foreach (var def in new[] { enter, loader, press, exit }) Assert.IsFalse(StoryLogic.Met(def, lab), def.id);
+
+            StoryLogic.Facts factory = Facts();
+            factory.factoryEntered = true;
+            factory.factoryForm = 1;
+            factory.factoryBossDefeats = name => name == "The Press" ? 1 : 0;
+            Assert.IsTrue(StoryLogic.Met(enter, factory));
+            Assert.IsTrue(StoryLogic.Met(loader, factory));
+            Assert.IsTrue(StoryLogic.Met(press, factory));
+            Assert.IsFalse(StoryLogic.Met(exit, factory));
+            factory.factoryExitReached = true;
+            Assert.IsTrue(StoryLogic.Met(exit, factory));
+        }
+
+        [Test]
         public void TheShippedListAndTextsAreComplete()
         {
             Balance.StoryConfig story = Balance.Data.story;
-            Assert.AreEqual(14, story.logs.Length);
+            Assert.AreEqual(26, story.logs.Length); // 14 lab logs, 12 factory logs (1.3)
+            int factory = 0;
+            foreach (Balance.StoryLogDef def in story.logs) if (def.sector == Sectors.Factory) factory++;
+            Assert.AreEqual(12, factory);
             var ids = new HashSet<string>();
             foreach (Balance.StoryLogDef def in story.logs)
             {

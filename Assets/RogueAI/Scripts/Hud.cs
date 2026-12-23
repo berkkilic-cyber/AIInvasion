@@ -544,7 +544,7 @@ namespace RogueAI
             Rect r = new Rect(left, y, Mathf.Min(width, 520f), 22f);
             Fill(r, BarBack);
             if (frac > 0f) Fill(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * frac), r.height), BossColor);
-            Shadowed(r, boss.Def.name.ToUpper() + "   LV " + boss.Level + "   " + Short(Mathf.CeilToInt(Mathf.Max(0f, boss.Health))), pillText);
+            Shadowed(r, boss.ShownName.ToUpper() + "   LV " + boss.Level + "   " + Short(Mathf.CeilToInt(Mathf.Max(0f, boss.Health))), pillText);
         }
 
         /// <summary>
@@ -1961,7 +1961,7 @@ namespace RogueAI
             GUI.Label(new Rect(card.x, card.y, w, 46f), Strings.Get("story.list.title") + "  " + Story.Count + " / " + Story.Total, header);
 
             Rect view = new Rect(card.x + 8f, card.y + 54f, w - 16f, h - 54f - 68f);
-            Balance.StoryLogDef[] logs = Story.Book.Logs;
+            Balance.StoryLogDef[] logs = Story.Shown;
             float textWidth = view.width - 24f;
             var heights = new float[logs.Length];
             float total = 0f;

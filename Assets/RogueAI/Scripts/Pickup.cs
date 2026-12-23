@@ -70,7 +70,7 @@ namespace RogueAI
 
         public static int ValueOf(int rank, bool battery)
         {
-            int v = RankValue[Mathf.Clamp(rank, 1, MaxRank) - 1];
+            int v = Mathf.RoundToInt(RankValue[Mathf.Clamp(rank, 1, MaxRank) - 1] * Balance.IncomeScale); // the sector's scale (1.3)
             return battery ? v * BatteryMultiplier : v;
         }
 
@@ -104,7 +104,7 @@ namespace RogueAI
         /// <summary>Creates a piece of a dropped load: fixed value, no rank requirement.</summary>
         public static Pickup CreateLoadPiece(Transform parent, Vector3 ground, int value, Color color)
         {
-            Pickup p = Build(parent, ground, value > RankValue[0], 1.1f, color);
+            Pickup p = Build(parent, ground, value > ValueOf(1, false), 1.1f, color);
             p.Rank = 0;
             p.Value = value;
             p.IgnoreCapacity = true;

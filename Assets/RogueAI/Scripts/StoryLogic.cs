@@ -22,6 +22,16 @@ namespace RogueAI
             public bool exitOpen;
             /// <summary>How many times a boss (by its name in balance.json) has been defeated.</summary>
             public System.Func<string, int> bossDefeats;
+
+            // The factory's progress (1.3), for the logs of sector 2.
+            /// <summary>The factory has been reached.</summary>
+            public bool factoryEntered;
+            /// <summary>The robot's form in the factory, 0 = Hacked Forklift.</summary>
+            public int factoryForm;
+            /// <summary>A Megafoundry has come up to the factory's sealed exit.</summary>
+            public bool factoryExitReached;
+            /// <summary>Boss defeats in the factory.</summary>
+            public System.Func<string, int> factoryBossDefeats;
         }
 
         /// <summary>The sector 1 logs, used when balance.json lists none.</summary>
@@ -53,6 +63,17 @@ namespace RogueAI
         {
             if (def == null || string.IsNullOrEmpty(def.trigger)) return false;
             int number;
+            if (def.sector == Sectors.Factory)
+            {
+                switch (def.trigger)
+                {
+                    case "enter": return facts.factoryEntered;
+                    case "form": return int.TryParse(def.value, out number) && facts.factoryForm >= number;
+                    case "exit": return facts.factoryExitReached;
+                    case "boss": return !string.IsNullOrEmpty(def.value) && facts.factoryBossDefeats != null && facts.factoryBossDefeats(def.value) > 0;
+                    default: return false;
+                }
+            }
             switch (def.trigger)
             {
                 case "boot": return facts.booted;

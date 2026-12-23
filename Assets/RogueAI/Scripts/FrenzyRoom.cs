@@ -138,7 +138,7 @@ namespace RogueAI
         {
             get
             {
-                string[] bosses = Balance.Data.frenzy.bosses;
+                string[] bosses = Balance.FrenzyBosses; // per sector (1.3)
                 return bosses.Length == 0 ? "" : bosses[PlayerPrefs.GetInt(ClearsKey, 0) % bosses.Length];
             }
         }
