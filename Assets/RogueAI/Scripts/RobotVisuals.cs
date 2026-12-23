@@ -28,6 +28,12 @@ namespace RogueAI
         static readonly Color WeaponColor = new Color(0.85f, 0.2f, 0.2f);
 
         static readonly float[] FormScale = { 1f, 1.1f, 1.25f, 1f, 1f };
+        /// <summary>The factory family (1.3): drawn at these sizes. The Press Titan stands a head taller than the Humanoid.</summary>
+        static readonly float[] FactoryFormScale = { 1f, 1f, 1f, 1.12f, 1f };
+        /// <summary>The factory family's models, one per form. The first three are vehicles built like the vacuum, the last two walk like the Humanoid and the War Machine.</summary>
+        const string FactoryModels = "Robots/Factory/Factory_F";
+        /// <summary>Where a factory vehicle's gun pods sit (x out to the side, y up, z forward), and how big, per form.</summary>
+        static readonly Vector4[] FactoryPods = { new Vector4(0.36f, 0.56f, 0.05f, 0.9f), new Vector4(0.3f, 1.08f, 0.1f, 1f), new Vector4(0.45f, 0.98f, 0.05f, 1.2f) };
         /// <summary>Size of the Humanoid when it stands in for a War Machine model that is not there yet.</summary>
         const float WarMachineStandInScale = 1.6f;
         bool standIn;
@@ -390,7 +396,8 @@ namespace RogueAI
             else if (bought == PlayerStats.ArmUpgrade && armParts.Count > 0) { grown = armParts[armParts.Count - 1]; sparks = WeaponColor; }
             if (grown != null && grown.gameObject.activeInHierarchy) StartCoroutine(Punch(grown, sparks));
 
-            float scale = FormScale[Mathf.Min(form, FormScale.Length - 1)];
+            float[] scales = Sectors.InLab ? FormScale : FactoryFormScale;
+            float scale = scales[Mathf.Min(form, scales.Length - 1)];
             if (form >= 4 && standIn) scale = WarMachineStandInScale;
             bool firstBuild = lastForm == -1;
             bool formChanged = !firstBuild && form != lastForm;
@@ -404,7 +411,7 @@ namespace RogueAI
             else
             {
                 pop = StartCoroutine(Pop(scale, formChanged));
-                if (formChanged && form > 0 && form < FormLogs.Length) Hud.Log(FormLogs[form]);
+                if (formChanged && form > 0 && form < FormLogs.Length && Sectors.InLab) Hud.Log(FormLogs[form]); // the factory's forms have story logs instead
             }
         }
 
@@ -420,9 +427,11 @@ namespace RogueAI
             Transform tank, antenna, tool, wheels = null;
             float top;
 
-            if (form <= 1)
+            bool factory = !Sectors.InLab;
+            if (form <= 1 || (factory && form == 2))
             {
-                GameObject go = ModelLibrary.Spawn(form == 0 ? "Robots/Vacuum_T1" : "Robots/Vacuum_T2", visual);
+                GameObject go = factory ? ModelLibrary.Spawn(FactoryModels + form, visual) : null;
+                if (go == null && form <= 1) go = ModelLibrary.Spawn(form == 0 ? "Robots/Vacuum_T1" : "Robots/Vacuum_T2", visual);
                 if (go == null) return false;
 
                 Transform model = go.transform;
@@ -436,9 +445,11 @@ namespace RogueAI
             else if (form >= 3)
             {
                 // The War Machine is built like the Humanoid: same part names, bigger body.
-                GameObject man = form >= 4 ? ModelLibrary.Spawn("Robots/WarMachine", visual) : null;
+                GameObject man = form >= 4 && factory ? ModelLibrary.Spawn(FactoryModels + "4", visual) : null;
+                if (man == null && form >= 4) man = ModelLibrary.Spawn("Robots/WarMachine", visual);
                 standIn = form >= 4 && man == null;
                 warMachine = form >= 4 && man != null;
+                if (man == null && factory) man = ModelLibrary.Spawn(FactoryModels + "3", visual);
                 if (man == null) man = ModelLibrary.Spawn("Robots/Humanoid", visual);
                 if (man == null) return false;
 
@@ -542,7 +553,7 @@ namespace RogueAI
             }
 
             if (form >= 3) BuildHandParts(stats.Arms);
-            else BuildPods(stats.Arms, form);
+            else BuildPods(stats.Arms, form, factory);
             return true;
         }
 
@@ -625,18 +636,24 @@ namespace RogueAI
         /// then a second row further back. Each swivels to its own target. The first arm
         /// is the tool the robot is built with.
         /// </summary>
-        void BuildPods(int arms, int form)
+        void BuildPods(int arms, int form, bool factory = false)
         {
-            bool dog = form >= 2;
+            bool dog = form >= 2 && !factory;
             float x = dog ? 0.45f : 0.43f;      // on the flank, half sunk into the hull
             float y = dog ? 1f : 0.3f;          // above the legs / just under the vacuum's deck
             float size = dog ? 1.3f : (form == 0 ? 0.9f : 1f);
+            float zFront = 0.2f;
+            if (factory && form < FactoryPods.Length)
+            {
+                Vector4 mount = FactoryPods[form];
+                x = mount.x; y = mount.y; zFront = mount.z; size = mount.w;
+            }
 
             for (int i = 1; i < arms; i++)
             {
                 float side = i % 2 == 1 ? 1f : -1f;
                 int row = (i - 1) / 2;
-                float z = dog ? 0f - 0.45f * row : 0.2f - 0.5f * row;
+                float z = dog ? 0f - 0.45f * row : zFront - 0.5f * row;
 
                 Transform parent = modelRoot != null ? modelRoot : visual;
                 Transform muzzle = null;
