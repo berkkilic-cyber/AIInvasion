@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 #if UNITY_IOS && !UNITY_EDITOR
 using Unity.Notifications.iOS;
+#elif UNITY_ANDROID && !UNITY_EDITOR
+using Unity.Notifications.Android;
 #endif
 
 namespace RogueAI
@@ -150,6 +152,8 @@ namespace RogueAI
             {
 #if UNITY_IOS && !UNITY_EDITOR
                 return On && iOSNotificationCenter.GetNotificationSettings().AuthorizationStatus == AuthorizationStatus.Denied;
+#elif UNITY_ANDROID && !UNITY_EDITOR
+                return On && Refused(AndroidNotificationCenter.UserPermissionToPost);
 #else
                 return false;
 #endif
@@ -159,6 +163,28 @@ namespace RogueAI
 #if UNITY_IOS && !UNITY_EDITOR
         static AuthorizationRequest request;
         static string lastReported;
+#elif UNITY_ANDROID && !UNITY_EDITOR
+        const string ReportedKey = "rogueai.notify.reported"; // the last tapped notification already sent
+        const string Channel = "robovore";
+        static PermissionRequest request;
+
+        static bool Refused(PermissionStatus status)
+        {
+            return status == PermissionStatus.Denied || status == PermissionStatus.NotificationsBlockedForApp;
+        }
+
+        /// <summary>A fixed number for each kind, so a new one always replaces the old one.</summary>
+        static int IdOf(string type)
+        {
+            switch (type)
+            {
+                case StorageFull: return 1;
+                case MissionsReset: return 2;
+                case FrenzyReady: return 3;
+                case Comeback24: return 4;
+                default: return 5;
+            }
+        }
 #endif
 
         /// <summary>The first drone has arrived: explain and ask, once. A player who said no is not asked again.</summary>
@@ -196,6 +222,8 @@ namespace RogueAI
             {
 #if UNITY_IOS && !UNITY_EDITOR
                 iOSNotificationCenter.OpenNotificationSettings(); // only the phone's settings can turn them back on
+#elif UNITY_ANDROID && !UNITY_EDITOR
+                AndroidNotificationCenter.OpenNotificationSettings();
 #endif
                 return;
             }
@@ -213,6 +241,20 @@ namespace RogueAI
             }
             Decided(status != AuthorizationStatus.Denied);
             if (status == AuthorizationStatus.Denied) iOSNotificationCenter.OpenNotificationSettings();
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            if (request != null) return;
+            PermissionStatus status = AndroidNotificationCenter.UserPermissionToPost;
+            // Before Android 13 there is no prompt: they are allowed unless switched off for the
+            // app. From 13 on, Android stops showing its prompt after two refusals.
+            if (status == PermissionStatus.NotificationsBlockedForApp
+                || (status == PermissionStatus.Denied && !AndroidNotificationCenter.ShouldShowPermissionToPostRationale))
+            {
+                Decided(false);
+                AndroidNotificationCenter.OpenNotificationSettings();
+                return;
+            }
+            if (status == PermissionStatus.Allowed) Decided(true);
+            else request = new PermissionRequest(); // Tick reads the answer
 #else
             Decided(true); // the editor has no prompt
 #endif
@@ -235,6 +277,11 @@ namespace RogueAI
             request.Dispose();
             request = null;
             Decided(granted);
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            if (request == null || request.Status == PermissionStatus.RequestPending) return;
+            bool granted = request.Status == PermissionStatus.Allowed;
+            request = null;
+            Decided(granted);
 #endif
         }
 
@@ -251,6 +298,18 @@ namespace RogueAI
             {
                 lastReported = tapped.Identifier + awaySeconds.ToString("0");
                 Telemetry.NotificationOpened(tapped.Data);
+            }
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            // Android hands back the same tap for as long as the app lives: report it once.
+            AndroidNotificationIntentData tapped = AndroidNotificationCenter.GetLastNotificationIntent();
+            if (tapped != null && !string.IsNullOrEmpty(tapped.Notification.IntentData))
+            {
+                string tap = tapped.Id + "|" + tapped.Notification.FireTime.Ticks;
+                if (tap != PlayerPrefs.GetString(ReportedKey, ""))
+                {
+                    PlayerPrefs.SetString(ReportedKey, tap);
+                    Telemetry.NotificationOpened(tapped.Notification.IntentData);
+                }
             }
 #endif
             Cancel();
@@ -279,6 +338,8 @@ namespace RogueAI
             iOSNotificationCenter.RemoveAllScheduledNotifications();
             iOSNotificationCenter.RemoveAllDeliveredNotifications();
             iOSNotificationCenter.ApplicationBadge = 0;
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            AndroidNotificationCenter.CancelAllNotifications(); // scheduled and shown
 #endif
         }
 
@@ -312,7 +373,11 @@ namespace RogueAI
         {
             Cancel();
             if (!On) return;
-#if UNITY_IOS && !UNITY_EDITOR
+#if (UNITY_IOS || UNITY_ANDROID) && !UNITY_EDITOR
+#if UNITY_ANDROID
+            AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel(Channel,
+                Strings.Get("notify.channel.name"), Strings.Get("notify.channel.about"), Importance.Default));
+#endif
             Balance.NotificationsConfig cfg = Balance.Data.notifications;
             DateTime now = DateTime.Now;
             List<NotifyLogic.Item> plan = NotifyLogic.Plan(Wanted(now), now, cfg.quietFromHour, cfg.quietToHour,
@@ -324,6 +389,15 @@ namespace RogueAI
                 string body = Strings.Get("notify." + item.type + ".body");
                 if (item.type == Comeback24) body = string.Format(body, GiftAmount(0).ToString("N0"));
                 else if (item.type == Comeback3d) body = string.Format(body, GiftAmount(1).ToString("N0"));
+#if UNITY_ANDROID
+                AndroidNotificationCenter.SendNotificationWithExplicitID(
+                    new AndroidNotification(Strings.Get("notify." + item.type + ".title"), body, item.at)
+                    {
+                        SmallIcon = "robovore_notify", // put in the build by AndroidBuildSetup
+                        IntentData = item.type,
+                        ShowInForeground = false
+                    }, Channel, IdOf(item.type));
+#else
                 iOSNotificationCenter.ScheduleNotification(new iOSNotification
                 {
                     Identifier = "robovore." + item.type,
@@ -334,6 +408,7 @@ namespace RogueAI
                     Badge = 1,
                     Trigger = new iOSNotificationTimeIntervalTrigger { TimeInterval = wait, Repeats = false }
                 });
+#endif
             }
 #endif
         }

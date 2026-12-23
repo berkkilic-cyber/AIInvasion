@@ -52,6 +52,9 @@ settings.notify.name = NOTIFICATIONS
 settings.notify.on = Storage full, missions, gifts
 settings.notify.off = Off
 settings.notify.blocked = Turned off in iPhone Settings
+settings.notify.blocked.android = Turned off in phone settings
+notify.channel.name = Game reminders
+notify.channel.about = Drone storage, new missions and gifts
 notify.storage_full.title = Drone storage is full
 notify.storage_full.body = Your drones are waiting at the dock. Come and empty it.
 notify.missions_reset.title = New missions
@@ -62,6 +65,10 @@ notify.comeback_24h.title = A gift is waiting
 notify.comeback_24h.body = Come back for {0} scrap.
 notify.comeback_3d.title = A bigger gift is waiting
 notify.comeback_3d.body = Come back for {0} scrap.
+
+# ---- Rating ----
+settings.rate.note = Write a review on the App Store
+settings.rate.note.android = Write a review on Google Play
 
 # ---- Daily streak ----
 streak.label = +{0}%

@@ -6,14 +6,19 @@ namespace RogueAI
     /// Asking for a rating, once per app version and only at a high point: right after an
     /// evolution, a boss defeat or a large mission reward. The game asks its own question
     /// first, on the dock where nothing is at stake. "Yes" hands over to Apple's rating
-    /// prompt; "Not really" offers an email to support instead. Settings has the same two
-    /// ways out (the App Store review page and the email) for anyone who goes looking.
+    /// prompt (on Android, to the game's Google Play page); "Not really" offers an email to
+    /// support instead. Settings has the same two ways out (the store's review page and the
+    /// email) for anyone who goes looking.
     /// </summary>
     public static class Rating
     {
         /// <summary>Where feedback goes. While it is empty the email buttons are left out.</summary>
         public static readonly string SupportEmail = "bk.personal.projects@gmail.com";
+#if UNITY_ANDROID
+        static string ReviewPage => "https://play.google.com/store/apps/details?id=" + Application.identifier;
+#else
         const string ReviewPage = "https://apps.apple.com/app/id6840931589?action=write-review";
+#endif
 
         const string ShownKey = "rogueai.rating.shown";   // the app version the card was last shown in
         const string SessionsKey = "rogueai.sessions";    // how many times the game has been started
@@ -85,6 +90,8 @@ namespace RogueAI
 #if UNITY_IOS && !UNITY_EDITOR
             // Apple decides whether its prompt really appears (at most three times a year).
             UnityEngine.iOS.Device.RequestStoreReview();
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            Application.OpenURL(ReviewPage);
 #endif
         }
 
@@ -93,7 +100,7 @@ namespace RogueAI
             Showing = Stage.Hidden;
         }
 
-        /// <summary>Settings, "Rate Robovore": the App Store page, opened on writing a review.</summary>
+        /// <summary>Settings, "Rate Robovore": the store page (on iPhone, opened on writing a review).</summary>
         public static void OpenReviewPage()
         {
             Telemetry.RateLinkTapped();

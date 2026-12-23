@@ -35,6 +35,16 @@ namespace RogueAI
 #endif
         }
 
+        /// <summary>Android's Back button or gesture, which arrives as the Escape key. In the editor, Escape.</summary>
+        public static bool BackPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+#else
+            return Input.GetKeyDown(KeyCode.Escape);
+#endif
+        }
+
         /// <summary>WASD / arrow keys, for testing in the editor.</summary>
         public static Vector2 KeyboardAxis()
         {

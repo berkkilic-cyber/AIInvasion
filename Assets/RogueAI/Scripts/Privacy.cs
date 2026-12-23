@@ -27,8 +27,12 @@ namespace RogueAI
         public static bool Done { get; private set; }
 
         /// <summary>
-        /// True in the build that players get from the App Store. False in the editor, in
+        /// True in the build that players get from the store. False in the editor, in
         /// development builds and in TestFlight, which must only ever show Google's test ads.
+        ///
+        /// An Android app cannot tell a test install from a store install, so there it is
+        /// decided when the build is made: only the menu Robovore > Android > Store bundle
+        /// sets ROBOVORE_STORE. Any other Android build is a test build.
         /// </summary>
         public static bool StoreBuild
         {
@@ -37,6 +41,8 @@ namespace RogueAI
                 if (Application.isEditor || Debug.isDebugBuild) return false;
 #if UNITY_IOS && !UNITY_EDITOR
                 return RobovoreIsSandbox() == 0;
+#elif UNITY_ANDROID && !ROBOVORE_STORE
+                return false;
 #else
                 return true;
 #endif
@@ -252,6 +258,20 @@ namespace RogueAI
         {
 #if UNITY_IOS && !UNITY_EDITOR
             return RobovoreDefaultsString(key) ?? "";
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            // Google's form saves its answers in the app's default preferences, not in Unity's.
+            try
+            {
+                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                using (var prefs = activity.Call<AndroidJavaObject>("getSharedPreferences", activity.Call<string>("getPackageName") + "_preferences", 0))
+                    return prefs.Call<string>("getString", key, "") ?? "";
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Consent answers unreadable: " + e.Message);
+                return "";
+            }
 #else
             return PlayerPrefs.GetString(key, "");
 #endif
@@ -262,6 +282,14 @@ namespace RogueAI
         {
 #if UNITY_IOS && !UNITY_EDITOR
             try { return RobovoreRegion() ?? ""; }
+            catch (Exception) { return ""; }
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var locale = new AndroidJavaClass("java.util.Locale"))
+                using (var current = locale.CallStatic<AndroidJavaObject>("getDefault"))
+                    return current.Call<string>("getCountry") ?? "";
+            }
             catch (Exception) { return ""; }
 #else
             return "";

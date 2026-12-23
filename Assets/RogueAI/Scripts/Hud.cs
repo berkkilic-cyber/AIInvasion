@@ -208,6 +208,48 @@ namespace RogueAI
             return false;
         }
 
+        void Update()
+        {
+            if ((Application.platform == RuntimePlatform.Android || Application.isEditor) && InputBridge.BackPressed()) Back();
+        }
+
+        /// <summary>
+        /// Android's Back: closes the card on top, in the order OnGUI draws them. With nothing
+        /// open it leaves the game as the Home button does, so nothing is lost. The cards whose
+        /// "no" costs something or is final (the robot destroyed, the notifications question)
+        /// stay up: those take a tap.
+        /// </summary>
+        void Back()
+        {
+            Ads ads = Ads.Instance;
+            Shop shop = Shop.Instance;
+            FrenzyRoom frenzy = FrenzyRoom.Instance;
+            if (ads != null && ads.Modal)
+            {
+                if (ads.KeepPrompt) ads.DeclineKeep();
+            }
+            else if (Drones.CardUp)
+            {
+                if (Drones.AwayCardUp) Drones.Instance.Collect();
+                else if (Drones.GiftUp) Drones.DismissGift();
+            }
+            else if (Rating.Showing != Rating.Stage.Hidden) Rating.Close();
+            else if (frenzy != null && frenzy.CardUp) frenzy.Decline();
+            else if (frenzy != null && frenzy.ClearCardUp) frenzy.CloseClearCard();
+            else if (shop != null && shop.OfferUp >= 0) shop.CloseOffer();
+            else if (settingsOpen) settingsOpen = false;
+            else if (shop != null && shop.Open) shop.Open = false;
+            else if (missionsOpen) missionsOpen = false;
+            else
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                    activity.Call<bool>("moveTaskToBack", true);
+#endif
+            }
+        }
+
         void OnGUI()
         {
             PlayerStats stats = PlayerStats.Instance;
@@ -1334,7 +1376,7 @@ namespace RogueAI
 
             bool notifyOn = Notifier.On && !Notifier.BlockedByPhone;
             if (SettingsRow(card, y, Strings.Get("settings.notify.name"),
-                    Strings.Get(Notifier.BlockedByPhone ? "settings.notify.blocked" : notifyOn ? "settings.notify.on" : "settings.notify.off"),
+                    Strings.ForPhone(Notifier.BlockedByPhone ? "settings.notify.blocked" : notifyOn ? "settings.notify.on" : "settings.notify.off"),
                     notifyOn ? "ON" : "OFF", notifyOn ? BuyColor : CannotBuyColor))
                 Notifier.Toggle();
             y += rowHeight;
@@ -1355,7 +1397,7 @@ namespace RogueAI
                 y += rowHeight;
             }
 
-            if (SettingsRow(card, y, "RATE ROBOVORE", "Write a review on the App Store", "RATE", HeaderColor))
+            if (SettingsRow(card, y, "RATE ROBOVORE", Strings.ForPhone("settings.rate.note"), "RATE", HeaderColor))
                 Rating.OpenReviewPage();
             y += rowHeight;
 

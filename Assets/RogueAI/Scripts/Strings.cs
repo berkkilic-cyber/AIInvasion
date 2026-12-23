@@ -20,6 +20,12 @@ namespace RogueAI
             return table.TryGetValue(key, out text) ? text : key;
         }
 
+        /// <summary>The Android wording ("key.android") on an Android phone, where there is one; else the usual line.</summary>
+        public static string ForPhone(string key)
+        {
+            return Application.platform == RuntimePlatform.Android && Has(key + ".android") ? Get(key + ".android") : Get(key);
+        }
+
         public static string Format(string key, params object[] args)
         {
             return string.Format(Get(key), args);
