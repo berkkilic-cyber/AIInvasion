@@ -1,6 +1,8 @@
 # Report: Android version, first pass (from live 1.2)
 
-Branch `claude/project-thread-s3b5cg`, from `v1.2`. **Not yet compiled in Unity and not run on any phone.** The C# files were only checked for syntax. Nothing was built, uploaded or submitted.
+Branch `claude/project-thread-s3b5cg`, from `v1.2`. The first test APK compiled without errors, passed 36 of 36 EditMode tests and ran in an Android 14 emulator. **Not run on a real phone.** Nothing was uploaded or submitted.
+
+The emulator run found two bugs, fixed afterwards: analytics failed to start at launch, because Google's consent kit answers on another thread on Android, and the first Back press was ignored.
 
 ## What was built
 

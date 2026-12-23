@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using GoogleMobileAds.Ump.Api;
 using UnityEngine;
 #if UNITY_IOS && !UNITY_EDITOR
@@ -58,7 +59,20 @@ namespace RogueAI
                 Done = true;
                 return;
             }
+            unityThread = SynchronizationContext.Current;
             RequestTracking(UpdateConsent);
+        }
+
+        static SynchronizationContext unityThread;
+
+        /// <summary>
+        /// Google's consent kit answers on a thread of its own on Android, where Unity's saves,
+        /// ads and analytics may not be touched. Every answer is handled on Unity's thread.
+        /// </summary>
+        static void OnUnityThread(Action then)
+        {
+            if (unityThread == null || SynchronizationContext.Current == unityThread) then();
+            else unityThread.Post(_ => then(), null);
         }
 
         /// <summary>How often a failed consent check is tried again in one launch, and how far apart.</summary>
@@ -88,19 +102,19 @@ namespace RogueAI
         {
             try
             {
-                ConsentInformation.Update(new ConsentRequestParameters(), updateError =>
+                ConsentInformation.Update(new ConsentRequestParameters(), updateError => OnUnityThread(() =>
                 {
                     if (updateError != null)
                     {
                         Failed("Consent check failed: " + updateError.Message);
                         return;
                     }
-                    ConsentForm.LoadAndShowConsentFormIfRequired(formError =>
+                    ConsentForm.LoadAndShowConsentFormIfRequired(formError => OnUnityThread(() =>
                     {
                         if (formError != null) Debug.LogWarning("Consent form failed: " + formError.Message);
                         Finish();
-                    });
-                });
+                    }));
+                }));
             }
             catch (Exception e)
             {
@@ -208,11 +222,11 @@ namespace RogueAI
         public static void Reopen()
         {
             if (!CanReopen) return;
-            ConsentForm.ShowPrivacyOptionsForm(formError =>
+            ConsentForm.ShowPrivacyOptionsForm(formError => OnUnityThread(() =>
             {
                 if (formError != null) Debug.LogWarning("Privacy options failed: " + formError.Message);
                 Finish();
-            });
+            }));
         }
 
         // ---------- iOS (see Plugins/iOS/RobovoreNative.mm) ----------
