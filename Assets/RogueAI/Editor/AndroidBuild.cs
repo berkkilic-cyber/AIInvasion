@@ -8,10 +8,13 @@ using UnityEngine;
 namespace RogueAI.EditorTools
 {
     /// <summary>
-    /// The three Android builds, from the menu or from the command line (-executeMethod).
+    /// The four Android builds, from the menu or from the command line (-executeMethod).
     ///
     ///   Test APK:     to send to someone directly. Google's test ads, free test purchases and
     ///                 the development analytics. Installs on any phone.
+    ///   Ad check APK: the test APK, but asking for our own ad unit, to see that it is set up
+    ///                 right. It registers the phone as an AdMob test device. For the owner's
+    ///                 phones only; do not send it to anyone.
     ///   Play test bundle: for Google Play's test tracks. Test ads and development analytics, but
     ///                 Google's own purchases (free for licence testers). Needs the upload key.
     ///   Store bundle: real ads and production analytics, signed with the upload key. It stops
@@ -23,6 +26,7 @@ namespace RogueAI.EditorTools
     {
         const string Folder = "Builds/Android";
         const string StoreDefine = "ROBOVORE_STORE";
+        const string AdCheckDefine = "ROBOVORE_AD_CHECK";
         const string FreeShopDefine = "ROBOVORE_FREE_SHOP";
         const string GoogleSample = "ca-app-pub-3940256099942544"; // Google's sample account: test ads only
 
@@ -32,6 +36,14 @@ namespace RogueAI.EditorTools
         public static void TestApk()
         {
             Build("test", false, FreeShopDefine);
+        }
+
+        [MenuItem("Robovore/Android/Ad check APK")]
+        public static void AdCheckApk()
+        {
+            string missing = Missing(AndroidAppId(), AndroidStoreUnit(), true);
+            if (missing != null) throw new BuildFailedException("Ad check APK not built: " + missing);
+            Build("adcheck-own-phones-only", false, FreeShopDefine, AdCheckDefine);
         }
 
         [MenuItem("Robovore/Android/Play test bundle")]

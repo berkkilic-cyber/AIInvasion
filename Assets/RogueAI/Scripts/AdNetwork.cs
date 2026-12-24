@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using GoogleMobileAds.Api;
 using UnityEngine;
 
@@ -10,7 +11,8 @@ namespace RogueAI
     ///
     /// Only the App Store build asks for real ads. Development and TestFlight builds use
     /// Google's sample unit, because tapping your own live ads can get the AdMob account
-    /// suspended.
+    /// suspended. The Android ad check APK is the one exception: it asks for our own unit, but
+    /// registers its phone as a test device first, so what comes back is still a test ad.
     /// </summary>
     public static class AdNetwork
     {
@@ -54,6 +56,18 @@ namespace RogueAI
         {
             if (started || Application.isEditor) return;
             started = true;
+            unit = Privacy.StoreBuild ? StoreUnit : TestUnit;
+#if UNITY_ANDROID && ROBOVORE_AD_CHECK && !ROBOVORE_STORE
+            string device = TestDeviceId();
+            if (StoreUnit.Length > 0 && device.Length > 0)
+            {
+                var configuration = new RequestConfiguration();
+                configuration.TestDeviceIds.Add(device);
+                MobileAds.SetRequestConfiguration(configuration);
+                unit = StoreUnit;
+            }
+            Debug.Log("Ad check: " + (unit == StoreUnit ? "our own ad unit, test device " + device : "Google's sample unit"));
+#endif
             MobileAds.RaiseAdEventsOnUnityMainThread = true;
             MobileAds.Initialize(status =>
             {
@@ -62,11 +76,39 @@ namespace RogueAI
             });
         }
 
+        static string unit = TestUnit;
+
+#if UNITY_ANDROID && ROBOVORE_AD_CHECK && !ROBOVORE_STORE
+        /// <summary>This phone as AdMob names test devices: the MD5 of its Android ID in capitals. "" if it cannot be read.</summary>
+        static string TestDeviceId()
+        {
+            try
+            {
+                string id;
+                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                using (var resolver = activity.Call<AndroidJavaObject>("getContentResolver"))
+                using (var secure = new AndroidJavaClass("android.provider.Settings$Secure"))
+                    id = secure.CallStatic<string>("getString", resolver, "android_id");
+                if (string.IsNullOrEmpty(id)) return "";
+                var text = new StringBuilder();
+                using (var md5 = System.Security.Cryptography.MD5.Create())
+                    foreach (byte b in md5.ComputeHash(Encoding.UTF8.GetBytes(id))) text.Append(b.ToString("X2"));
+                return text.ToString();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Test device ID unreadable: " + e.Message);
+                return "";
+            }
+        }
+#endif
+
         static void Load()
         {
             if (!initialised || loading || ad != null) return;
             loading = true;
-            RewardedAd.Load(Privacy.StoreBuild ? StoreUnit : TestUnit, new AdRequest(), (loaded, error) =>
+            RewardedAd.Load(unit, new AdRequest(), (loaded, error) =>
             {
                 loading = false;
                 if (error != null || loaded == null)
