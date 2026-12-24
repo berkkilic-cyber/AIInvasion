@@ -6,8 +6,8 @@ The emulator run found two bugs, fixed afterwards: analytics failed to start at 
 
 ## What was built
 
-- **Ads:** Android has its own ad unit slot in `AdNetwork.cs`. Until the Android app exists in AdMob, the project carries Google's sample app ID and only test ads can show. The iPhone IDs are unchanged.
-- **Test or store:** an Android app cannot tell a test install from a store install, so the build decides. `Robovore > Android > Test APK` is the one to send to someone directly: test ads, free test purchases (prices read TEST) and development analytics. `Ad check APK` is the same but asks for our own ad unit and registers the phone as an AdMob test device; it is for the owner's phones only and has not been compiled yet. `Play test bundle` is for Google Play's test tracks: test ads, but Google's own purchases. `Robovore > Android > Store bundle` gives the real ones, and stops while the ad IDs or upload key are missing. Any other Android build counts as a test build.
+- **Ads:** Android has its own ad unit slot in `AdNetwork.cs`. It holds the owner's AdMob app ID and rewarded unit, added on 24 December 2026. Only the store bundle can show real ads. The iPhone IDs are unchanged.
+- **Test or store:** an Android app cannot tell a test install from a store install, so the build decides. `Robovore > Android > Test APK` is the one to send to someone directly: test ads, free test purchases (prices read TEST) and development analytics. `Ad check APK` is the same but asks for our own ad unit and registers the phone as an AdMob test device; it is for the owner's phones only. `Play test bundle` is for Google Play's test tracks: test ads, but Google's own purchases. `Robovore > Android > Store bundle` gives the real ones, and stops while the ad IDs or upload key are missing. Any other Android build counts as a test build.
 - **Consent and region:** the consent form's saved answers and the phone's region are read on Android. Without this, analytics stayed off in Europe and whenever Google's check failed.
 - **Notifications:** the same plan as iPhone, with Android's permission, channel, icon and tap reporting.
 - **Haptics:** Android's own click effects from Android 10, a short buzz before that.
@@ -30,6 +30,6 @@ The emulator run found two bugs, fixed afterwards: analytics failed to start at 
 
 ## Still needed from the owner
 
-- The Android app and rewarded unit in AdMob, or the publisher's.
+- AdMob's review of the Android app, which needs its public store page first.
 - The upload key, made and kept by the owner.
 - The ten products in Play Console, before purchases can be tested.

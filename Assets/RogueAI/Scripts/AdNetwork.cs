@@ -18,11 +18,11 @@ namespace RogueAI
     {
 #if UNITY_ANDROID
         /// <summary>
-        /// AdMob: the Android app's rewarded unit. Empty until that app exists in AdMob; the
-        /// store build refuses to start without it (see AndroidBuild). Its app ID goes in
+        /// AdMob: the Android app's rewarded unit. The store build refuses to start without
+        /// it (see AndroidBuild). Its app ID is in
         /// Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.
         /// </summary>
-        public const string StoreUnit = "";
+        public const string StoreUnit = "ca-app-pub-2761229802602660/1324720062"; // AdMob: Robovore (Android) > Rewarded
         const string TestUnit = "ca-app-pub-3940256099942544/5224354917";  // Google's sample rewarded unit for Android
 #else
         public const string StoreUnit = "ca-app-pub-2761229802602660/5329057027"; // AdMob: Robovore (iOS) > Rewarded
