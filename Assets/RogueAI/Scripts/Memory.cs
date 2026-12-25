@@ -75,6 +75,7 @@ namespace RogueAI
             PlayerPrefs.SetInt(EarnedKey, Earned + amount);
             PlayerPrefs.Save();
             Telemetry.CoreEarned(source, amount, Cores);
+            if (Earned == amount) StoryScenes.FirstCore(); // there were none before (1.3)
             if (announce) Announce(amount);
             Changed?.Invoke();
         }

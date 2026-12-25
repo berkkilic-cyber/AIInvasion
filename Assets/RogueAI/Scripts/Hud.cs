@@ -222,6 +222,7 @@ namespace RogueAI
             Collector collector = Collector.Instance;
             if (stats == null || wallet == null || collector == null) return;
             Streak.Check();
+            if (StoryScenes.Playing) return; // a story scene has the whole screen (1.3)
 
             EnsureStyles();
             if (shownScrap < 0f) shownScrap = wallet.Scrap; // no count-up for the saved total at start

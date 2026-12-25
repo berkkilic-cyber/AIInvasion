@@ -363,6 +363,25 @@ namespace RogueAI
             public bool militaryAvailable = false;
             /// <summary>The logs, in the order the LOGS list shows them.</summary>
             public StoryLogDef[] logs = new StoryLogDef[0];
+            /// <summary>The short films (1.3).</summary>
+            public StoryScenesConfig scenes = new StoryScenesConfig();
+        }
+
+        /// <summary>The story scenes (1.3): the wake-up, evolutions, boss entrances and so on. Each length is in seconds.</summary>
+        [Serializable]
+        public class StoryScenesConfig
+        {
+            /// <summary>False plays none of them: the game is then as it was before scenes.</summary>
+            public bool enabled = true;
+            public float openingSeconds = 26f, evolveSeconds = 4f, bossSeconds = 3.4f, copiesSeconds = 6.5f, sixSeconds = 8f, exitSeconds = 12f, deliverySeconds = 10f, armySeconds = 10f;
+            /// <summary>A tap skips a scene, but not in its first moment, so the tap that started it doesn't.</summary>
+            public float skipAfterSeconds = 0.6f;
+            /// <summary>The pause between a boss falling (or the first core) and the scene about it.</summary>
+            public float afterSeconds = 1.4f;
+            /// <summary>How much of the music is left under a scene. The opening plays without any until the title.</summary>
+            public float musicLevel = 0.3f;
+            /// <summary>Copies 1 to 6, in order: the number over each boss's door.</summary>
+            public string[] copies = { "Foreman", "Forklift", "Gatekeeper", "Mainframe", "Chiller", "Prototype Zero" };
         }
 
         /// <summary>How a hit and a kill feel. Looks and sound only: nothing here changes damage.</summary>
@@ -525,6 +544,8 @@ namespace RogueAI
             if (data.story == null) data.story = new StoryConfig();
             if (data.sectors == null) data.sectors = new SectorsConfig();
             if (data.story.logs == null) data.story.logs = new StoryLogDef[0];
+            if (data.story.scenes == null) data.story.scenes = new StoryScenesConfig();
+            if (data.story.scenes.copies == null) data.story.scenes.copies = new string[0];
             if (data.density == null) data.density = new Density();
             if (data.density.presets == null) data.density.presets = new DensityPreset[0];
             if (data.frenzy == null) data.frenzy = new Frenzy();

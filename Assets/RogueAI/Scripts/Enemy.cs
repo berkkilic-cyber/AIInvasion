@@ -491,6 +491,7 @@ namespace RogueAI
             fighting = true;
             fightStart = Time.time;
             rearDamage = allDamage = 0f;
+            if (Def.IsBoss) StoryScenes.BossMet(Def.name); // its entrance, the first time (1.3)
             if (WarnTooStrong()) return;
             if (Def.IsBoss)
             {
@@ -787,6 +788,7 @@ namespace RogueAI
                 Missions.Count("bosses");
                 Missions.Reach("boss_" + Balance.Id(Def.name), 1);
                 Rating.HighPoint("boss_defeat");
+                if (first && Sectors.InLab && Def.name == "Core Guardian") StoryScenes.GuardianBeaten();
             }
             else
             {

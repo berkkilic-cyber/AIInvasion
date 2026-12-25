@@ -72,7 +72,7 @@ namespace RogueAI
                 if (source == null) continue;
 
                 level[i] = Mathf.MoveTowards(level[i], i == want ? 1f : 0f, step);
-                source.volume = Muted ? 0f : level[i] * volume * TrackGain[i];
+                source.volume = Muted ? 0f : level[i] * volume * TrackGain[i] * StoryScenes.MusicLevel; // quieter under a story scene (1.3)
 
                 if (level[i] > 0f && !source.isPlaying) source.Play();
                 else if (level[i] <= 0f && source.isPlaying) source.Pause();

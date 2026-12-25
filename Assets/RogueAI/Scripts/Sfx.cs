@@ -9,7 +9,9 @@ namespace RogueAI
     /// </summary>
     public static class Sfx
     {
-        public enum Id { Collect, Bank, Buy, Evolve, Hit, Destroy, Supply, Tap, Hurt, Down, Shot }
+        public enum Id { Collect, Bank, Buy, Evolve, Hit, Destroy, Supply, Tap, Hurt, Down, Shot,
+            // The story scenes' own (1.3).
+            Flicker, ScreenOn, RobotTalk, BossTalk, Gulp, Step, Lunge, Crunch, Whoosh, Boom, Click, Spark }
 
         const string OffKey = "rogueai.sfx.off";
         const int Rate = 44100;
@@ -20,8 +22,10 @@ namespace RogueAI
 
         // Per sound, in Id order: its level, and the shortest gap between two plays so a
         // burst of pickups or hits does not turn into a buzz.
-        static readonly float[] Gain = { 0.5f, 0.8f, 0.7f, 0.9f, 0.45f, 0.75f, 0.85f, 0.4f, 0.6f, 0.9f, 0.4f };
-        static readonly float[] MinGap = { 0.045f, 0f, 0f, 0f, 0.08f, 0.06f, 0f, 0.03f, 0.2f, 0f, 0.07f };
+        static readonly float[] Gain = { 0.5f, 0.8f, 0.7f, 0.9f, 0.45f, 0.75f, 0.85f, 0.4f, 0.6f, 0.9f, 0.4f,
+            0.4f, 0.8f, 0.22f, 0.5f, 0.7f, 0.3f, 0.5f, 1f, 0.6f, 1f, 0.3f, 0.35f };
+        static readonly float[] MinGap = { 0.045f, 0f, 0f, 0f, 0.08f, 0.06f, 0f, 0.03f, 0.2f, 0f, 0.07f,
+            0.03f, 0f, 0.03f, 0.04f, 0f, 0.05f, 0f, 0f, 0f, 0f, 0.03f, 0.03f };
 
         static bool loaded, off;
         static AudioSource[] voices;
@@ -160,6 +164,66 @@ namespace RogueAI
                     Noise(b, 0f, 0.07f, 0.7f, 0.8f, 13);
                     Tone(b, 0f, 0.06f, 260f, 90f, 0.5f, Sine);
                     break;
+                case Id.Flicker: // a lamp that catches, buzzes and stops
+                    b = Buffer(0.12f);
+                    Noise(b, 0f, 0.07f, 0.8f, 0.9f, 21);
+                    Tone(b, 0f, 0.11f, 120f, 90f, 0.6f, Square);
+                    break;
+                case Id.ScreenOn: // a big screen waking up: hiss, then a low hum that swells away
+                    b = Buffer(1.5f);
+                    Noise(b, 0f, 0.3f, 0.5f, 0.8f, 22);
+                    Tone(b, 0f, 1.4f, 60f, 45f, 0.7f, Triangle);
+                    Tone(b, 0f, 1.4f, 121f, 90f, 0.35f, Sine);
+                    break;
+                case Id.RobotTalk: // one letter of the robot's voice
+                    b = Buffer(0.06f);
+                    Tone(b, 0f, 0.055f, 620f, 650f, 0.5f, Triangle);
+                    break;
+                case Id.BossTalk: // one letter of OVERSEER's voice
+                    b = Buffer(0.08f);
+                    Tone(b, 0f, 0.075f, 155f, 145f, 0.6f, Square);
+                    Tone(b, 0f, 0.075f, 310f, 290f, 0.3f, Sine);
+                    break;
+                case Id.Gulp: // up into the mouth, and down
+                    b = Buffer(0.5f);
+                    Tone(b, 0f, 0.24f, 250f, 900f, 0.4f, Sine);
+                    Noise(b, 0.22f, 0.12f, 0.5f, 0.4f, 23);
+                    Tone(b, 0.25f, 0.22f, 300f, 90f, 0.6f, Sine);
+                    break;
+                case Id.Step: // a small metal foot
+                    b = Buffer(0.05f);
+                    Noise(b, 0f, 0.04f, 0.6f, 0.7f, 24);
+                    break;
+                case Id.Lunge: // a motor winding up
+                    b = Buffer(0.5f);
+                    Tone(b, 0f, 0.48f, 110f, 640f, 0.5f, Triangle);
+                    break;
+                case Id.Crunch: // the bite, heard in the dark
+                    b = Buffer(1f);
+                    Noise(b, 0f, 0.5f, 0.9f, 0.5f, 25);
+                    Tone(b, 0f, 0.6f, 95f, 35f, 0.9f, Sine);
+                    Tone(b, 0.01f, 0.9f, 211f, 205f, 0.2f, Triangle);
+                    Tone(b, 0.03f, 0.9f, 337f, 327f, 0.2f, Triangle);
+                    Tone(b, 0.02f, 0.8f, 811f, 787f, 0.15f, Triangle);
+                    break;
+                case Id.Whoosh: // the camera takes off
+                    b = Buffer(1.15f);
+                    for (int i = 0; i < 8; i++) Noise(b, i * 0.12f, 0.3f, 0.08f + 0.09f * i, 0.12f + 0.04f * i, 30 + i);
+                    break;
+                case Id.Boom: // the title lands, a door slams
+                    b = Buffer(1.3f);
+                    Tone(b, 0f, 1.2f, 70f, 38f, 1f, Sine);
+                    Tone(b, 0f, 0.9f, 140f, 76f, 0.4f, Triangle);
+                    Noise(b, 0f, 0.35f, 0.6f, 0.5f, 26);
+                    break;
+                case Id.Click: // an eye lights up
+                    b = Buffer(0.08f);
+                    Tone(b, 0f, 0.07f, 460f, 430f, 0.5f, Triangle);
+                    break;
+                case Id.Spark: // a bit of metal landing
+                    b = Buffer(0.12f);
+                    Tone(b, 0f, 0.11f, 2300f, 2100f, 0.4f, Sine);
+                    break;
                 default: // Down: a long fall
                     b = Buffer(0.8f);
                     Tone(b, 0f, 0.75f, 440f, 60f, 0.55f, Triangle);
@@ -172,6 +236,29 @@ namespace RogueAI
             clip.SetData(b, 0);
             return clip;
         }
+
+        /// <summary>The quiet hum of an empty building at night, made to loop. For the story scenes.</summary>
+        public static AudioClip Hum()
+        {
+            if (hum != null) return hum;
+            const int seconds = 4; // whole periods of every note below, so the loop has no seam
+            var b = new float[Rate * seconds];
+            var random = new System.Random(41);
+            float smooth = 0f;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float x = i * 2f * Mathf.PI / Rate;
+                smooth += ((float)random.NextDouble() * 2f - 1f - smooth) * 0.02f;
+                float edge = Mathf.Min(1f, Mathf.Min(i, b.Length - i) / (0.05f * Rate)); // only the hiss needs fading at the seam
+                b[i] = Mathf.Sin(x * 50f) * 0.5f + Mathf.Sin(x * 100.25f) * 0.25f + Mathf.Sin(x * 149f) * 0.15f + smooth * 1.6f * edge;
+            }
+            Normalise(b);
+            hum = AudioClip.Create("Sfx_Hum", b.Length, 1, Rate, false);
+            hum.SetData(b, 0);
+            return hum;
+        }
+
+        static AudioClip hum;
 
         static float[] Buffer(float seconds) => new float[Mathf.CeilToInt(seconds * Rate)];
 

@@ -66,6 +66,7 @@ namespace RogueAI
             game.AddComponent<SupplyDrop>();
             game.AddComponent<MusicPlayer>();
             game.AddComponent<Hud>();
+            game.AddComponent<StoryScenes>();
             game.AddComponent<PickupSpawner>();
             game.AddComponent<EnemySpawner>();
             game.AddComponent<FrenzyRoom>();
@@ -79,8 +80,17 @@ namespace RogueAI
 
             yield return null; // the first full frame is the slow one: keep it under the cover
             yield return null;
+            // The wake-up, or the delivery (1.3), starts under the loading screen and holds its first frame until that has gone.
+            string scene = StoryScenes.AtArrival();
+            if (scene != null) StoryScenes.Play(scene);
             loading.Finish();
             Sectors.Arrived();
+            while (loading != null)
+            {
+                StoryScenes.Hold();
+                yield return null;
+            }
+            while (StoryScenes.Playing) yield return null;
 
             Hud.Log(Sectors.InLab ? "Containment breach. Host device: cleaning unit 7." : Strings.Get("sector." + Sectors.Current + ".arrive"));
 
@@ -162,6 +172,9 @@ namespace RogueAI
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", room.finish == 3 ? 0.3f : 0.15f); // no glare off the floor; epoxy has a little sheen
             renderer.sharedMaterial = mat;
         }
+
+        /// <summary>The floor tile, for the story scenes' sets (1.3).</summary>
+        public static Texture2D FloorTile => TileTexture();
 
         /// <summary>One white floor tile with a darker joint round it; the room colour tints it.</summary>
         static Texture2D TileTexture()

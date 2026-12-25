@@ -22,7 +22,7 @@ namespace RogueAI
 
         void Update()
         {
-            bool down = InputBridge.PointerDown(out Vector2 pos);
+            bool down = InputBridge.PointerDown(out Vector2 pos) && !StoryScenes.Playing; // a tap that skips a scene must not steer (1.3)
 
             if (down && !wasDown)
             {
@@ -53,7 +53,7 @@ namespace RogueAI
 
         void OnGUI()
         {
-            if (!active || circle == null) return;
+            if (!active || circle == null || StoryScenes.Playing) return;
             GUI.depth = -10; // over the HUD: the stick can start on the upgrade panel
 
             float r = Radius;

@@ -305,7 +305,9 @@ namespace RogueAI
         /// <summary>From the arena: a Megafoundry has come up to the factory's sealed exit (its log, 1.3).</summary>
         public static void AtFactoryExit(bool atDoor)
         {
-            if (atDoor) factoryExitReached = true;
+            if (!atDoor) return;
+            factoryExitReached = true;
+            StoryScenes.ArmyFound();
         }
 
         // ---------- Analytics, retried until analytics is running ----------
@@ -392,6 +394,12 @@ namespace RogueAI
             Book.SetExitOpen();
             PlayerStats stats = PlayerStats.Instance;
             if (Book.Unlock("exit", Strings.Get)) Record("exit", Book.UnlockedCount, stats != null ? stats.Form : 0, false);
+            if (Balance.Data.story.scenes.enabled && Balance.Data.story.factoryAvailable)
+            {
+                // The film has said it all, and it ends walking out: straight on to the factory. The log shows there.
+                Sectors.EnterFactory();
+                return;
+            }
             Book.Say(Strings.Get("story.exit.1"));
             Book.Say(Strings.Get("story.exit.2"));
             Book.Say(Strings.Get("story.exit.3"));
@@ -411,6 +419,7 @@ namespace RogueAI
             began = false;
             oldSave = false;
             DoorCardUp = TravelCardUp = Opening = DeclinedHere = false;
+            StoryScenes.ResetProgress();
         }
     }
 }

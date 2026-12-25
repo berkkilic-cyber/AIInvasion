@@ -143,6 +143,13 @@
     "doorOpenSeconds": 1.5,
     "factoryAvailable": true,
     "militaryAvailable": false,
+    "scenes": {
+      "enabled": true,
+      "openingSeconds": 26, "evolveSeconds": 4, "bossSeconds": 3.4, "copiesSeconds": 6.5,
+      "sixSeconds": 8, "exitSeconds": 12, "deliverySeconds": 10, "armySeconds": 10,
+      "skipAfterSeconds": 0.6, "afterSeconds": 1.4, "musicLevel": 0.3,
+      "copies": ["Foreman", "Forklift", "Gatekeeper", "Mainframe", "Chiller", "Prototype Zero"]
+    },
     "logs": [
       { "id": "boot", "trigger": "boot" },
       { "id": "form2", "trigger": "form", "value": "1" },

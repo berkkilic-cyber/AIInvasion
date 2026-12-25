@@ -318,6 +318,7 @@ namespace RogueAI
             Sectors.CheckCleared(form);
             if (Shop.Instance != null) Shop.Instance.Evolved(form); // the one-time offer for this form
             Rating.HighPoint("evolution");
+            StoryScenes.Evolved(Sectors.Current, form); // plays first; the offer above opens after it (1.3)
             Sfx.Play(Sfx.Id.Evolve);
             Haptics.Heavy();
             Changed?.Invoke();

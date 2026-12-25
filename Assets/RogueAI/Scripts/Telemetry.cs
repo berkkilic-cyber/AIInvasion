@@ -283,6 +283,12 @@ namespace RogueAI
             return Send(new CustomEvent("story_log_unlocked") { { "log", log }, { "count", count }, { "form", form }, { "backfill", backfill } });
         }
 
+        /// <summary>A story scene ended (1.3): which one, whether it was skipped, and after how long. False if it could not be sent yet.</summary>
+        public static bool StoryScene(string scene, bool skipped, int seconds)
+        {
+            return Send(new CustomEvent("story_scene") { { "scene", scene }, { "skipped", skipped }, { "seconds", seconds } });
+        }
+
         // ---------- Sectors (1.3): new events only, the 1.1 ones keep their fields ----------
 
         public static void SectorEntered(int sector, bool first, int formInLab, int playMinutes)
