@@ -91,8 +91,8 @@ namespace RogueAI
             Transform mast = S.Model("Models/ChargingDock").Part("Dock_Beacon");
             if (mast != null) mast.gameObject.SetActive(false); // it would stand right in front of the robot
             beam = S.Beam(0.7f, 2.2f, 7f, "#54e4ff", 0.1f, 0f, 3.5f, 0f);
-            S.Spot("#c9f6ff", 130f, StoryStage.P(0.8f, 7f, 2.5f), StoryStage.P(0f, 0f, 0f), 0.4f);
-            rim = S.Lamp("#37dcff", 12f, 0f, 0.6f, 1.9f);
+            S.Spot("#fff8ee", 110f, StoryStage.P(0.8f, 7f, 2.5f), StoryStage.P(0f, 0f, 0f), 0.4f);
+            rim = S.Lamp("#9fe9ff", 6f, 0f, 0.6f, 1.9f);
             before = S.Model(StoryFilms.Form(sector, form - 1));
             now = S.Model(StoryFilms.Form(sector, form));
             sizeBefore = Fit(before, out float _);
@@ -147,7 +147,7 @@ namespace RogueAI
             }
             flash.Level(Mathf.Max(Bump(t, Snap, 0.09f), Arm ? 0.45f * Bump(t, ArmOn, 0.06f) : 0f));
             beam.Level(0.1f + 0.3f * gather - 0.15f * Seg(t, Snap, 2f));
-            StoryStage.Level(rim, 12f + 30f * Bump(t, Snap, 0.2f));
+            StoryStage.Level(rim, 6f + 30f * Bump(t, Snap, 0.2f));
 
             // Half asleep, until it sees what is on the dock.
             float jump = Ease(t, 1.2f, 1.35f);
@@ -193,7 +193,7 @@ namespace RogueAI
             S.Box(4.2f, 0.6f, 0.9f, "#262a33", 0f, 3.7f, -2.8f);
             back = S.Plane(2.8f, 3.4f, light, 0f, 1.7f, -2.96f);
             for (int i = 0; i < 2; i++) leaves[i] = S.Box(1.4f, 3.4f, 0.1f, "#4a5162", 0f, 1.7f, -2.86f);
-            halo = S.Glow(light, 8f, 0f, 1.8f, -2.6f, 0f);
+            halo = S.Glow(light, 8f, 0f, 1.8f, -1.7f, 0f);
             behind = S.Spot(light, 0f, StoryStage.P(0f, 3.4f, -2.6f), StoryStage.P(0f, 0f, 3f), 0.6f);
             for (int i = -2; i <= 2; i++) beams.Add(S.Beam(0.05f, 0.5f, 4.5f, light, 0f, i * 0.6f, 2f, -1.6f));
             S.Spot("#dfe8ff", 60f, StoryStage.P(-2.5f, 4.5f, 5f), StoryStage.P(0f, 0.8f, 0f), 0.45f);
@@ -230,8 +230,10 @@ namespace RogueAI
             for (int i = 0; i < beams.Count; i++) beams[i].Level(0.05f * open);
             boss.Place(0f, Mathf.Abs(Mathf.Sin(come * Mathf.PI * 4f)) * 0.05f * (1f - come), Mix(-2.3f, -0.3f, come), 0.28f * come);
             boss.Walk(come * 12f, come < 1f ? 0.7f : 0f);
-            boss.Bend("_Spin_L", t * 420f);
-            boss.Bend("_Spin_R", t * 420f);
+            // Blades turn against each other, rollers the same way, as in the fight.
+            float turn = t * 420f;
+            boss.Bend("_Spin_L", def.spinAroundX ? turn : 0f, def.spinAroundX ? 0f : turn);
+            boss.Bend("_Spin_R", def.spinAroundX ? turn : 0f, def.spinAroundX ? 0f : -turn);
             boss.Power(t < 1.05f ? 0f : t < 1.12f ? 1.6f : t < 1.18f ? 0.3f : 1.2f);
             float burst = t - 1.25f;
             for (int i = 0; i < sparks.Count; i++)
@@ -324,10 +326,10 @@ namespace RogueAI
                 foreach (EnemyDef def in Balance.Data.enemies)
                     if (def != null && def.name == copies[i]) model = def.model;
                 if (model == null) continue;
-                float x = (i - (copies.Length - 1) * 0.5f) * 0.8f, y = 2.35f + 0.55f * Mathf.Sin((i + 0.5f) / copies.Length * Mathf.PI);
+                float x = (i - (copies.Length - 1) * 0.5f) * 0.7f, y = 2.35f + 0.55f * Mathf.Sin((i + 0.5f) / copies.Length * Mathf.PI);
                 StoryStage.Actor g = S.Ghost("Models/" + model, "#ff6a4a", x, y, -3.2f, 0f, 1f);
                 Vector3 size = g.Size();
-                g.T.localScale = Vector3.one * Mathf.Min(0.95f / Mathf.Max(size.y, 0.1f), 0.8f / Mathf.Max(size.x, 0.1f));
+                g.T.localScale = Vector3.one * Mathf.Min(0.95f / Mathf.Max(size.y, 0.1f), 0.7f / Mathf.Max(size.x, 0.1f));
                 ghosts.Add(g);
                 halos.Add(S.Glow("#ff3a1c", 1.9f, x, y + 0.45f, -3.5f, 0f));
                 marks.Add(S.Letters((i + 1).ToString(), 0.36f, "#ffd9c9", x, y + 1.25f, -3.1f, 0f));
@@ -540,6 +542,7 @@ namespace RogueAI
             parked.T.SetParent(yard, true);
             lift = S.Model("Robots/Factory/Factory_F0", 0.45f, 0f, 0.8f, -0.25f, 1.55f);
             lift.T.SetParent(yard, true);
+            S.Under(lift, 1.7f);
             foreach (float x in new[] { -0.2f, 0.2f })
             {
                 lamps.Add(S.GlowOn(lift, "#fff1c4", 0.6f, x, 0.44f, 0.6f, 0f));

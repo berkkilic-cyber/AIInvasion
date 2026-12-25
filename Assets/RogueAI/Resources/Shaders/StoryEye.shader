@@ -63,7 +63,8 @@ Shader "RogueAI/StoryEye"
                 eye = lerp(eye, half3(1, 0.95, 0.918), smoothstep(0.11 + aa, 0.11 - aa, length(e - float2(-0.2, 0.24) * iris) / iris));
                 c = lerp(c, eye, smoothstep(-0.004, 0.004, inside));
 
-                c *= 1 - 0.22 * step(frac(i.uv.y * 74), 0.375); // scan lines
+                float lines = i.uv.y * 74;
+                c *= 1 - 0.22 * step(frac(lines), 0.375) * saturate(1.6 - fwidth(lines) * 3); // scan lines, left out where they would only shimmer
                 c = lerp(half3(0.039, 0.016, 0.024), c, _On);
                 #ifndef UNITY_COLORSPACE_GAMMA
                 c = GammaToLinearSpace(c);

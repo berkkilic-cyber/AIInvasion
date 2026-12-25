@@ -5,8 +5,8 @@ Shader "RogueAI/StoryGlow"
     Properties
     {
         _MainTex ("Texture", 2D) = "white" {}
-        [HDR] _Color ("Colour", Color) = (1,1,1,1)
-        // 0 plain, 1 round glow, 2 beam (brightest at the top, soft at the edges), 3 letters (font texture)
+        _Color ("Colour", Color) = (1,1,1,1)
+        // 0 plain, 1 round glow, 2 beam (brightest at the top, soft at the edges), 3 letters (font texture), 4 soft patch
         _Shape ("Shape", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _Src ("Source", Float) = 5
         [Enum(UnityEngine.Rendering.BlendMode)] _Dst ("Destination", Float) = 10
@@ -47,7 +47,8 @@ Shader "RogueAI/StoryGlow"
             half4 frag(v2f i) : SV_Target
             {
                 half4 c = _Color;
-                if (_Shape > 2.5) c.a *= tex2D(_MainTex, i.uv).a;
+                if (_Shape > 3.5) c.a *= smoothstep(1, 0.35, length(i.uv - 0.5) * 2);
+                else if (_Shape > 2.5) c.a *= tex2D(_MainTex, i.uv).a;
                 else if (_Shape > 1.5)
                 {
                     half side = abs(dot(normalize(i.n), normalize(i.v)));
@@ -56,7 +57,7 @@ Shader "RogueAI/StoryGlow"
                 else if (_Shape > 0.5)
                 {
                     half d = saturate(1 - length(i.uv - 0.5) * 2);
-                    c.a *= d < 0.75 ? d / 0.75 * 0.35 : lerp(0.35, 1, (d - 0.75) / 0.25);
+                    c.a *= d < 0.75 ? d / 0.75 * d / 0.75 * 0.35 : lerp(0.35, 1, (d - 0.75) / 0.25);
                 }
                 return c;
             }

@@ -237,6 +237,14 @@ namespace RogueAI
             return l;
         }
 
+        /// <summary>The soft dark patch under something that stands on the floor.</summary>
+        public Shine Under(Actor a, float size)
+        {
+            Shine s = MakeShine(PrimitiveType.Quad, a.T, new Vector3(0f, 0.03f, 0f), Vector3.one * size, Color.black, 4, 0.75f, false, true);
+            s.T.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            return s;
+        }
+
         /// <summary>A beam of light standing on the floor, wider at the bottom.</summary>
         public Shine Beam(float top, float bottom, float height, string color, float level, float x, float y, float z)
         {
@@ -393,7 +401,9 @@ namespace RogueAI
             o.Mat.SetFloat("_Aspect", w / h);
             face.GetComponent<Renderer>().sharedMaterial = o.Mat;
             o.Lamp = Lamp("#ff3018", 0f, 0f, 0f, 1.6f, 22f, o.T);
-            o.Halo = Glow("#ff2a14", w * 2.1f, 0f, 0f, 0.2f, 0f, o.T);
+            // Flat behind the glass, so it lights the wall and never cuts through it.
+            o.Halo = Glow("#ff2a14", w * 2.1f, 0f, 0f, -0.1f, 0f, o.T);
+            glows.Remove(o.Halo);
             o.Eye(0f);
             return o;
         }
