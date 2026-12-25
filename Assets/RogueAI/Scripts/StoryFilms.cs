@@ -88,7 +88,8 @@ namespace RogueAI
             S.Floor("#7d828c");
             S.Wall(-6.5f, "#343a48", "#2f3542", 9f);
             boss = S.Screen(4.6f, 2.6f, 0f, 4.3f, -6.1f);
-            S.Model("Models/ChargingDock");
+            Transform mast = S.Model("Models/ChargingDock").Part("Dock_Beacon");
+            if (mast != null) mast.gameObject.SetActive(false); // it would stand right in front of the robot
             beam = S.Beam(0.7f, 2.2f, 7f, "#54e4ff", 0.1f, 0f, 3.5f, 0f);
             S.Spot("#c9f6ff", 130f, StoryStage.P(0.8f, 7f, 2.5f), StoryStage.P(0f, 0f, 0f), 0.4f);
             rim = S.Lamp("#37dcff", 12f, 0f, 0.6f, 1.9f);
@@ -271,12 +272,12 @@ namespace RogueAI
                 rays.Add(S.Beam(0.75f, 0.62f, 1.5f, "#39c8ff", 0f, x, y + 0.75f, z));
                 Sound(0.5f + i * 0.28f, Sfx.Id.Supply, 0.6f + i * 0.08f);
             }
-            me = S.Model(StoryFilms.FormNow, 0.15f, 0f, 2.3f, Mathf.PI - 0.25f);
+            me = S.Model(StoryFilms.FormNow, 0.15f, 0f, 0.9f, Mathf.PI - 0.25f);
             Vector3 size = me.Size();
             me.T.localScale = Vector3.one * Mathf.Min(1.15f, 1.15f / Mathf.Max(size.y, 0.1f));
-            S.Spot("#9fe6ff", 45f, StoryStage.P(0f, 5f, -1.5f), StoryStage.P(0f, 0.4f, 2.3f), 0.6f);
-            S.Lamp("#46d2ff", 16f, 0f, 1.6f, 0.4f, 9f);
-            S.Lamp("#ffffff", 3f, 1.5f, 2.4f, 4.6f, 6f);
+            S.Spot("#9fe6ff", 45f, StoryStage.P(0f, 5f, -1.5f), StoryStage.P(0f, 0.4f, 0.9f), 0.6f);
+            S.Lamp("#46d2ff", 16f, 0f, 1.6f, -0.6f, 9f);
+            S.Lamp("#ffffff", 5f, 1.5f, 2.4f, 3.2f, 6f);
             for (int i = 0; i < 50; i++) dust.Add(S.Glow("#6fe0ff", 0.05f, 0f, 0f, 0f, 0.8f));
             Say(2.6f, 6.1f, Me, "scene.copies");
             Sound(5.4f, Sfx.Id.Down, 0.8f);
@@ -297,7 +298,7 @@ namespace RogueAI
                 dust[i].T.localPosition = StoryStage.P(Scatter(i) * 6f - 3f, Mathf.Repeat(Scatter(i, 2) * 5f + t * (0.1f + 0.2f * Scatter(i, 4)), 5f), 2f - Scatter(i, 3) * 7f);
             // It looks from one side of the row to the other.
             me.T.localRotation = StoryStage.Turn(Mathf.PI - 0.25f * Mathf.Sin(t * 1.3f));
-            S.Look(0.2f, 1.7f, Mix(7.6f, 6.8f, Ease(t, 0f, 6.5f)), 0f, 1.6f, -1f, 50f);
+            S.Look(0.2f, 1.7f, Mix(7.6f, 6.8f, Ease(t, 0f, 6.5f)), 0f, 1.3f, -1f, 50f); // the robot stands clear above the line it says
         }
     }
 
@@ -400,6 +401,8 @@ namespace RogueAI
             Transform sign = S.Sign(4.2f, 0.72f, 0f, 3.07f, 0.45f, Strings.Get("scene.exit.sign"));
             sign.SetParent(first, true);
             through = S.Spot("#ffe3ae", 0f, StoryStage.P(0f, 1.7f, -3.5f), StoryStage.P(0f, 0f, 4f), 0.42f);
+            // A cool lamp over the viewer's shoulder: against the open door it would be only a black shape.
+            S.Lamp("#8fb0ff", 60f, -1.2f, 4.2f, 6.4f, 14f, first);
             me = S.Model("Robots/WarMachine", 0f, 0f, 3.4f, Mathf.PI, 0.5f);
             me.T.SetParent(first, true);
 
@@ -413,7 +416,8 @@ namespace RogueAI
             S.Box(30f, 0.02f, 30f, "#5a5f69", 60f, -0.01f, 0f, second);
             shadow = S.Model("Robots/WarMachine", 60f, 0f, 3.2f, Mathf.PI, 0.42f);
             shadow.T.SetParent(second, true);
-            S.Lamp("#ff7a5a", 5f, 58.5f, 2.8f, 4.6f, 6f, second);
+            S.Lamp("#ff7a5a", 26f, 58f, 3f, 5.6f, 9f, second);
+            S.Lamp("#8fb0ff", 26f, 62.2f, 3.4f, 6.4f, 9f, second);
 
             Say(4.5f, 7.1f, Me, "scene.exit.1");
             Say(8.1f, 11.6f, Overseer, "scene.exit.2");

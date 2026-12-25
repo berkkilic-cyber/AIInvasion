@@ -100,7 +100,7 @@ namespace RogueAI.EditorTools
                 if (stage == 1)
                 {
                     if (!StoryScenes.Playing) Debug.LogError("Story capture: the opening did not start by itself on a new save.");
-                    else if (Wanted("open")) { ShowcaseCapture.Begin(Path.Combine(folder, "open"), Fps, 27 * Fps); next = 1; return; }
+                    else if (Wanted("open")) { ShowcaseCapture.Begin(Path.Combine(folder, "open"), Fps, 26 * Fps - 6); next = 1; return; }
                     next = 1;
                     waitUntil = EditorApplication.timeSinceStartup + 30;
                     return;
@@ -116,7 +116,7 @@ namespace RogueAI.EditorTools
                 if (!StoryScenes.Replay(id)) { Debug.LogError("Story capture: " + id + " would not start."); return; }
                 float seconds;
                 StoryFilms.Make(id, out seconds);
-                ShowcaseCapture.Begin(Path.Combine(folder, id), Fps, Mathf.CeilToInt((seconds + 0.5f) * Fps));
+                ShowcaseCapture.Begin(Path.Combine(folder, id), Fps, Mathf.FloorToInt(seconds * Fps) - 3);
                 return;
             }
             next = -1;
